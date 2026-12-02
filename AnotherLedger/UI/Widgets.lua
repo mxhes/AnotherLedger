@@ -40,18 +40,73 @@ local function tint(tex, color, alpha)
   tex:SetVertexColor(color[1], color[2], color[3], alpha or color[4] or 1)
 end
 
+-- ---------------------------------------------------------------------------
+-- The game's art (Blizzard skin, Theme.blizzard)
+
+-- Whether the client knows the atlas `name` (C_Texture.GetAtlasInfo); false
+-- without the API (tests), so the addon's own drawing is used.
+function Widgets.hasAtlas(name)
+  local CT = _G.C_Texture
+  if type(name) ~= "string" or type(CT) ~= "table" or type(CT.GetAtlasInfo) ~= "function" then return false end
+  return CT.GetAtlasInfo(name) ~= nil
+end
+
+-- Width / height of atlas `name`, or nil.
+local function atlasRatio(name)
+  local info = _G.C_Texture.GetAtlasInfo(name)
+  if type(info) ~= "table" or not info.width or not info.height or info.height == 0 then return nil end
+  return info.width / info.height
+end
+
+local function blizzardButtons() return ns.Theme.style.buttons == "blizzard" end
+
+-- The InputBoxTemplate edge (one file cut in three) on `e`, made once; shown
+-- while the buttons are Blizzard.
+local function inputParts(e)
+  if type(e.blizInput) == "table" then return e.blizInput end
+  local B, T = ns.Theme.blizzard, ns.Theme
+  local parts = {}
+  for _, side in ipairs({ "left", "middle", "right" }) do
+    local t = e:CreateTexture(nil, "BACKGROUND", nil, 4)
+    t:SetTexture(B.inputBorder)
+    t:SetTexCoord(unpack(B.inputCoords[side]))
+    parts[side] = t
+  end
+  local edge = T.sizes and B.inputEdge or 8
+  parts.left:SetPoint("TOPLEFT", e, "TOPLEFT", 0, 0)
+  parts.left:SetPoint("BOTTOMLEFT", e, "BOTTOMLEFT", 0, 0)
+  parts.left:SetWidth(edge)
+  parts.right:SetPoint("TOPRIGHT", e, "TOPRIGHT", 0, 0)
+  parts.right:SetPoint("BOTTOMRIGHT", e, "BOTTOMRIGHT", 0, 0)
+  parts.right:SetWidth(edge)
+  parts.middle:SetPoint("TOPLEFT", parts.left, "TOPRIGHT", 0, 0)
+  parts.middle:SetPoint("BOTTOMRIGHT", parts.right, "BOTTOMLEFT", 0, 0)
+  e.blizInput = parts
+  return parts
+end
+
+local function showParts(parts, shown)
+  if type(parts) ~= "table" then return end
+  for _, region in pairs(parts) do region:SetShown(shown) end
+end
+
 local function inputColors(e)
   local T = ns.Theme
   local fill, edge = T.colors.inputFill, T.colors.buttonEdge
+  local bliz = blizzardButtons()
+  if bliz then showParts(inputParts(e), true) else showParts(e.blizInput, false) end
   if e.SetBackdropColor then
     e:SetBackdropColor(fill[1], fill[2], fill[3], fill[4] or 1)
-    e:SetBackdropBorderColor(edge[1], edge[2], edge[3], edge[4] or 1)
+    -- Blizzard: the game's edge replaces the addon's thin one.
+    e:SetBackdropBorderColor(edge[1], edge[2], edge[3], bliz and 0 or (edge[4] or 1))
   end
+  if e.blizMagnifier then e.blizMagnifier:SetShown(bliz) end
 end
 
 local function backdropColors(frame, opaque)
   local T = ns.Theme
-  local bg, border = T.colors.panelTint, T.colors.panelBorder
+  local bg, border = T.scaleColor(T.colors.panelTint, T.backgroundLift(T.style.border)), T.colors.panelBorder
+  bg[4] = T.colors.panelTint[4]
   frame:SetBackdropColor(bg[1], bg[2], bg[3], opaque and 1 or bg[4])
   frame:SetBackdropBorderColor(border[1], border[2], border[3], opaque and 1 or border[4])
   Widgets.paintEdges(frame, { border[1], border[2], border[3], opaque and 1 or border[4] })
@@ -302,16 +357,109 @@ local function raiseLines(b)
   return r
 end
 
-local function showParts(parts, shown)
-  if type(parts) ~= "table" then return end
-  for _, region in pairs(parts) do region:SetShown(shown) end
+-- The red panel button of the Blizzard skin on `b`: left / center / right
+-- atlases (one atlas for the close button) and the hover highlight. Made
+-- once; nil when the client lacks the atlases (the button keeps the addon's
+-- own look).
+local function blizParts(b)
+  if b.blizTried then return b.blizParts or nil end
+  b.blizTried = true
+  local B = ns.Theme.blizzard
+  local close = b.glyphName == "close"
+  local first = close and B.close.normal or B.button.normal[1]
+  if not Widgets.hasAtlas(first) then
+    b.blizParts = false
+    return nil
+  end
+  local parts = {}
+  local function tex(sub) return b:CreateTexture(nil, "BACKGROUND", nil, sub) end
+  if close then
+    parts.single = tex(3)
+    parts.single:SetAllPoints(b)
+    parts.hl = tex(4)
+    parts.hl:SetAllPoints(b)
+    parts.hl:SetAtlas(B.closeHighlight)
+  else
+    local h = b:GetHeight() or ns.Theme.sizes.buttonHeight
+    parts.left, parts.center, parts.right = tex(3), tex(3), tex(3)
+    local function side(t, name)
+      t:SetAtlas(name)
+      t:SetWidth(math.floor(h * (atlasRatio(name) or 0.5) + 0.5))
+    end
+    side(parts.left, B.button.normal[1])
+    side(parts.right, B.button.normal[3])
+    parts.left:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+    parts.left:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+    parts.right:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+    parts.right:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    parts.center:SetPoint("TOPLEFT", parts.left, "TOPRIGHT", 0, 0)
+    parts.center:SetPoint("BOTTOMRIGHT", parts.right, "BOTTOMLEFT", 0, 0)
+    parts.hl = tex(4)
+    parts.hl:SetAllPoints(b)
+    parts.hl:SetAtlas(B.buttonHighlight)
+  end
+  if parts.hl.SetBlendMode then parts.hl:SetBlendMode("ADD") end
+  b.blizParts = parts
+  return parts
+end
+
+-- Paints `b` in the Blizzard style; false when it cannot (the atlases are
+-- missing), so the caller paints the addon's own look. A dropdown (b.field)
+-- is a dark field with the game's input edge, an icon button other than
+-- close a dark square with the edge color (Blizzard has no such button).
+local function paintBlizzard(b, state, c)
+  local T = ns.Theme
+  local B = T.blizzard
+  local key = state == "pressed" and "pressed" or (state == "disabled" and "disabled" or "normal")
+  local fill = T.colors.inputFill
+  if b.field or (b.kind == "icon" and b.glyphName ~= "close") then
+    showParts(b.fill, false); showParts(b.raise, false); showParts(b.blizParts, false)
+    b:SetBackdropColor(fill[1], fill[2], fill[3], fill[4] or 1)
+    if b.field then
+      showParts(inputParts(b), true)
+      b:SetBackdropBorderColor(0, 0, 0, 0)
+    else
+      b:SetBackdropBorderColor(c.edge[1], c.edge[2], c.edge[3], c.edge[4] or 1)
+    end
+    return true
+  end
+  local parts = blizParts(b)
+  if not parts then return false end
+  showParts(b.fill, false); showParts(b.raise, false); showParts(b.blizInput, false)
+  b:SetBackdropColor(0, 0, 0, 0)
+  b:SetBackdropBorderColor(0, 0, 0, 0)
+  if parts.single then
+    parts.single:SetAtlas(B.close[key])
+    parts.single:Show()
+  else
+    local names = B.button[key]
+    parts.left:SetAtlas(names[1]); parts.center:SetAtlas(names[2]); parts.right:SetAtlas(names[3])
+    parts.left:Show(); parts.center:Show(); parts.right:Show()
+  end
+  parts.hl:SetShown(state == "hover")
+  return true
 end
 
 function paint(b, state)
   b.look = state
   local c = Widgets.buttonColors(state, b.warn)
   local style = ns.Theme.style.buttons
-  if b.SetBackdropColor and type(b.fill) == "table" and style ~= "bronze" then
+  local bliz = false
+  if style == "blizzard" and b.SetBackdropColor then bliz = paintBlizzard(b, state, c) end
+  if not bliz then
+    showParts(b.blizParts, false)
+    showParts(b.blizInput, false)
+  end
+  -- Blizzard text buttons: the game's yellow label, white on hover, grey
+  -- when disabled; dropdowns keep the text color.
+  if bliz and not b.field and b.kind ~= "icon" then
+    local B = ns.Theme.blizzard
+    c.text = state == "disabled" and B.buttonTextDisabled or (state == "hover" and B.buttonTextHover or B.buttonText)
+  end
+  -- The close glyph is part of the game's close button art.
+  if b.glyph and b.glyphName == "close" then b.glyph:SetShown(not (bliz and b.blizParts)) end
+  -- (Blizzard: paintBlizzard drew the button.)
+  if not bliz and b.SetBackdropColor and type(b.fill) == "table" and style ~= "bronze" and style ~= "blizzard" then
     -- Raised / Flat: one fill and the edge color; Raised adds its edge lines.
     showParts(b.fill, false)
     b:SetBackdropColor(c.fill[1], c.fill[2], c.fill[3], c.fill[4] or 1)
@@ -324,7 +472,7 @@ function paint(b, state)
     else
       showParts(b.raise, false)
     end
-  elseif b.SetBackdropColor then
+  elseif not bliz and b.SetBackdropColor then
     if type(b.fill) == "table" then
       local f = b.fill
       showParts(f, true)
@@ -408,6 +556,9 @@ function Widgets.button(parent, label, width, opts)
   function b:GetText() return fs:GetText() end
   b.label, b.glyph, b.onEnter, b.onLeave = fs, false, false, false
   b.kind, b.warn = "bronze", (opts and opts.warn) and true or false
+  -- `opts.field`: a dropdown, drawn as an input field by the Blizzard buttons.
+  b.field, b.glyphName = (opts and opts.field) and true or false, false
+  b.blizTried, b.blizParts, b.blizInput = false, false, false
   b:SetText(label or "")
   wireStates(b)
   return b
@@ -499,7 +650,10 @@ function Widgets.iconButton(parent, glyph, size, onClick)
   tex:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -pad, pad)
   b.glyph, b.label, b.onEnter, b.onLeave = tex, false, false, false
   b.arrowTex, b.arrow, b.look = false, false, false
+  b.field, b.glyphName = false, glyph
+  b.blizTried, b.blizParts, b.blizInput = false, false, false
   function b:SetGlyph(name)
+    self.glyphName = name
     local direction = ARROWS[name]
     if direction then
       self.glyph:Hide()
@@ -529,11 +683,33 @@ function Widgets.input(parent, width)
   local T = ns.Theme
   local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
   e:SetSize(width, T.sizes.buttonHeight)
+  e.blizInput, e.blizMagnifier = false, false
   buttonBackdrop(e)
   inputColors(e)
   tracked[e] = { "input" }
   e.kind = "input"
   return e
+end
+
+-- The search box's magnifier (SearchBoxTemplate's), shown with the Blizzard
+-- buttons only; `x` its left inset. The caller moves the text right of it
+-- (Widgets.searchInset).
+function Widgets.addMagnifier(e, x)
+  local B = ns.Theme.blizzard
+  if not Widgets.hasAtlas(B.magnifier) then return false end
+  local t = e:CreateTexture(nil, "OVERLAY")
+  t:SetAtlas(B.magnifier)
+  t:SetSize(10, 10)
+  t:SetPoint("LEFT", e, "LEFT", x or 6, 0)
+  e.blizMagnifier = t
+  inputColors(e)
+  return true
+end
+
+-- The search box's left text inset: room for the magnifier while it shows.
+function Widgets.searchInset(e, base)
+  if e.blizMagnifier and blizzardButtons() then return base + 14 end
+  return base
 end
 
 -- The dark leather backdrop of the ledger window and the options panel.

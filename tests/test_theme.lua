@@ -244,7 +244,7 @@ h.test("Theme.skins: every skin names a valid choice for each part", function()
     end
     h.eq(type(s.listBox), "boolean")
   end
-  h.eq(ids, { "modern", "classic", "forge", "slate" })
+  h.eq(ids, { "modern", "blizzard", "classic", "forge", "slate" })
   h.eq(T.skin("modern").font, T.fontFiles.inter); h.eq(T.skin("modern").preset, "polaris")
   h.eq(T.preset("polaris") ~= nil, true)
   h.eq(T.skin("forge").border, "bevel"); h.eq(T.skin("nope"), nil)
