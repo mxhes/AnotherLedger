@@ -68,8 +68,10 @@ local function minWidth()
 end
 
 local function minHeight()
-  local S = theme().sizes
-  if not compact() then return S.minHeight end
+  local T = theme()
+  local S = T.sizes
+  -- The Blizzard frame's title bar takes room above the header.
+  if not compact() then return S.minHeight + T.extraTop(T.style.border, false) end
   local C = ns.UI.Compact
   return C and C.minHeight and C.minHeight() or S.compactMinHeight
 end
@@ -88,15 +90,26 @@ function Window.paintLook(frame)
   if not frame or not frame.SetBackdropColor then return end
   local T = theme()
   local alpha, k = ns.Util.setting("alpha", 1), ns.Util.setting("brightness", 1)
-  local bg = Window.scaledColor(T.scaleColor(T.colors.panelTint, k), alpha)
+  local bliz = T.style.border == "blizzard"
+  local bg = Window.scaledColor(T.scaleColor(T.colors.panelTint, k * T.backgroundLift(T.style.border)), alpha)
   frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
   local bd = Window.scaledColor(T.scaleColor(T.colors.panelBorder, k), alpha)
   frame:SetBackdropBorderColor(bd[1], bd[2], bd[3], bd[4])
   ns.UI.Widgets.paintEdges(frame, bd)
+  -- The game's metal frame (Blizzard border) fades with the window.
+  ns.UI.Widgets.setArtAlpha(frame, alpha)
   local box = frame.listBox
   if type(box) == "table" and type(box.edge) == "table" then
     local scales = T.skinScales
-    local fill = Window.scaledColor(T.scaleColor(T.colors.panelTint, scales.listBox * k), alpha)
+    -- Blizzard: the game's marble inside the list box, tinted like the stone.
+    if bliz then
+      box.fill:SetTexture(T.blizzard.inset, "REPEAT", "REPEAT")
+    else
+      box.fill:SetTexture(T.textures.rowHighlight)
+    end
+    if box.fill.SetHorizTile then box.fill:SetHorizTile(bliz); box.fill:SetVertTile(bliz) end
+    local lift = bliz and scales.blizzardInset or scales.listBox
+    local fill = Window.scaledColor(T.scaleColor(T.colors.panelTint, lift * k), alpha)
     box.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
     local dark = Window.scaledColor(T.scaleColor(T.colors.panelBorder, scales.edgeDark * k), alpha)
     local px = ns.UI.Widgets.pixels(box, 1)
@@ -453,6 +466,7 @@ local function build(db)
   frame.listArea = listArea
   frame.listBox = listBox
   ns.UI.Widgets.onSkin(Window.applyListBox)
+  ns.UI.Widgets.onSkin(Window.applyChrome)
   frame.footer = footer
   frame.grip = grip
   frame.compact = compactArea
@@ -678,14 +692,60 @@ function Window.applyMode(mode)
   frame.compact:SetShown(parts.compact)
   Window.applyListBox()
   applyHeaderHeight()
+  Window.applyChrome()
   ensureOnScreen(frame)
   save()
   Window.modeApplied = true
 end
 
+-- The window chrome of the border: with the Blizzard frame the header moves
+-- under the frame's title bar and the title into the bar (compact: onto the
+-- dialog frame's plate, sized to fit it); the close, options and mode
+-- buttons move into the bar (Header:SetBar). Other borders: the title on the
+-- left of header row 1. Runs on a skin, mode or title change.
+function Window.applyChrome()
+  local frame = Window.frame
+  if not (frame and frame.header) then return end
+  local T = theme()
+  local S, W = T.sizes, ns.UI.Widgets
+  local isCompact = compact()
+  frame.blizCompact = isCompact
+  local art = W.frameArt(frame)
+  local h = frame.header
+  local inset = S.padding + 4
+  local top = inset + (art and T.extraTop(T.style.border, isCompact) or 0)
+  h:ClearAllPoints()
+  h:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -top)
+  h:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -top)
+  local title, button = h.title, h.titleButton
+  title:ClearAllPoints()
+  button:ClearAllPoints()
+  if art then
+    if isCompact then
+      title:SetPoint("CENTER", frame, "TOP", 0, S.blizzardPlateRise - S.blizzardPlateHeight / 2)
+    else
+      title:SetPoint("TOP", frame, "TOP", 0, S.blizzardTitleY)
+    end
+    local w = math.ceil(W.textWidth(title)) + 2 * S.blizzardPlatePad
+    button:SetPoint("CENTER", title, "CENTER", 0, 0)
+    button:SetSize(w, S.buttonHeight)
+    W.setPlateWidth(frame, w)
+  else
+    title:SetPoint("LEFT", h.row1, "LEFT", 0, 0)
+    button:SetPoint("TOPLEFT", h.row1, "TOPLEFT", 0, 0)
+    button:SetSize(S.titleButtonWidth, S.headerRowHeight)
+  end
+  local Header = ns.UI.Header
+  if Header and type(Header.instance) == "table" then Header.instance:SetBar(art ~= nil and not isCompact, frame) end
+  applyBounds(frame)
+end
+
 function Window.setTitle(text)
   local frame = Window.frame
-  if frame and frame.header and frame.header.title then frame.header.title:SetText(text) end
+  if frame and frame.header and frame.header.title then
+    frame.header.title:SetText(text)
+    if ns.Theme.style.border == "blizzard" then Window.applyChrome() end
+  end
 end
 
 -- Height of the footer (the summaries); the list area reflows by anchoring.

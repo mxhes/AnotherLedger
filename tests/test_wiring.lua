@@ -4845,6 +4845,79 @@ h.test("wiring: switching border restyles the window without stacking frames", f
   h.eq(ctx.errors, {})
 end)
 
+-- A client with the game's NineSlice layouts and atlases (Blizzard skin).
+local function blizzardArt(ctx, layouts)
+  local applied = {}
+  ctx.env.NineSliceUtil = { ApplyLayoutByName = function(f, name)
+    if layouts and not layouts[name] then error("unknown layout " .. name) end
+    applied[#applied + 1] = { frame = f, layout = name }
+  end }
+  ctx.env.C_Texture = { GetAtlasInfo = function() return { width = 32, height = 32 } end }
+  return applied
+end
+
+h.test("wiring: the Blizzard skin draws the game's frame, badge, buttons and moves the title bar buttons", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local applied = blizzardArt(ctx)
+  local ns = ctx.ns
+  local win = ns.UI.Window.frame
+  ns.Options.pick(ns.db, "skin", "blizzard")
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "blizzard")
+  h.eq(ns.Theme.style.border, "blizzard"); h.eq(ns.Theme.style.buttons, "blizzard")
+  h.eq(ns.Theme.style.tabs, "blizzard")
+  h.eq(win._backdrop.bgFile, ns.Theme.blizzard.background)
+  local layouts = {}
+  for _, a in ipairs(applied) do layouts[a.layout] = a.frame end
+  local full, dialog = layouts.PortraitFrameTemplate, layouts.Dialog
+  h.eq(full ~= nil and dialog ~= nil, true)
+  h.eq(full._shown, true); h.eq(dialog._shown, false)
+  local header = ns.UI.Header.instance
+  h.eq(header.bar, true)
+  -- Red buttons: the close button wears the game's art, its glyph hides.
+  h.eq(type(header.hide.blizParts), "table"); h.eq(header.hide.glyph._shown, false)
+  h.eq(type(header.toggle.blizParts), "table")
+  -- Compact: the dialog frame; the buttons go back into the row.
+  ns.UI.Ledger.toggleMode()
+  h.eq(full._shown, false); h.eq(dialog._shown, true); h.eq(header.bar, false)
+  ns.UI.Ledger.toggleMode()
+  h.eq(full._shown, true); h.eq(header.bar, true)
+  -- Another skin hides the art and gives the buttons their own look again.
+  ns.Options.pick(ns.db, "skin", "modern")
+  h.eq(full._shown, false); h.eq(header.bar, false); h.eq(header.hide.glyph._shown, true)
+  h.eq(#applied, 2) -- made once
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: without the game's frame art the Blizzard border falls back to the Round edge", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  ns.Options.pick(ns.db, "skin", "blizzard")
+  local win = ns.UI.Window.frame
+  h.eq(win._backdrop.edgeFile, ns.Theme.textures.frameBorder)
+  h.eq(win._backdrop.bgFile, ns.Theme.blizzard.background)
+  h.eq(ns.UI.Header.instance.bar, false)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the options window takes the Blizzard frame and moves below the badge", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  blizzardArt(ctx)
+  local ns = ctx.ns
+  ns.UI.OptionsPanel.toggle()
+  local panel = ns.UI.OptionsPanel.frame
+  local S = ns.Theme.sizes
+  local before = panel.tabbed.top
+  ns.Options.pick(ns.db, "skin", "blizzard")
+  h.eq(panel.tabbed.top, S.blizzardPortrait - S.blizzardPortraitY + S.padding)
+  h.eq(panel.tabbed.top > before, true)
+  ns.Options.pick(ns.db, "skin", "classic")
+  h.eq(panel.tabbed.top, before)
+  h.eq(ctx.errors, {})
+end)
+
 h.test("wiring: opacity and brightness reach the edge lines", function()
   local ctx = boot()
   startWorld(ctx, false)

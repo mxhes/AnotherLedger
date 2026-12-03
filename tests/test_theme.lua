@@ -269,6 +269,21 @@ h.test("Theme.backdropSpec: round keeps today's edge, others have no edge file",
   h.eq(T.skinParts.background, nil) -- flat only until textured backgrounds come
 end)
 
+h.test("Theme: the Blizzard skin, its backdrop and chrome", function()
+  local s = T.skin("blizzard")
+  h.eq(s.border, "blizzard"); h.eq(s.buttons, "blizzard"); h.eq(s.tabs, "blizzard")
+  h.eq(s.font, "Fonts\\FRIZQT__.TTF"); h.eq(s.preset, "blizzard")
+  local b = T.backdropSpec("blizzard")
+  h.eq(b.bgFile, T.blizzard.background); h.eq(b.edgeFile, nil); h.eq(b.tile, true)
+  h.eq(T.extraTop("blizzard", false), T.sizes.blizzardTop)
+  h.eq(T.extraTop("blizzard", true), 0); h.eq(T.extraTop("round", false), 0)
+  h.eq(T.backgroundLift("blizzard") > 1, true); h.eq(T.backgroundLift("thin"), 1)
+  -- The shared palette of the three addons.
+  local p = T.preset("blizzard").colors
+  h.eq(p.panelTint, "15120f"); h.eq(p.panelBorder, "8c6a3a"); h.eq(p.gold, "e6c35c")
+  h.eq(p.buttonFill, "8a2b12")
+end)
+
 h.test("Theme.edgeRects per border", function()
   local d = T.skinScales.edgeDark
   h.eq(T.edgeRects("round"), {})

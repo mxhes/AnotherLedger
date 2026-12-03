@@ -8,7 +8,25 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-None: everything up to v0.8.0 is confirmed in the client.
+Blizzard skin (not run in the client yet; `Theme.blizzard`):
+
+- [ ] The window frame: NineSlice layouts `PortraitFrameTemplate` (ledger,
+  options), `ButtonFrameTemplateNoPortrait` (fallback) and `Dialog`
+  (compact) through `NineSliceUtil.ApplyLayoutByName`; the frame sits under
+  the window's parts (same frame level).
+- [ ] The badge: the logo masked by `Interface\CharacterFrame\TempPortraitAlphaMask`
+  sits under the portrait ring (`blizzardPortrait*` sizes).
+- [ ] Title in the title bar, close / options / mode buttons in its corner,
+  header below the bar (`blizzardTop`, `blizzardTitleY`, `blizzardBarButton*`).
+- [ ] Compact plate atlases `UI-Frame-DiamondMetal-Header-*` (else the own
+  dark plate) and its place (`blizzardPlate*`).
+- [ ] Backgrounds `Interface\FrameGeneral\UI-Background-Rock` / `-Marble`
+  and how dark they read (`skinScales.blizzardStone` / `blizzardInset`).
+- [ ] Red button atlases `128-RedButton-*` / `_128-RedButton-Center*`,
+  `128-RedButton-Highlight`; close `RedButton-Exit*`, `RedButton-Highlight`.
+- [ ] Input edge `Interface\Common\Common-Input-Border` (inputs, dropdown
+  fields) and the magnifier atlas `common-search-magnifyingglass`.
+- [ ] Font: picking the skin sets Friz Quadrata.
 
 ## Release steps
 

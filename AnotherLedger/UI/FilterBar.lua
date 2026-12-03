@@ -286,7 +286,7 @@ function FilterBar.attach(row, db, onChange, sortAccess)
   underline:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
   underline:Hide()
 
-  local quality = makeButton(row, L_QUALITY, widths().quality)
+  local quality = makeButton(row, L_QUALITY, widths().quality, { field = true })
   ns.UI.Widgets.fitButton(quality, { L_QUALITY .. " 8/8" }, widths().quality)
   FilterBar.qualityButton = quality
   quality:SetPoint("LEFT", row, "LEFT", 0, 0)
@@ -297,7 +297,7 @@ function FilterBar.attach(row, db, onChange, sortAccess)
   local minBox = makeEdit(row, L_MIN_HINT, widths().min)
   minBox:SetPoint("LEFT", quality, "RIGHT", gap + 4, 0)
 
-  local sort = makeButton(row, sortText(), widths().sort)
+  local sort = makeButton(row, sortText(), widths().sort, { field = true })
   ns.UI.Widgets.fitButton(sort, FilterBar.sortTexts(), widths().sort)
   sort:SetPoint("RIGHT", row, "RIGHT", 0, 0)
   sort:SetScript("OnClick", function()
@@ -310,6 +310,8 @@ function FilterBar.attach(row, db, onChange, sortAccess)
   -- Clear button left of the sort, only while a filter is active; the search
   -- box stretches up to it (or to the sort while it is hidden).
   local search = makeEdit(row, L_SEARCH_HINT, 100)
+  -- Blizzard buttons: the game's magnifier in front of the text.
+  ns.UI.Widgets.addMagnifier(search, 5)
   local clear = ns.UI.Widgets.iconButton(row, "close", widths().clear, function()
     FilterBar.clear(getFilter())
     search:SetText("")

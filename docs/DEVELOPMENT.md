@@ -231,9 +231,9 @@ Each of these is one call in one place; the UI never names them.
   Destroy labels in tooltips use `Theme.sourceColor(source)`
   (`Tooltip.money(..., source)`, `Rows.tooltipLines`, `Summary.tooltipLines`).
   The swatch opens the game picker through `Widgets.pickColor`.
-- **Skins**: `Theme.skins` (Modern, Classic, Forge, Slate) name one
+- **Skins**: `Theme.skins` (Modern, Blizzard, Classic, Forge, Slate) name one
   choice per part of `Theme.skinParts` (border, buttons, lines, tabs) plus
-  `listBox`; Modern also names `font` and `preset`, which its `picked` sets
+  `listBox`; Modern and Blizzard also name `font` and `preset`, which `picked` sets
   (`fontFace`, then `Options.pick` of `colorPreset`, so the single colors
   follow). New profiles default to Modern (`DB.defaults.settings`); saved
   profiles keep their stored skin, font and preset. Border Rounded is a
@@ -245,13 +245,23 @@ Each of these is one call in one place; the UI never names them.
   second row (`Rows.striped`, `skinScales.zebra`). The options `skinBorder` ... `skinListBox` (`Options.SKIN_PARTS`)
   write `Theme.style` through `Theme.setStyle` and call
   `Widgets.applySkin()`, which re-runs `applyBackdrop` (`Theme.backdropSpec`;
+  border Blizzard: the stone fill plus `Widgets.frameArt`, the game's
+  NineSlice frame on a child at the window's own level, the badge and the
+  compact plate; without the API it borrows the Round edge),
   borders other than Round are line rectangles `frame.skinEdges` from
   `Theme.edgeRects`), repaints the buttons
-  (`paint`: Bronze bands, Raised edge lines `b.raise`, Flat), restyles every
+  (`paint`: Bronze bands, Raised edge lines `b.raise`, Flat, Blizzard: the
+  game's red button atlases `b.blizParts`, dropdowns `opts.field` as input
+  fields, inputs with the game's input edge `e.blizInput`; any missing atlas
+  keeps the Bronze look), restyles every
   `Widgets.rule` (styled dividers: row separators, the Top finds and compact
   dividers, the tab base lines, option section lines; colors from
   `Theme.lineColors`) and runs the `Widgets.onSkin` hooks (tab shape
-  `Tabs.reshapeAll`, the sunken list `Window.applyListBox`). Picking a skin
+  `Tabs.reshapeAll`, the sunken list `Window.applyListBox`, the chrome
+  `Window.applyChrome`: with the Blizzard frame the header moves under the
+  title bar (`Theme.extraTop`), the title into the bar or onto the compact
+  plate and `Header:SetBar` moves close / options / mode into the bar; the
+  options panel's own hook does the same with `tabbed.setTop`). Picking a skin
   writes its parts (`picked`); a part's default is the chosen skin's
   (`Options.defaultFor`), so `Options.skinEdited` drives "(edited)".
   `Window.paintLook` colors the edge lines and the list box with opacity and
