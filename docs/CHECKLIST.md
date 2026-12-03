@@ -8,7 +8,21 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-None: everything up to the Blizzard skin is confirmed in the client.
+Everything up to the Blizzard skin is confirmed in the client; only the other-addon check below is open.
+
+### Other addons (pre-release)
+
+One session with all of these on, next to AnotherHUD and AnotherBars: Polestar, Mastercraft, OpenMap, TradeSkillMaster, Details!, Plater, Spoken, Deadly Boss Mods, BetterBags, Questie. Then each line.
+
+- [ ] The scan button with TradeSkillMaster's own auction house window, and with TSM switched to Blizzard's window: the button shows and a scan runs to the end.
+- [ ] TradeSkillMaster as price source: AH values in the Ledger match the ones in TSM's tooltip for the same items.
+- [ ] Auction sales and expired auctions taken from the mailbox with TSM's mailing: they land in the Trade tab, each once.
+- [ ] Looting with Questie and Polestar on (quest items, auto-loot): every item counted once, values as without them.
+- [ ] Item tooltips with lines from TradeSkillMaster, Questie and Polestar: the Ledger lines show once, not doubled, not cut off.
+- [ ] The Ledger minimap button: in AnotherHUD's addon container, and on the minimap with AnotherHUD off; clicking it opens the Ledger.
+- [ ] After the session: BugSack empty, and no `AnotherLedger` lines in `Logs\taint.log` (written on logout / `/reload`).
+
+Results:
 
 ## Release steps
 
