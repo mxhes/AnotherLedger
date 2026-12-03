@@ -221,6 +221,33 @@ function Header.attach(row, handlers)
     self:Apply()
   end
 
+  -- Blizzard frame (Window.applyChrome): `on` moves the close, options and
+  -- mode buttons into the frame's title bar (top right of `frame`, beside
+  -- the round badge's frame) and Reset / the tab info to the row's right end.
+  header.bar = false
+  function header:SetBar(on, frame)
+    on = on and frame ~= nil and true or false
+    self.bar = on
+    local S = T.sizes
+    for _, b in ipairs({ hide, options, modeButton, reset, info }) do b:ClearAllPoints() end
+    if on then
+      hide:SetPoint("TOPRIGHT", frame, "TOPRIGHT", S.blizzardBarButtonX, S.blizzardBarButtonY)
+    else
+      hide:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    end
+    options:SetPoint("RIGHT", hide, "LEFT", -gap, 0)
+    modeButton:SetPoint("RIGHT", options, "LEFT", -gap, 0)
+    if on then
+      reset:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+      info:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+    else
+      reset:SetPoint("RIGHT", modeButton, "LEFT", -gap, 0)
+      info:SetPoint("RIGHT", modeButton, "LEFT", -gap * 3, 0)
+    end
+    self.timerAnchor = false -- the clock anchors again in Apply
+    self:Apply()
+  end
+
   function header:SetMode(mode)
     self.mode = mode == "compact" and "compact" or "full"
     self:Apply()
@@ -291,5 +318,7 @@ function Header.attach(row, handlers)
   if ns.UI.Ledger then ns.UI.Ledger.register(part) end
 
   Header.instance = header
+  -- The buttons' place follows the window's border (title bar or row 1).
+  if ns.UI.Window and ns.UI.Window.applyChrome then ns.UI.Window.applyChrome() end
   return header
 end

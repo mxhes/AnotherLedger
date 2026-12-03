@@ -181,18 +181,20 @@ end
 
 Theme.presets = {
   { id = "anotherledger", label = "AnotherLedger", colors = {} }, -- filled from Theme.colors below
+  -- The Blizzard skin's colors, shared with AnotherHUD and AnotherBars:
+  -- charcoal panel, bronze border, muted gold titles, Blizzard red buttons.
   { id = "blizzard", label = "Blizzard", colors = withTips({
-    ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "ffd100", dailyFarm = "ffd100",
-    gold = "ffd100", goldLine = "c9a04a", divider = "c9a04a", rowSeparator = "c9a04a",
+    ink = "ffffff", stale = "ff8a4a", sectionTitle = "e6c35c", best = "ffd100", dailyFarm = "ffd100",
+    gold = "e6c35c", goldLine = "c9a24a", divider = "c9a24a", rowSeparator = "c9a24a",
     flashNormal = "ffe699", flashStrong = "ffcc59",
-    panelTint = "120d0a", panelBorder = "8a6a33", hint = "a89c88", columnTitle = "a89c88",
+    panelTint = "15120f", panelBorder = "8c6a3a", hint = "9d9d9d", columnTitle = "9d9d9d",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "eddeb8", tagAh = "80d1ff", tagDe = "b3b3b3",
-    buttonFill = "5c0a05", buttonEdge = "bb8429", buttonEdgeHover = "ffd100", buttonText = "ffffff",
+    buttonFill = "8a2b12", buttonEdge = "c9a24a", buttonEdgeHover = "ffd100", buttonText = "ffffff",
     buttonTextDisabled = "8a7e6a", buttonWarnEdge = "9e3d2b", buttonWarnEdgeHover = "e65c42",
-    buttonWarnText = "ffb39e", inputFill = "0a0806",
-    tabBorder = "8a6a33", tabBorderHover = "d4b06a", tabBorderSelected = "ffd100", tabGlow = "ffd61a",
-    tabText = "dbdbdb", tabTextSelected = "ffffff", scrollTrack = "eddeb8", scrollThumb = "bb8429",
+    buttonWarnText = "ffb39e", inputFill = "0e0c0a",
+    tabBorder = "6b5532", tabBorderHover = "c9a24a", tabBorderSelected = "c9a24a", tabGlow = "f2d679",
+    tabText = "d8cfbf", tabTextSelected = "ffffff", scrollTrack = "8c6a3a", scrollThumb = "c9a24a",
   }) },
   { id = "midnight", label = "Midnight", colors = withTips({
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "ffd100", dailyFarm = "ffd100",
@@ -423,6 +425,25 @@ Theme.sizes = {
   -- fill inset under its 1 unit line.
   roundedEdge = 8,
   roundedInset = 1,
+  -- Blizzard border (Theme.blizzard): the frame's title bar takes this much
+  -- more room above the header (the title sits in the bar); the stone fill
+  -- starts this far inside the frame, under the metal edge; the round badge
+  -- (size, offset of its top left corner from the frame's) and the title's
+  -- and title bar buttons' offset from the frame's top; the header plate of
+  -- the compact frame (height, how far it reaches above the frame, text pad).
+  blizzardTop = 14,
+  blizzardFillInset = 4,
+  blizzardPortrait = 60,
+  blizzardPortraitX = -5,
+  blizzardPortraitY = 7,
+  blizzardBadgeRoom = 48, -- header row 1 keeps clear of the badge
+  blizzardTitleY = -4,
+  blizzardBarButtonX = -2,
+  blizzardBarButtonY = -1,
+  blizzardPlateHeight = 26,
+  blizzardPlateRise = 12,
+  blizzardPlatePad = 24,
+  blizzardTile = 256, -- tile size of the stone and marble textures
 }
 
 -- Button / box widths of the header rows. Row 1 at the 350 px minimum is
@@ -568,10 +589,10 @@ end
 
 -- The choices of each part, in option order.
 Theme.skinParts = {
-  border = { "rounded", "round", "bevel", "thin" },
-  buttons = { "bronze", "raised", "flat" },
+  border = { "rounded", "round", "bevel", "thin", "blizzard" },
+  buttons = { "bronze", "raised", "flat", "blizzard" },
   lines = { "zebra", "gold", "groove", "plain", "dotted" },
-  tabs = { "pills", "folder" },
+  tabs = { "pills", "folder", "blizzard" },
 }
 
 -- Modern is the default of new profiles; Classic is the look before it.
@@ -581,6 +602,11 @@ Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
     font = Theme.fontFiles.inter, preset = "polaris" },
+  -- Blizzard: the game's own window frame, red buttons, input boxes and stone
+  -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
+  { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
+    lines = "zebra", listBox = true, tabs = "blizzard",
+    font = "Fonts\\FRIZQT__.TTF", preset = "blizzard" },
   { id = "classic", label = "Classic", border = "round", buttons = "bronze",
     lines = "gold", listBox = false, tabs = "folder" },
   { id = "forge", label = "Forge", border = "bevel", buttons = "raised",
@@ -601,6 +627,58 @@ Theme.skinScales = {
   -- Pill tabs: the chosen tab's fill is the button fill lifted by this much,
   -- so it stands out from the window background.
   pillSelected = 1.6,
+  -- Blizzard border: the stone texture is mid grey, so the panel color is
+  -- lifted by this much before it tints it (the result reads about as dark
+  -- as the flat panel); the marble of the sunken list the same.
+  blizzardStone = 2.4,
+  blizzardInset = 2.0,
+  -- Blizzard tabs: the idle tab's fill (the panel color lifted) and the
+  -- chosen tab's (its glow color darkened).
+  blizzardTab = 1.8,
+  blizzardTabSelected = 0.35,
+}
+
+-- The Blizzard skin's game art (border, buttons and tabs "blizzard"). Every
+-- name here is the game's own; the code checks an atlas exists
+-- (Widgets.hasAtlas) and falls back to the addon's own drawing when it does
+-- not. UNVERIFIED (check in client): the layouts, atlases and files below on
+-- WoW Forever (retail 16001); docs/CHECKLIST.md lists them.
+Theme.blizzard = {
+  -- NineSliceUtil layouts: the window frame with the round portrait corner
+  -- (ledger and options), and the Game Menu's dialog frame (compact).
+  layoutPortrait = "PortraitFrameTemplate",
+  layoutPlain = "ButtonFrameTemplateNoPortrait",
+  layoutCompact = "Dialog",
+  -- Tiled backgrounds: the window (stone) and the sunken list (marble).
+  background = "Interface\\FrameGeneral\\UI-Background-Rock",
+  inset = "Interface\\FrameGeneral\\UI-Background-Marble",
+  -- The badge in the portrait corner: the addon's logo cut round.
+  portraitMask = "Interface\\CharacterFrame\\TempPortraitAlphaMask",
+  -- The header plate of the compact (dialog) frame.
+  plateLeft = "UI-Frame-DiamondMetal-Header-CornerLeft",
+  plateCenter = "_UI-Frame-DiamondMetal-Header-Tile",
+  plateRight = "UI-Frame-DiamondMetal-Header-CornerRight",
+  -- Red panel button (UIPanelButtonTemplate): left / center / right per state.
+  button = {
+    normal = { "128-RedButton-Left", "_128-RedButton-Center", "128-RedButton-Right" },
+    pressed = { "128-RedButton-Left-Pressed", "_128-RedButton-Center-Pressed", "128-RedButton-Right-Pressed" },
+    disabled = { "128-RedButton-Left-Disabled", "_128-RedButton-Center-Disabled", "128-RedButton-Right-Disabled" },
+  },
+  buttonHighlight = "128-RedButton-Highlight",
+  -- Close button (UIPanelCloseButton).
+  close = { normal = "RedButton-Exit", pressed = "RedButton-exit-pressed", disabled = "RedButton-Exit-Disabled" },
+  closeHighlight = "RedButton-Highlight",
+  -- Input box edge (InputBoxTemplate): one file, cut in left / middle / right.
+  inputBorder = "Interface\\Common\\Common-Input-Border",
+  inputCoords = { left = { 0, 0.0625, 0, 0.625 }, middle = { 0.0625, 0.9375, 0, 0.625 },
+    right = { 0.9375, 1, 0, 0.625 } },
+  inputEdge = 8, -- width of the left and right piece
+  -- Search box magnifier (SearchBoxTemplate).
+  magnifier = "common-search-magnifyingglass",
+  -- Text color of the red buttons (the game's NORMAL_FONT_COLOR), fixed.
+  buttonText = { 1.00, 0.82, 0.00, 1 },
+  buttonTextHover = { 1, 1, 1, 1 },
+  buttonTextDisabled = { 0.50, 0.50, 0.50, 1 },
 }
 
 -- The active picks; the options write them with Theme.setStyle.
@@ -655,6 +733,13 @@ function Theme.backdropSpec(border)
     return { bgFile = bg, edgeFile = Theme.textures.skinRounded, tile = true, tileSize = tileSize,
       edgeSize = S.roundedEdge, insets = { left = inset, right = inset, top = inset, bottom = inset } }
   end
+  -- Blizzard: the game's stone texture, tiled; the metal frame is drawn over
+  -- it (Widgets.frameArt), so the backdrop has no edge.
+  if border == "blizzard" then
+    local inset = S.blizzardFillInset
+    return { bgFile = Theme.blizzard.background, tile = true, tileSize = S.blizzardTile,
+      insets = { left = inset, right = inset, top = inset, bottom = inset } }
+  end
   return { bgFile = bg, tile = true, tileSize = tileSize,
     insets = { left = 0, right = 0, top = 0, bottom = 0 } }
 end
@@ -672,6 +757,21 @@ function Theme.edgeRects(border)
       { inset = 3, shade = 1 }, { inset = 4, shade = d } }
   end
   return {}
+end
+
+-- Pure. How much more room the window frame of `border` takes above the
+-- header: the Blizzard frame's title bar in the full layout (the compact
+-- dialog frame's plate sits on its edge instead).
+function Theme.extraTop(border, compact)
+  if border == "blizzard" and not compact then return Theme.sizes.blizzardTop end
+  return 0
+end
+
+-- Pure. The factor the panel color is lifted by before it tints the
+-- background of `border` (the textured Blizzard stone is mid grey).
+function Theme.backgroundLift(border)
+  if border == "blizzard" then return Theme.skinScales.blizzardStone end
+  return 1
 end
 
 -- Pure. `a` moved toward `b` by t (0..1); alpha of `a`.

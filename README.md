@@ -368,6 +368,7 @@ lines and tabs, and whether the list sits in a darker sunken box.
 | Skin | Border | Buttons | Lines | Tabs | Sunken list |
 | --- | --- | --- | --- | --- | --- |
 | Modern | Rounded | Flat | Zebra | Pills | on |
+| Blizzard | Blizzard | Blizzard | Zebra | Blizzard | on |
 | Classic | Round | Bronze | Gold | Folder | off |
 | Forge | Bevel | Raised | Groove | Folder | on |
 | Slate | Thin | Flat | Plain | Folder | off |
@@ -378,7 +379,13 @@ chosen one, and every other list row shaded instead of lines between them.
 Picking Modern also sets the **Inter** font and the **Polaris** colors; the
 other skins keep your font and colors, so you can combine Modern's shapes or
 font or colors with anything else. If you used the addon before, your look
-stays as it was until you pick Modern. **Classic** is the look the addon had before. **Forge** has a carved frame
+stays as it was until you pick Modern. **Blizzard** looks like the game's
+own windows: the metal frame with the AnotherLedger logo in a round gold
+badge, the title in the frame's title bar with the close button in its
+corner, a dark stone background, red buttons, dark input fields and filled
+tabs. The compact window wears the Game Menu's frame with the title on a
+plate. Picking Blizzard also sets the **Friz Quadrata** font and the
+**Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
 **Slate** is plain and square. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
@@ -388,8 +395,8 @@ new skin textures.
 
 **Color preset** changes the whole look at once: the window, the lines, the
 tabs, the buttons and the scrollbar. **AnotherLedger** is the dark leather look,
-**Blizzard** is black and bronze with red buttons like the game's own
-windows, **Midnight** is dark blue, **Polaris** is navy with amber titles and
+**Blizzard** is charcoal and bronze with muted gold titles and red buttons
+like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
 sky blue accents (the Modern skin's colors) and **TSM-style** is slate with a
 gold-orange accent. Item
 quality and coin colors always stay the game's own. Buttons are light on top

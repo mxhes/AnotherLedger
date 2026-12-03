@@ -474,8 +474,14 @@ local function pills()
   return ns.Theme.style.tabs == "pills"
 end
 
+-- Tabs "blizzard": square tabs with a fill of their own (stone tabs with a
+-- bronze edge, the chosen one gold), like the game's top tabs.
+local function blizzardTabs()
+  return ns.Theme.style.tabs == "blizzard"
+end
+
 local function edgeInset()
-  if pills() or ns.Theme.style.border ~= "round" then return 0 end
+  if pills() or blizzardTabs() or ns.Theme.style.border ~= "round" then return 0 end
   return math.floor(ns.Theme.sizes.tabEdge / 4)
 end
 
@@ -488,8 +494,20 @@ function Tabs.edgeSpec(border)
     return { edgeFile = T.textures.tabBorder, edgeSize = T.sizes.tabEdge,
       insets = { left = inset, right = inset, top = inset, bottom = inset } }
   end
-  return { edgeFile = T.textures.rowHighlight, edgeSize = 1,
+  local spec = { edgeFile = T.textures.rowHighlight, edgeSize = 1,
     insets = { left = 0, right = 0, top = 0, bottom = 0 } }
+  -- Blizzard tabs have a fill of their own (Tabs.blizzardFill).
+  if border == "blizzard" then spec.bgFile = T.textures.rowHighlight end
+  return spec
+end
+
+-- Pure. Fill of a Blizzard tab: the panel color lifted (idle), the glow
+-- color darkened (chosen), a little lighter on hover.
+function Tabs.blizzardFill(selected, hovered)
+  local T = ns.Theme
+  local c, k = T.colors, T.skinScales
+  if selected then return T.scaleColor(c.tabGlow, k.blizzardTabSelected) end
+  return T.scaleColor(c.panelTint, k.blizzardTab * (hovered and 1.4 or 1))
 end
 
 -- Every strip made (Tabs.strip), restyled on a skin change.
@@ -533,7 +551,8 @@ local function shapeTab(b)
     b.glow:SetHeight(S.tabUnderline)
   else
     local inset = edgeInset()
-    b.skin:SetBackdrop(Tabs.edgeSpec(ns.Theme.style.border))
+    local spec = Tabs.edgeSpec(blizzardTabs() and "blizzard" or ns.Theme.style.border)
+    b.skin:SetBackdrop(spec)
     b.skin:SetHeight(S.tabHeight + S.tabEdge)
     b.glow:SetPoint("TOPLEFT", b.skin, "TOPLEFT", inset, -inset)
     b.glow:SetPoint("TOPRIGHT", b.skin, "TOPRIGHT", -inset, -inset)
@@ -592,6 +611,10 @@ local function makeTab(row, label)
     end
     local look = Tabs.look(self.isSelected, self.isHovered)
     self.skin:SetBackdropBorderColor(look.border[1], look.border[2], look.border[3], look.border[4])
+    if blizzardTabs() then
+      local f = Tabs.blizzardFill(self.isSelected, self.isHovered)
+      self.skin:SetBackdropColor(f[1], f[2], f[3], 1)
+    end
     W.setTextColor(self.label, look.text)
     setGlow(self.glow, ns.Theme.colors.tabGlow)
     self.glow:SetShown(look.glow)

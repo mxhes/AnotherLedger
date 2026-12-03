@@ -1,5 +1,13 @@
 # AnotherLedger
 
+## v0.9.0
+
+- New Blizzard skin: the game's metal window frame with the logo in a round
+  badge, stone background, red buttons and dark input fields.
+- Compact window in the Blizzard skin: the Game Menu's frame.
+- Picking Blizzard also sets Friz Quadrata and the Blizzard colors; the
+  Blizzard color preset now matches AnotherHUD and AnotherBars.
+
 ## v0.8.1
 
 - The Gilded skin is gone for now; it comes back reworked. Windows that

@@ -234,7 +234,7 @@ function Panel.WIDGETS.dropdown(block, spec)
   title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
   title:SetText(spec.label)
 
-  local button = ns.UI.Widgets.button(block, nil, sizes().control)
+  local button = ns.UI.Widgets.button(block, nil, sizes().control, { field = true })
   button:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -sizes().controlTop)
 
   local function show(value)
@@ -497,6 +497,21 @@ function Panel.buildTabbed(parent, pad, top)
   end
   nav = Panel.nav(list, items, navWidth, tabbed.select)
   tabbed.nav = nav
+  -- Moves the list, the divider and the pages to `newTop` below the
+  -- parent's top (the Blizzard frame's title bar and badge need room).
+  tabbed.top = top
+  function tabbed.setTop(newTop)
+    tabbed.top = newTop
+    list:ClearAllPoints()
+    list:SetPoint("TOPLEFT", parent, "TOPLEFT", pad, -newTop)
+    divider:ClearAllPoints()
+    divider:SetPoint("TOPLEFT", parent, "TOPLEFT", pad + navWidth + math.floor(O.navGap / 2), -newTop)
+    for _, page in pairs(tabbed.pages) do
+      page:ClearAllPoints()
+      page:SetPoint("TOPLEFT", parent, "TOPLEFT", pad + left, -newTop)
+    end
+    if tabbed.onResize then tabbed.onResize(tabbed.height) end
+  end
   tabbed.select(Panel.tab)
   return tabbed
 end
@@ -538,7 +553,7 @@ local function build()
         frame:SetPoint("TOP", UIParent, "TOP", fx - ux, ftop - utop)
       end
     end
-    frame:SetHeight(2 * pad + O.titleHeight + height)
+    frame:SetHeight(pad + tabbed.top + height)
   end
   tabbed.onResize(tabbed.height)
   -- Same background as the ledger window: its opacity and brightness too.
@@ -550,7 +565,27 @@ local function build()
   title:SetText(TITLE)
 
   local close = ns.UI.Widgets.iconButton(frame, "close", T.widths.header.hide, function() frame:Hide() end)
-  close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -pad, -pad + 2)
+
+  -- Blizzard frame: the title in the frame's title bar, the close button in
+  -- its corner, and the options below the round badge. Other borders: the
+  -- title and close button inside the padding.
+  local function applyChrome()
+    local S = theme().sizes
+    local art = ns.UI.Widgets.frameArt(frame)
+    title:ClearAllPoints()
+    close:ClearAllPoints()
+    if art then
+      title:SetPoint("TOP", frame, "TOP", 0, S.blizzardTitleY)
+      close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", S.blizzardBarButtonX, S.blizzardBarButtonY)
+      tabbed.setTop(S.blizzardPortrait - S.blizzardPortraitY + S.padding)
+    else
+      title:SetPoint("TOPLEFT", frame, "TOPLEFT", pad, -pad)
+      close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -pad, -pad + 2)
+      tabbed.setTop(pad + O.titleHeight)
+    end
+  end
+  applyChrome()
+  ns.UI.Widgets.onSkin(applyChrome)
 
   frame.widgets = tabbed.widgets
 
