@@ -23,7 +23,7 @@ Small fixes
    scan; only one "not scanned" message (keep the list's empty text, drop the
    footer hint, or the other way round: builder's call, one message).
 3. **Reset colors** sets the colors back to the *chosen* preset (clears
-   "(edited)"), not to the LootLedger preset.
+   "(edited)"), not to the AnotherLedger preset.
 4. **Minimum session length** (option, number of minutes, default 2, 0 = off):
    an automatic split (Session per zone, Session per instance, a new login
    without Keep session) does not archive a session shorter than that; the

@@ -31,7 +31,7 @@ the approved English.
 | lockWindow | Lock window | The window can't be moved or resized. | Off |
 | startHidden | Start hidden | The window stays closed at login. Open it with the minimap button or /lp. | Off |
 | combatHide | Hide in combat | Hides the window when combat starts and shows it again afterwards, but only if it was open. A window you closed yourself stays closed. | Off |
-| minimapButton | Minimap button | Shows the LootPrice button on the minimap. Left-click shows or hides the window, right-click opens these options. | On |
+| minimapButton | Minimap button | Shows the AnotherLedger button on the minimap. Left-click shows or hides the window, right-click opens these options. | On |
 | minimapReset | Reset minimap button | Moves the minimap button back to the bottom left of the minimap. | (button) |
 
 **Prices**
@@ -63,7 +63,7 @@ the approved English.
 | showFooterGold | Raw gold row | Shows the Raw gold row in the footer table. | On |
 | compactDrops | Compact: last drops | How many of the last drops the compact window lists. 0 hides them. | 4 |
 | showIcons | Item icons | Shows the item icon at the start of each list row. Off starts the text at the left edge. | On |
-| fontFace | Font | Typeface of all LootPrice text. WoW default uses the game font of your client's language. Other addons are not affected. | WoW default |
+| fontFace | Font | Typeface of all AnotherLedger text. WoW default uses the game font of your client's language. Other addons are not affected. | WoW default |
 | fontSizeRows | List text | Size of the list text. The rows grow and shrink with it. | 12 px |
 | fontSizeTotals | Totals text | Size of the footer table and Top finds. | 12 px |
 | fontSizeTitles | Section titles | Size of section titles such as Top finds. | 16 px |

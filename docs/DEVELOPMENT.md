@@ -851,11 +851,6 @@ Each of these is one call in one place; the UI never names them.
 
 ## Saved state
 
-The addon was called LootLedger until v0.3.0 (folder, saved variables
-`LootLedgerDB` / `LootLedgerCharDB`, `/ll`). The rename to AnotherLedger
-starts with fresh saved data: there is no migration, since the game keeps
-saved variables per addon folder and the old file is never loaded.
-
 - `AnotherLedgerDB` (account): `profiles` (options per profile; `settings` is the
   active one while logged in and is not saved), `account` (account-wide
   options), `colorPresets` (the player's own color presets), `renamed` (old profile name -> new, so other characters follow a
@@ -879,9 +874,6 @@ saved variables per addon folder and the old file is never loaded.
   and the bank scan, `profile` (the name of the profile it uses) and `scanAt`
   (the last full auction house read, for the game's 15-minute wait).
   `history` is only written here by versions before the account-wide History.
-- The addon was called LootPrice. At `ADDON_LOADED`, Core takes over
-  `LootPriceDB` / `LootPriceCharDB` when the new tables are missing (a player
-  renamed the old saved files), then clears the old globals.
 
 ## Events
 

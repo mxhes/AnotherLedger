@@ -33,7 +33,7 @@
 ### Task 1: `View.dailyFarm` (pure ranking)
 
 **Files:**
-- Modify: `LootPrice/View.lua` (new section after `View.buildZones`)
+- Modify: `AnotherLedger/View.lua` (new section after `View.buildZones`)
 - Test: `tests/test_view.lua` (new section after the History Zones tests; reuse `zentry`, `zsub`, `zlookup`)
 
 **Interfaces:**
@@ -123,7 +123,7 @@ end)
 Run: `lua tests/run.lua`
 Expected: FAIL, `attempt to call field 'dailyFarm' (a nil value)`.
 
-- [ ] **Step 3: Implement `View.dailyFarm(entries, opts, minSeconds)` in `LootPrice/View.lua`**
+- [ ] **Step 3: Implement `View.dailyFarm(entries, opts, minSeconds)` in `AnotherLedger/View.lua`**
 
 - Build a local options table from `opts` with `filter = nil` (copy the fields; do not mutate the caller's table, it is the shared `viewOpts`).
 - `aggregateZones(entries, opts.isQuest)`; drop the quest map. Skip `sub == View.NO_TIME_SUB` and `zone == View.UNKNOWN_ZONE`.
@@ -139,7 +139,7 @@ Expected: all pass.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add LootPrice/View.lua tests/test_view.lua
+git add AnotherLedger/View.lua tests/test_view.lua
 git commit -m "feat: View.dailyFarm ranks saved places by gold per hour"
 ```
 
@@ -148,7 +148,7 @@ git commit -m "feat: View.dailyFarm ranks saved places by gold per hour"
 ### Task 2: Options and the ledger wiring
 
 **Files:**
-- Modify: `LootPrice/DB.lua` (`DB.defaults.settings`), `LootPrice/Options.lua`, `LootPrice/UI/Ledger.lua`, `LootPrice/Locales/deDE.lua`
+- Modify: `AnotherLedger/DB.lua` (`DB.defaults.settings`), `AnotherLedger/Options.lua`, `AnotherLedger/UI/Ledger.lua`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_options.lua` (or wherever option defaults are tested; follow the existing pattern), `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -207,7 +207,7 @@ Expected: all pass (including `test_locale.lua`).
 - [ ] **Step 5: Commit**
 
 ```bash
-git add LootPrice/DB.lua LootPrice/Options.lua LootPrice/UI/Ledger.lua LootPrice/Locales/deDE.lua tests/
+git add AnotherLedger/DB.lua AnotherLedger/Options.lua AnotherLedger/UI/Ledger.lua AnotherLedger/Locales/deDE.lua tests/
 git commit -m "feat: daily farm options and ledger wiring"
 ```
 
@@ -216,8 +216,8 @@ git commit -m "feat: daily farm options and ledger wiring"
 ### Task 3: The strip (header row, ledger part, README)
 
 **Files:**
-- Create: `LootPrice/UI/DailyFarm.lua`
-- Modify: `LootPrice/UI/Window.lua`, `LootPrice/Theme.lua`, `LootPrice/LootPrice.toc` (after `UI/Summary.lua`, before `UI/Ledger.lua`; follow where Header/Summary sit), `LootPrice/Locales/deDE.lua`, `README.md`
+- Create: `AnotherLedger/UI/DailyFarm.lua`
+- Modify: `AnotherLedger/UI/Window.lua`, `AnotherLedger/Theme.lua`, `AnotherLedger/AnotherLedger.toc` (after `UI/Summary.lua`, before `UI/Ledger.lua`; follow where Header/Summary sit), `AnotherLedger/Locales/deDE.lua`, `README.md`
 - Test: `tests/test_wiring.lua` (and a pure test of the label in `tests/test_view.lua` or a new `tests/test_dailyfarm.lua` loaded with `h.load`)
 
 **Interfaces:**
@@ -274,6 +274,6 @@ Expected: all pass.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add LootPrice/UI/DailyFarm.lua LootPrice/UI/Window.lua LootPrice/UI/Ledger.lua LootPrice/Theme.lua LootPrice/LootPrice.toc LootPrice/Locales/deDE.lua README.md tests/
+git add AnotherLedger/UI/DailyFarm.lua AnotherLedger/UI/Window.lua AnotherLedger/UI/Ledger.lua AnotherLedger/Theme.lua AnotherLedger/AnotherLedger.toc AnotherLedger/Locales/deDE.lua README.md tests/
 git commit -m "feat: daily farm strip in the ledger window"
 ```

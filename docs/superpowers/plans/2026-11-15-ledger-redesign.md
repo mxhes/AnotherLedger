@@ -33,7 +33,7 @@
 
 ### Task 1: List rows — one counted value with a source tag
 
-**Files:** Modify `LootPrice/UI/Rows.lua`, `LootPrice/Theme.lua`, `LootPrice/Locales/deDE.lua`, `README.md`; Test `tests/test_rows.lua`, `tests/test_wiring.lua`.
+**Files:** Modify `AnotherLedger/UI/Rows.lua`, `AnotherLedger/Theme.lua`, `AnotherLedger/Locales/deDE.lua`, `README.md`; Test `tests/test_rows.lua`, `tests/test_wiring.lua`.
 
 **Interfaces:**
 - Produces:
@@ -90,7 +90,7 @@ Keep / adapt the existing age-tag and width tests to the new fields.
 
 ### Task 2: Footer, Top finds and Daily farm fixes; two display options
 
-**Files:** Modify `LootPrice/UI/Summary.lua`, `LootPrice/UI/DailyFarm.lua`, `LootPrice/Theme.lua`, `LootPrice/Options.lua`, `LootPrice/DB.lua`, `LootPrice/Locales/deDE.lua`, `README.md`; Test `tests/test_summary.lua`, `tests/test_dailyfarm.lua`, `tests/test_options.lua`, `tests/test_db.lua`, `tests/test_wiring.lua`.
+**Files:** Modify `AnotherLedger/UI/Summary.lua`, `AnotherLedger/UI/DailyFarm.lua`, `AnotherLedger/Theme.lua`, `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`, `README.md`; Test `tests/test_summary.lua`, `tests/test_dailyfarm.lua`, `tests/test_options.lua`, `tests/test_db.lua`, `tests/test_wiring.lua`.
 
 **Interfaces:**
 - `Summary.rateText(perHour, formatMoney)` → amount without `/h` (em dash without a rate); the column title is `L["per hour"]`.
@@ -108,7 +108,7 @@ Keep / adapt the existing age-tag and width tests to the new fields.
 
 ### Task 3: One bronze dark button style
 
-**Files:** Modify `LootPrice/UI/Widgets.lua`, `LootPrice/UI/Header.lua`, `LootPrice/UI/FilterBar.lua`, `LootPrice/Theme.lua`, `README.md`; Create `tests/test_widgets.lua`; Test `tests/test_wiring.lua`.
+**Files:** Modify `AnotherLedger/UI/Widgets.lua`, `AnotherLedger/UI/Header.lua`, `AnotherLedger/UI/FilterBar.lua`, `AnotherLedger/Theme.lua`, `README.md`; Create `tests/test_widgets.lua`; Test `tests/test_wiring.lua`.
 
 **Interfaces:**
 - `Widgets.buttonColors(state, warn) -> { fill, edge, text }` (pure): state `"normal" | "hover" | "disabled"`; from `Theme.colors.buttonFill`, `buttonEdge`, `buttonEdgeHover` (gold), `buttonText`, `buttonTextDisabled`, `buttonWarnEdge`, `buttonWarnText`.
@@ -126,7 +126,7 @@ Keep / adapt the existing age-tag and width tests to the new fields.
 
 ### Task 4: Last drops and the compact view (pure)
 
-**Files:** Modify `LootPrice/Session.lua`, `LootPrice/Core.lua`, `LootPrice/View.lua`, `LootPrice/Options.lua`, `LootPrice/DB.lua`, `LootPrice/Locales/deDE.lua`; Test `tests/test_session.lua`, `tests/test_view.lua`, `tests/test_options.lua`, `tests/test_db.lua`, `tests/test_wiring.lua`.
+**Files:** Modify `AnotherLedger/Session.lua`, `AnotherLedger/Core.lua`, `AnotherLedger/View.lua`, `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`; Test `tests/test_session.lua`, `tests/test_view.lua`, `tests/test_options.lua`, `tests/test_db.lua`, `tests/test_wiring.lua`.
 
 **Interfaces:**
 - `Session.RECENT_MAX = 4`; `Session.noteRecent(session, key, qty, now)` prepends `{ key, qty, at }`, caps at 4; `Session.new` / `Session.reset` set `recent = {}`; `Session.login` repairs a non-table `recent`; History never copies it.
@@ -145,7 +145,7 @@ Keep / adapt the existing age-tag and width tests to the new fields.
 
 ### Task 5: Compact mode in the window
 
-**Files:** Create `LootPrice/UI/Compact.lua`; Modify `LootPrice/UI/Window.lua`, `LootPrice/UI/Ledger.lua`, `LootPrice/UI/Header.lua`, `LootPrice/Slash.lua`, `LootPrice/DB.lua`, `LootPrice/Theme.lua`, `LootPrice/LootPrice.toc`, `LootPrice/Locales/deDE.lua`, `README.md`; Test `tests/test_window.lua`, `tests/test_wiring.lua`, `tests/test_slash.lua`.
+**Files:** Create `AnotherLedger/UI/Compact.lua`; Modify `AnotherLedger/UI/Window.lua`, `AnotherLedger/UI/Ledger.lua`, `AnotherLedger/UI/Header.lua`, `AnotherLedger/Slash.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Theme.lua`, `AnotherLedger/AnotherLedger.toc`, `AnotherLedger/Locales/deDE.lua`, `README.md`; Test `tests/test_window.lua`, `tests/test_wiring.lua`, `tests/test_slash.lua`.
 
 **Interfaces:**
 - `db.mode` (`"full"` default; repaired by `DB.applyDefaults` to `"full"` when not `"full"`/`"compact"`); `db.window.compact = { width, height }` (defaults from `Theme.sizes.compactWidth` 250 / `compactHeight` 190); full keeps `db.window.width` / `height`.

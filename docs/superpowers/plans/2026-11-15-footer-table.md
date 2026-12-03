@@ -35,8 +35,8 @@
 Task 1 only adds; the old footer keeps working until Task 2 switches over.
 
 **Files:**
-- Modify: `LootPrice/UI/Summary.lua` (pure helpers section: add the helpers below)
-- Modify: `LootPrice/Theme.lua` (add `sizes.footerRowHeight = 18`, `colors.columnTitle`)
+- Modify: `AnotherLedger/UI/Summary.lua` (pure helpers section: add the helpers below)
+- Modify: `AnotherLedger/Theme.lua` (add `sizes.footerRowHeight = 18`, `colors.columnTitle`)
 - Test: `tests/test_summary.lua` (add tests)
 
 **Interfaces:**
@@ -122,10 +122,10 @@ end)
 ### Task 2: Switch the footer to the table
 
 **Files:**
-- Modify: `LootPrice/UI/Summary.lua` (rewrite the footer part of `Summary.attach`; Top finds part unchanged; remove `totalsText`, `goldText`, `combinedText`, `bestText`, `footerLayout`, `footerHeightFor`, `footerHalfWidth`, `footerWorstWidth`; `requiredWindowHeight` uses `Summary.tableLayout({}).height`)
-- Modify: `LootPrice/Theme.lua` (`footerHeight = 72`, `minHeight = 428` with the comment `24 + 84 + 88 + 4 * 40 + 72 = 428`; remove `footerLabelHeight`, `footerLabelGap`, `footerItemsHeight`, `footerGoldHeight`, `footerTotalHeight`, `fonts.blockLabel`)
-- Modify: `LootPrice/UI/Fonts.lua` (totals group sizes `{ "footerRowHeight", "footerNoteHeight", "topRowHeight" }`; titles group fonts `{ "topHeader" }`, sizes `{ "topHeaderHeight" }`; `Fonts.install` sets `s.footerHeight = 4 * s.footerRowHeight` before recomputing `minHeight`)
-- Modify: `LootPrice/Locales/deDE.lua` (add `["Total"] = "Gesamt"`; remove keys test_locale reports, e.g. `["Gold "]`)
+- Modify: `AnotherLedger/UI/Summary.lua` (rewrite the footer part of `Summary.attach`; Top finds part unchanged; remove `totalsText`, `goldText`, `combinedText`, `bestText`, `footerLayout`, `footerHeightFor`, `footerHalfWidth`, `footerWorstWidth`; `requiredWindowHeight` uses `Summary.tableLayout({}).height`)
+- Modify: `AnotherLedger/Theme.lua` (`footerHeight = 72`, `minHeight = 428` with the comment `24 + 84 + 88 + 4 * 40 + 72 = 428`; remove `footerLabelHeight`, `footerLabelGap`, `footerItemsHeight`, `footerGoldHeight`, `footerTotalHeight`, `fonts.blockLabel`)
+- Modify: `AnotherLedger/UI/Fonts.lua` (totals group sizes `{ "footerRowHeight", "footerNoteHeight", "topRowHeight" }`; titles group fonts `{ "topHeader" }`, sizes `{ "topHeaderHeight" }`; `Fonts.install` sets `s.footerHeight = 4 * s.footerRowHeight` before recomputing `minHeight`)
+- Modify: `AnotherLedger/Locales/deDE.lua` (add `["Total"] = "Gesamt"`; remove keys test_locale reports, e.g. `["Gold "]`)
 - Modify: `README.md` (Footer bullet, in-client checklist lines about the footer blocks)
 - Test: `tests/test_summary.lua` (remove the tests of the removed helpers; add the minHeight test below), `tests/test_theme.lua` (key list: drop the removed sizes, add `footerRowHeight`; expect `footerHeight` 72, `minHeight` 428), `tests/test_fonts.lua` (`h.eq(ns.Theme.sizes.footerHeight, 4 * ns.Theme.sizes.footerRowHeight)`; with `fontSizeTotals` above 12 assert `footerRowHeight > 18`), `tests/test_wiring.lua`
 

@@ -33,7 +33,7 @@
 ### Task 1: Record positions
 
 **Files:**
-- Modify: `LootPrice/Core.lua`, `LootPrice/Session.lua`
+- Modify: `AnotherLedger/Core.lua`, `AnotherLedger/Session.lua`
 - Test: `tests/test_core.lua`, `tests/test_session.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -119,8 +119,8 @@ end)
 ### Task 2: Averaged spot and the waypoint module
 
 **Files:**
-- Create: `LootPrice/Waypoint.lua` (in `.toc` after `View.lua`)
-- Modify: `LootPrice/View.lua`, `LootPrice/LootPrice.toc`, `LootPrice/Locales/deDE.lua`
+- Create: `AnotherLedger/Waypoint.lua` (in `.toc` after `View.lua`)
+- Modify: `AnotherLedger/View.lua`, `AnotherLedger/AnotherLedger.toc`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`, new `tests/test_waypoint.lua`
 
 **Interfaces:**
@@ -129,7 +129,7 @@ end)
   - `aggregateZones` slots carry `pos` sums merged across entries (valid entries only: number x, y, n > 0).
   - `View.dailyFarm` places (`best` and `runnersUp`) carry `pos = { mapID = number, x = 0..1, y = 0..1 }` or nil: the map with the largest `n` (ties: lower mapID), `x = sumX / n`, `y = sumY / n`.
   - `ns.Waypoint.text(place) -> string | nil`: `string.format("/way #%d %.1f %.1f %s", mapID, x * 100, y * 100, sub)` (`sub` = `place.sub`, or `place.zone` when `sub` is nil); nil without `place.pos`.
-  - `ns.Waypoint.set(env, place) -> "tomtom" | "map" | nil`: with `place.pos`, tries `env.TomTom:AddWaypoint(mapID, x, y, { title = name, from = "LootPrice" })` (name = `DailyFarm`-style "Sub (Zone)" passed in as `place.title` or built from sub / zone) under pcall; on success `"tomtom"`. Else `env.C_Map.SetUserWaypoint(env.UiMapPoint.CreateFromCoordinates(mapID, x, y))` and `env.C_SuperTrack.SetSuperTrackedUserWaypoint(true)` under pcall → `"map"`. Nil when neither works or no pos. UNVERIFIED comments on all four APIs.
+  - `ns.Waypoint.set(env, place) -> "tomtom" | "map" | nil`: with `place.pos`, tries `env.TomTom:AddWaypoint(mapID, x, y, { title = name, from = "AnotherLedger" })` (name = `DailyFarm`-style "Sub (Zone)" passed in as `place.title` or built from sub / zone) under pcall; on success `"tomtom"`. Else `env.C_Map.SetUserWaypoint(env.UiMapPoint.CreateFromCoordinates(mapID, x, y))` and `env.C_SuperTrack.SetSuperTrackedUserWaypoint(true)` under pcall → `"map"`. Nil when neither works or no pos. UNVERIFIED comments on all four APIs.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -188,7 +188,7 @@ end)
 ### Task 3: Strip clicks, hover text, README
 
 **Files:**
-- Modify: `LootPrice/UI/DailyFarm.lua`, `LootPrice/Locales/deDE.lua`, `README.md`
+- Modify: `AnotherLedger/UI/DailyFarm.lua`, `AnotherLedger/Locales/deDE.lua`, `README.md`
 - Test: `tests/test_dailyfarm.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**

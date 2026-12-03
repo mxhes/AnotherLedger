@@ -748,17 +748,6 @@ function events.ADDON_LOADED(name)
     return
   end
   if name ~= ADDON then return end
-  -- The addon was called LootPrice. A player who renames the old saved files
-  -- (SavedVariables/LootPrice.lua -> AnotherLedger.lua, account and character)
-  -- brings LootPriceDB / LootPriceCharDB in: take them over once.
-  -- The client runs the whole renamed file, so the old global names are set
-  -- when ADDON_LOADED fires.
-  if AnotherLedgerDB == nil and type(LootPriceDB) == "table" then
-    AnotherLedgerDB, LootPriceDB = LootPriceDB, nil
-  end
-  if AnotherLedgerCharDB == nil and type(LootPriceCharDB) == "table" then
-    AnotherLedgerCharDB, LootPriceCharDB = LootPriceCharDB, nil
-  end
   AnotherLedgerDB = ns.DB.applyDefaults(AnotherLedgerDB, ns.DB.defaults)
   AnotherLedgerCharDB = ns.DB.applyDefaults(AnotherLedgerCharDB, ns.DB.charDefaults)
   ns.DB.migrateAccount(AnotherLedgerDB)

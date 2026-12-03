@@ -40,7 +40,7 @@ value, time spent and gold per hour.
 - Pure code outside `UI/`, client calls injected. Lua 5.1. Texts through `ns.L` + German.
 - New client APIs get `UNVERIFIED (check in client)` + README checklist line:
   `GetSubZoneText`, the `ZONE_CHANGED*` events, the item class ID for quest items.
-- Saved variables live in `LootPriceCharDB.history`; old entries have no per-place data.
+- Saved variables live in `AnotherLedgerCharDB.history`; old entries have no per-place data.
 
 ## Approaches considered (where the view lives)
 

@@ -1,6 +1,6 @@
-# LootPrice – Design (WoW Forever addon)
+# AnotherLedger – Design (WoW Forever addon)
 
-Status: draft for approval. Derived from the Docs plan "WoW Forever Loot Price Addon: Plan" plus a brainstorm on 2026-11-12. Where the two differ, this document wins (the toasts were dropped).
+Status: draft for approval. Derived from the Docs plan "WoW Forever AnotherLedger Addon: Plan" plus a brainstorm on 2026-11-12. Where the two differ, this document wins (the toasts were dropped).
 
 ## Intent
 A Lua addon for the WoW Forever client (modern retail engine and API: retail loot events, `C_Item`, `C_AuctionHouse`). While the player plays, it records everything looted, gathered or crafted and shows what it is worth: the **vendor price** and the **auction house (AH) price**. The player glances at one always-visible screen to see how much money they made, or could make.
@@ -95,8 +95,8 @@ Money is income of its own, next to the item list.
 
 ## Module layout (from the plan, toast module removed)
 ```
-LootPrice/
-  LootPrice.toc
+AnotherLedger/
+  AnotherLedger.toc
   Core.lua             -- init, events, saved vars, slash commands
   Sources/Vendor.lua
   Sources/TSM.lua
@@ -125,7 +125,7 @@ Decided: no toasts; always-visible ledger with hide + slash command; draggable/r
 5. **Loot scope:** the player's own loot (`LOOT_ITEM_SELF`, `_MULTIPLE`), roll wins / pushed loot (`LOOT_ITEM_PUSHED_SELF`, `_MULTIPLE`), and crafted items (`LOOT_ITEM_CREATED_SELF`, `_MULTIPLE`). Out of scope: other players' loot, mail, auction purchases, currencies. Quest reward items are covered by these same messages; quest and looted money is tracked as raw gold (see Raw gold).
 6. **Gold/hour** = total / total running time of the session (no rolling window); the same rule applies to the raw gold and combined rates.
 7. **Timer across relogs:** only played (running) time counts; time spent logged out does not.
-8. **Saved variables:** one account-wide `LootPriceDB` (price cache, window/filter/sort settings) and per-character session data (`LootPriceCharDB`). The `## Interface:` number is read from the Forever client at implementation time.
+8. **Saved variables:** one account-wide `AnotherLedgerDB` (price cache, window/filter/sort settings) and per-character session data (`AnotherLedgerCharDB`). The `## Interface:` number is read from the Forever client at implementation time.
 9. **Game mode nil at load:** retry on `PLAYER_ENTERING_WORLD`; until the key is known, read prices live and do not write the cache.
 10. **Tests:** pure logic (`Prices`, `Session`, loot string parsing, totals/filter math) is written without client calls so it can be unit-tested with plain Lua; UI is checked in the client. No Ace3, plain frames.
 

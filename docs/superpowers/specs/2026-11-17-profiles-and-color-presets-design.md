@@ -5,7 +5,7 @@
 The player wants to (a) share their setup with friends or between accounts,
 (b) give different characters different setups, and (c) keep a few setups to
 switch between. Today every option lives once per account in
-`LootPriceDB.settings`, and the look can only be changed color by color.
+`AnotherLedgerDB.settings`, and the look can only be changed color by color.
 Screenshots of Blizzard frames, the Friends list, the Spellbook and TSM were
 the starting point for ready-made looks, including a light one.
 
@@ -34,7 +34,7 @@ the starting point for ready-made looks, including a light one.
 ### Behavior
 
 - New dropdown option `colorPreset` at the top of the Colors section, label
-  "Color preset". Choices: **LootPrice** (default, today's dark leather),
+  "Color preset". Choices: **AnotherLedger** (default, today's dark leather),
   **Blizzard**, **Midnight**, **TSM-style**, **Parchment**.
 - Picking a preset sets **every** `Theme.colors` key (about 45: text, titles,
   hints, tags, panel, border, buttons incl. warn/hover/disabled, inputs,
@@ -44,7 +44,7 @@ the starting point for ready-made looks, including a light one.
   tweaked afterwards.
 - After a tweak of one of the 11 colors the dropdown shows "<Preset> (edited)".
   Picking the preset again resets to the pure preset. "Reset colors" = the
-  LootPrice preset.
+  AnotherLedger preset.
 - **Parchment** additionally sets `fontOutline` to `"OUTLINE"` when picked
   (only at the moment of picking; the player may turn it off again).
 - Brightness and Opacity keep working on every preset.
@@ -77,7 +77,7 @@ Quality and coin colors are fixed at Blizzard's exact values, whatever the prese
 
 | Preset | Panel | Border / accent | Buttons | Text |
 | --- | --- | --- | --- | --- |
-| LootPrice | 261a0f | 8c6b3d, gold lines | 1a120a | white, gold titles |
+| AnotherLedger | 261a0f | 8c6b3d, gold lines | 1a120a | white, gold titles |
 | Blizzard | ~171008 | bronze bb8429, gold lines | deep red ~670001 with gold edge | white, gold ffd100 titles |
 | Midnight | ~081a2e | slate blue ~39404a, light-blue accents | dark navy | white, gold titles |
 | TSM-style | 192428 | 253034 cards, gold-orange dbb431 accent | 0a1519 | white, green/red values |
@@ -107,13 +107,13 @@ Quality and coin colors are fixed at Blizzard's exact values, whatever the prese
 
 ### Behavior
 
-- Profiles are account-wide: `LootPriceDB.profiles = { [name] = settings }`.
-  Each character stores its active profile name in `LootPriceCharDB.profile`;
+- Profiles are account-wide: `AnotherLedgerDB.profiles = { [name] = settings }`.
+  Each character stores its active profile name in `AnotherLedgerCharDB.profile`;
   missing or unknown -> "Default".
-- **Migration (player's decision):** the old `LootPriceDB.settings` is NOT
+- **Migration (player's decision):** the old `AnotherLedgerDB.settings` is NOT
   carried over. After the update "Default" starts with the addon defaults;
   the old table is dropped. `minimapAngle` (not an option, a position) moves
-  out of the profile to the top level of `LootPriceDB` and is kept.
+  out of the profile to the top level of `AnotherLedgerDB` and is kept.
 - New options section **Profiles** (`Options.CATEGORIES`, last):
   - dropdown "Profile": all names, sorted, "Default" first; switching applies
     every option immediately (`Options.applyAll`) incl. the look.
@@ -125,12 +125,12 @@ Quality and coin colors are fixed at Blizzard's exact values, whatever the prese
 - Names: trimmed, 1..32 characters, unique (case-insensitive); refused with a
   message otherwise.
 - **Account-wide options (not in a profile, not exported):** options that act
-  on data or UI shared by all characters stay in `LootPriceDB` itself:
+  on data or UI shared by all characters stay in `AnotherLedgerDB` itself:
   `historyLimit` (the History is account-wide; a low limit on one profile
   would delete other characters' sessions), `accountZones`, and
   `minimapButton` (LibDBIcon's hide state is account-wide). They are marked
   with `account = true` in `Options.define`; `Options.get/set` read and write
-  them at `LootPriceDB.account[key]` (or similar), and the panel shows them as
+  them at `AnotherLedgerDB.account[key]` (or similar), and the panel shows them as
   usual. (My call.)
 
 ### Data model / code
@@ -174,7 +174,7 @@ Quality and coin colors are fixed at Blizzard's exact values, whatever the prese
 
 - Presets change the whole look; light presets are allowed.
 - Quality and coin colors fixed at exact Blizzard values.
-- Preset list: LootPrice, Blizzard, Midnight, TSM-style, Parchment.
+- Preset list: AnotherLedger, Blizzard, Midnight, TSM-style, Parchment.
 - Parchment readability via a dark text outline.
 - Profiles: saved inside, export string and import box, per-character choice.
 - Current settings are not migrated; settings may change after the update.
