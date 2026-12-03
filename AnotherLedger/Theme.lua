@@ -641,8 +641,7 @@ Theme.skinScales = {
 -- The Blizzard skin's game art (border, buttons and tabs "blizzard"). Every
 -- name here is the game's own; the code checks an atlas exists
 -- (Widgets.hasAtlas) and falls back to the addon's own drawing when it does
--- not. UNVERIFIED (check in client): the layouts, atlases and files below on
--- WoW Forever (retail 16001); docs/CHECKLIST.md lists them.
+-- not. Checked in the client on WoW Forever (2026-12-03).
 Theme.blizzard = {
   -- NineSliceUtil layouts: the window frame with the round portrait corner
   -- (ledger and options), and the Game Menu's dialog frame (compact).
