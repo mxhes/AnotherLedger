@@ -225,26 +225,6 @@ h.test("wiring: toc files load and the slash commands register", function()
   h.eq(ctx.errors, {})
 end)
 
-h.test("wiring: saved data under the old name LootPrice is taken over", function()
-  local ctx = boot()
-  ctx.env.LootPriceDB = { ignored = { [7] = "Old" } }
-  ctx.env.LootPriceCharDB = { history = { { startedAt = 5 } } }
-  startWorld(ctx, false)
-  h.eq(ctx.env.AnotherLedgerDB.ignored[7], "Old")
-  h.eq(ctx.env.AnotherLedgerCharDB.history[1].startedAt, 5)
-  h.eq(ctx.env.LootPriceDB, nil)
-  h.eq(ctx.env.LootPriceCharDB, nil)
-  h.eq(ctx.errors, {})
-end)
-
-h.test("wiring: saved data under the new name wins over the old one", function()
-  local ctx = boot({ db = { ignored = { [8] = "New" } } })
-  ctx.env.LootPriceDB = { ignored = { [7] = "Old" } }
-  startWorld(ctx, false)
-  h.eq(ctx.env.AnotherLedgerDB.ignored[8], "New")
-  h.eq(ctx.env.AnotherLedgerDB.ignored[7], nil)
-end)
-
 h.test("wiring: login flow records loot and saves the session", function()
   local ctx = boot()
   startWorld(ctx, false)

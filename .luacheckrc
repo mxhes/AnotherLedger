@@ -16,10 +16,10 @@ ignore = {
   "432",      -- shadowing an upvalue argument
 }
 
--- Globals the addon sets: saved variables (and the LootLedger ones it
--- migrates), the slash command and the client's popup / slash tables.
+-- Globals the addon sets: saved variables, the slash command and the
+-- client's popup / slash tables.
 globals = {
-  "AnotherLedgerDB", "AnotherLedgerCharDB", "LootPriceDB", "LootPriceCharDB",
+  "AnotherLedgerDB", "AnotherLedgerCharDB",
   "SLASH_ANOTHERLEDGER1", "SLASH_ANOTHERLEDGER2",
   "SlashCmdList", "StaticPopupDialogs", "UISpecialFrames",
   "ColorPickerFrame", -- its fallback fields (old color picker)

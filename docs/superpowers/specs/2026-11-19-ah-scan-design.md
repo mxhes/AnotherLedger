@@ -1,4 +1,4 @@
-# LootLedger scan: own auction house prices (design)
+# AnotherLedger scan: own auction house prices (design)
 
 First of two pieces. The second, a Trade section (player trades, auction
 sales, posted / cancelled / expired auctions and statistics from them, plus
@@ -6,12 +6,12 @@ an "Own sales" price source), gets its own design after this one is built.
 
 ## Why
 
-LootLedger values loot at the best of vendor, AH and destroy prices, but AH
+AnotherLedger values loot at the best of vendor, AH and destroy prices, but AH
 prices only come from TSM or Auctionator. A player with neither sees vendor
 prices only, so Session, Bags, Zones, the Daily pick and every total
 undervalue most loot. The Trade section is aimed at exactly that player, and
 its "how do my prices compare" statistics also need a market price. So
-LootLedger first learns to read the auction house itself.
+AnotherLedger first learns to read the auction house itself.
 
 The original design (2026-11-12) listed "no built-in AH scanner" as a
 non-goal; the player has changed that.
@@ -20,7 +20,7 @@ non-goal; the player has changed that.
 
 1. **Full scan.** While the auction house is open and neither TSM nor
    Auctionator is loaded, the player can read the whole auction house in one
-   go: a **LootLedger scan** button on the auction house window, `/ll scan`
+   go: a **AnotherLedger scan** button on the auction house window, `/ll scan`
    and a key binding. The game allows one full read every 15 minutes; the
    button shows the time left, then "Ready".
 2. **No freeze.** The read results are processed a chunk per frame, so the
@@ -36,16 +36,16 @@ non-goal; the player has changed that.
 5. **Option: Scan price** (`scanPrice`, Prices category): "Market value"
    (default) or "Lowest price". The player picks which of the two the addon
    uses everywhere.
-6. **Price source.** A new source **LootLedger scan** (key `scan`), asked
+6. **Price source.** A new source **AnotherLedger scan** (key `scan`), asked
    after TSM and Auctionator: Auto becomes "Auto (TSM, then Auctionator, then
-   LootLedger scan)", and the AH price source dropdown can pick it alone. Its
+   AnotherLedger scan)", and the AH price source dropdown can pick it alone. Its
    prices count everywhere AH prices count today (rows, totals, Top finds,
    Zones, Daily pick, minimum filter, drop alert, AH cut, Auction from).
-   Tooltips name the source "LootLedger scan" with its age, like the cache.
+   Tooltips name the source "AnotherLedger scan" with its age, like the cache.
 7. **Reminder** (option `scanReminder`, default on): opening the auction house
    with the scanner available and no full scan in the last 24 hours (or none
    ever) prints one chat line suggesting `/ll scan` or the button.
-8. **Chat lines**: scan done ("LootLedger: scan done, 18 342 items priced
+8. **Chat lines**: scan done ("AnotherLedger: scan done, 18 342 items priced
    (4.1 s)."), scan stopped (auction house closed), scan refused (still on
    the game's wait; the time left).
 9. **No price addon hint** (`Core.priceAddonHint`): its text also points to
@@ -55,7 +55,7 @@ non-goal; the player has changed that.
 
 - Scanning while TSM or Auctionator is loaded (the button and passive
   recording are off; they already do this better). Prices saved by earlier
-  scans stay usable if the player picks LootLedger scan in the dropdown.
+  scans stay usable if the player picks AnotherLedger scan in the dropdown.
 - Automatic full scans (a full read can stall the game for a moment; the
   player decides when).
 - Targeted per-item searches of the player's items (throttled, slow).
@@ -144,18 +144,18 @@ call below):
 - An item whose newest value is older than 14 days is not answered by the
   source (and dropped from the saved data at login).
 
-**Storage**: `LootLedgerDB.scan = { [realmKey] = { lastFull = time, items = {
+**Storage**: `AnotherLedgerDB.scan = { [realmKey] = { lastFull = time, items = {
 [itemKey] = "packed" } } }` with `realmKey` = the price cache key
 (`Core.cacheKey`) plus the realm name (non-commodity listings are per realm).
 The packed string holds day, today's market and lowest, the running averages
 and their day, as base-36 integers joined by a separator. `Scan.pack` /
 `Scan.unpack` are the only code that knows the format. The last full read time
-for the 15-minute wait lives in `LootLedgerCharDB.scanAt`.
+for the 15-minute wait lives in `AnotherLedgerCharDB.scanAt`.
 
 **Lookup**: the source answers for the exact item key, then for the plain item
 ID's entry (a plain item listed on the AH), else nil. The chosen kind comes
 from `scanPrice`, read live. Like every live source, its answers also land in
-the existing price cache (`db.cache`, source name "LootLedger scan"); that
+the existing price cache (`db.cache`, source name "AnotherLedger scan"); that
 needs no special case.
 
 **Files**:
@@ -163,10 +163,10 @@ needs no special case.
 | File | Job |
 | --- | --- |
 | `Scan.lua` (after `Prices.lua`) | pure: market value / lowest of a listing set, daily merge and averaging, pack / unpack, prune, lookup, the chunked reader (client calls and the frame timer injected), the 15-minute wait |
-| `Sources/Scan.lua` (after `Sources/Auctionator.lua`) | registers the `scan` source over `ns.db.scan` and `scanPrice`; no `present` (it is LootLedger itself) |
+| `Sources/Scan.lua` (after `Sources/Auctionator.lua`) | registers the `scan` source over `ns.db.scan` and `scanPrice`; no `present` (it is AnotherLedger itself) |
 | `UI/ScanButton.lua` | the button on the auction house window (made on first `AUCTION_HOUSE_SHOW`, only while the scanner is available), its progress / wait text |
 | `Core.lua` | events, availability (`Core.scanAvailable`: neither TSM nor Auctionator present), the reminder, the login prune |
-| `Slash.lua`, `Bindings.xml` | `/ll scan`, binding `LOOTLEDGER_SCAN` |
+| `Slash.lua`, `Bindings.xml` | `/ll scan`, binding `ANOTHERLEDGER_SCAN` |
 
 **Texts**: every new text through `ns.L` with German in `Locales/deDE.lua`;
 option labels "Scan price" and "Scan reminder".

@@ -17,7 +17,7 @@
 - Every new option: default in `DB.defaults.settings`, `Options.define` with a `label` of at most 24 characters and a `tooltip`; read with `Options.get` / `ns.Util.setting`.
 - Every new text through `ns.L` (`local L_X = L["Text"]` at file top) with the German text in `Locales/deDE.lua`; remove German entries of English texts that change (`tests/test_locale.lua` fails otherwise).
 - Money is copper; format with `ns.Money`.
-- New `.lua` file: add to `LootLedger/LootLedger.toc` and the layout table in `docs/DEVELOPMENT.md`.
+- New `.lua` file: add to `AnotherLedger/AnotherLedger.toc` and the layout table in `docs/DEVELOPMENT.md`.
 - Client calls not run in the client: `-- UNVERIFIED (check in client)` comment and a line in `docs/CHECKLIST.md`.
 - Docs in the same task: player-visible behavior and option names in `README.md`, internals in `docs/DEVELOPMENT.md`.
 - Fake frames in `tests/test_wiring.lua` answer any unset field with a no-op function: initialize optional fields to `false`, check tables with `type(x) == "table"`.
@@ -40,7 +40,7 @@
 Spec items 1, 7, 9, 11.
 
 **Files:**
-- Modify: `LootLedger/View.lua` (`buildZones`, `placeRow`, `collect`), `LootLedger/History.lua` (count text), `LootLedger/UI/Summary.lua` (`tooltipLines`), `LootLedger/UI/Ledger.lua` (`currentContext`: `viewOpts.dailyPick`), `LootLedger/UI/Rows.lua` (star marker), `LootLedger/Theme.lua` (`textures.dailyStar`), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/View.lua` (`buildZones`, `placeRow`, `collect`), `AnotherLedger/History.lua` (count text), `AnotherLedger/UI/Summary.lua` (`tooltipLines`), `AnotherLedger/UI/Ledger.lua` (`currentContext`: `viewOpts.dailyPick`), `AnotherLedger/UI/Rows.lua` (star marker), `AnotherLedger/Theme.lua` (`textures.dailyStar`), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`, `tests/test_summary.lua`
 
 **Interfaces:**
@@ -79,7 +79,7 @@ In `tests/test_summary.lua`: `tooltipLines` with `totals.unpricedNames = { "Ore 
 Spec items 2, 3, 6, 25, 26.
 
 **Files:**
-- Modify: `LootLedger/UI/Tabs.lua` (bank `build`), `LootLedger/UI/Summary.lua` (`rowTexts`, `notesText`), `LootLedger/Inventory.lua` (`scanNote`), `LootLedger/Options.lua` (`resetColors`, labels, Session option order), `LootLedger/Profiles.lua` (`Profiles.reset`, button), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/UI/Tabs.lua` (bank `build`), `AnotherLedger/UI/Summary.lua` (`rowTexts`, `notesText`), `AnotherLedger/Inventory.lua` (`scanNote`), `AnotherLedger/Options.lua` (`resetColors`, labels, Session option order), `AnotherLedger/Profiles.lua` (`Profiles.reset`, button), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_summary.lua`, `tests/test_options.lua`, `tests/test_profiles.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -102,7 +102,7 @@ Spec items 2, 3, 6, 25, 26.
 Spec items 12, 13, 14.
 
 **Files:**
-- Modify: `LootLedger/Prices.lua`, `LootLedger/View.lua` (`View.best`, `makeRow`, `opts.ahMinGain`), `LootLedger/History.lua` (`snapshot`, `totals`), `LootLedger/Core.lua` (`buildPrices`, `unitValue`, professions scan, `SKILL_LINES_CHANGED`), `LootLedger/UI/Ledger.lua` (`viewOpts.ahMinGain`, `farmKey`), `LootLedger/Options.lua`, `LootLedger/DB.lua`, tooltips in `LootLedger/UI/Rows.lua` (or wherever the item tooltip lists the values), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/Prices.lua`, `AnotherLedger/View.lua` (`View.best`, `makeRow`, `opts.ahMinGain`), `AnotherLedger/History.lua` (`snapshot`, `totals`), `AnotherLedger/Core.lua` (`buildPrices`, `unitValue`, professions scan, `SKILL_LINES_CHANGED`), `AnotherLedger/UI/Ledger.lua` (`viewOpts.ahMinGain`, `farmKey`), `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, tooltips in `AnotherLedger/UI/Rows.lua` (or wherever the item tooltip lists the values), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_prices.lua`, `tests/test_view.lua`, `tests/test_history.lua`, `tests/test_core.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -165,7 +165,7 @@ h.test("snapshot / totals use the minimum gain", function() end)
 Spec item 15.
 
 **Files:**
-- Modify: `LootLedger/Options.lua` (`tsmSource` spec, `Options.pick`, `Options.normalize`), `LootLedger/UI/OptionsPanel.lua` only if the dropdown needs the custom label, `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/Options.lua` (`tsmSource` spec, `Options.pick`, `Options.normalize`), `AnotherLedger/UI/OptionsPanel.lua` only if the dropdown needs the custom label, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_options.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -182,7 +182,7 @@ Spec item 15.
 Spec item 4.
 
 **Files:**
-- Modify: `LootLedger/Core.lua` (`checkZone`, `checkInstance`, `PLAYER_ENTERING_WORLD`), `LootLedger/Options.lua`, `LootLedger/DB.lua`, `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/Core.lua` (`checkZone`, `checkInstance`, `PLAYER_ENTERING_WORLD`), `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_core.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -199,7 +199,7 @@ Spec item 4.
 Spec item 5.
 
 **Files:**
-- Modify: `LootLedger/Session.lua`, `LootLedger/Core.lua` (`PLAYER_UPDATE_RESTING`, login, `startSession`, `stopSession`), `LootLedger/UI/Header.lua`, `LootLedger/UI/Compact.lua`, `LootLedger/Options.lua`, `LootLedger/DB.lua`, `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/Session.lua`, `AnotherLedger/Core.lua` (`PLAYER_UPDATE_RESTING`, login, `startSession`, `stopSession`), `AnotherLedger/UI/Header.lua`, `AnotherLedger/UI/Compact.lua`, `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_session.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -216,7 +216,7 @@ Spec item 5.
 Spec items 16, 17, 18.
 
 **Files:**
-- Modify: `LootLedger/View.lua` (`buildInventory`), `LootLedger/Inventory.lua`, `LootLedger/UI/Tabs.lua` (bags `build`, `watches` money), `LootLedger/UI/Summary.lua` (`ROWS`, `tableLayout`, `rowTexts`, `tooltipLines`), `LootLedger/Core.lua` (`PLAYER_MONEY` -> `dataChanged("bags")`), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/View.lua` (`buildInventory`), `AnotherLedger/Inventory.lua`, `AnotherLedger/UI/Tabs.lua` (bags `build`, `watches` money), `AnotherLedger/UI/Summary.lua` (`ROWS`, `tableLayout`, `rowTexts`, `tooltipLines`), `AnotherLedger/Core.lua` (`PLAYER_MONEY` -> `dataChanged("bags")`), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`, `tests/test_summary.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -233,7 +233,7 @@ Spec items 16, 17, 18.
 Spec item 21.
 
 **Files:**
-- Modify: `LootLedger/History.lua` (period helpers), `LootLedger/View.lua` (`buildHistory`), `LootLedger/UI/Ledger.lua` (`Ledger.periodFold`, click), `LootLedger/UI/Rows.lua` (heading style), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/History.lua` (period helpers), `AnotherLedger/View.lua` (`buildHistory`), `AnotherLedger/UI/Ledger.lua` (`Ledger.periodFold`, click), `AnotherLedger/UI/Rows.lua` (heading style), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_history.lua`, `tests/test_view.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -250,7 +250,7 @@ Spec item 21.
 Spec item 22.
 
 **Files:**
-- Modify: `LootLedger/View.lua` (`dailyFarm`), `LootLedger/Core.lua` (`Core.levelFits`), `LootLedger/UI/Ledger.lua` (`viewOpts.levelFits`, `farmKey`), `LootLedger/Options.lua`, `LootLedger/DB.lua`, `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/View.lua` (`dailyFarm`), `AnotherLedger/Core.lua` (`Core.levelFits`), `AnotherLedger/UI/Ledger.lua` (`viewOpts.levelFits`, `farmKey`), `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`, `tests/test_core.lua`
 
 **Interfaces:**
@@ -267,7 +267,7 @@ Spec item 22.
 Spec item 24.
 
 **Files:**
-- Modify: `LootLedger/UI/Window.lua`, `LootLedger/Core.lua` (first loot, instance change, resting), `LootLedger/Options.lua`, `LootLedger/DB.lua`, `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/UI/Window.lua`, `AnotherLedger/Core.lua` (first loot, instance change, resting), `AnotherLedger/Options.lua`, `AnotherLedger/DB.lua`, `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -284,8 +284,8 @@ Spec item 24.
 Spec item 20, data part.
 
 **Files:**
-- Create: `LootLedger/Mobs.lua` (after `Session.lua` in the `.toc`)
-- Modify: `LootLedger/LootLedger.toc`, `LootLedger/Session.lua` (`new`, `reset`, `login` keep `mobs`), `LootLedger/History.lua` (`snapshot` copies `mobs`, `merge` merges them), `docs/DEVELOPMENT.md` (layout table)
+- Create: `AnotherLedger/Mobs.lua` (after `Session.lua` in the `.toc`)
+- Modify: `AnotherLedger/AnotherLedger.toc`, `AnotherLedger/Session.lua` (`new`, `reset`, `login` keep `mobs`), `AnotherLedger/History.lua` (`snapshot` copies `mobs`, `merge` merges them), `docs/DEVELOPMENT.md` (layout table)
 - Test: `tests/test_mobs.lua` (new), `tests/test_history.lua`, `tests/test_session.lua`
 
 **Interfaces:**
@@ -332,7 +332,7 @@ h.test("merge adds kills, looted, gold, items and places", function() end)
 Spec item 20, client wiring.
 
 **Files:**
-- Modify: `LootLedger/Core.lua`, `docs/CHECKLIST.md`
+- Modify: `AnotherLedger/Core.lua`, `docs/CHECKLIST.md`
 - Test: `tests/test_wiring.lua`
 
 **Interfaces:**
@@ -350,7 +350,7 @@ Spec item 20, client wiring.
 Spec item 20, view.
 
 **Files:**
-- Modify: `LootLedger/View.lua` (`View.buildMobs`), `LootLedger/UI/Tabs.lua` (sub-tab `mobs`), `LootLedger/UI/Ledger.lua` (`Ledger.mobOpen`, click), `LootLedger/UI/FilterBar.lua` (sort labels `perKill` "Per kill", `kills` "Kills"), `LootLedger/Theme.lua` (`textures.mob`, `textures.node`), `LootLedger/Locales/deDE.lua`
+- Modify: `AnotherLedger/View.lua` (`View.buildMobs`), `AnotherLedger/UI/Tabs.lua` (sub-tab `mobs`), `AnotherLedger/UI/Ledger.lua` (`Ledger.mobOpen`, click), `AnotherLedger/UI/FilterBar.lua` (sort labels `perKill` "Per kill", `kills` "Kills"), `AnotherLedger/Theme.lua` (`textures.mob`, `textures.node`), `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`, `tests/test_wiring.lua`
 
 **Interfaces:**

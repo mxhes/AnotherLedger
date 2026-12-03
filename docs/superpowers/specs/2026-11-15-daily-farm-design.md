@@ -28,7 +28,7 @@ analysis view (that is History → Zones).
 
 ## Constraints
 
-- History is per character (`LootPriceCharDB.history`); each character gets
+- History is per character (`AnotherLedgerCharDB.history`); each character gets
   its own pick. No eligible place → the strip is hidden.
 - Pure computation outside `UI/`, tested with `h.load`; Lua 5.1.
 - Texts via `ns.L` with German in `Locales/deDE.lua`; look in `Theme.lua`.

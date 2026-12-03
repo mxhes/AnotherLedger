@@ -112,10 +112,7 @@
 
 First release on CurseForge.
 
-- The addon is now called **AnotherLedger** (it was LootLedger before; that
-  name was taken). Remove an old `LootLedger` folder from your AddOns. Settings
-  and history from the old name don't carry over, and the slash command is now
-  `/al` (or `/anotherledger`).
+- The slash command is `/al` (or `/anotherledger`).
 - New logo: a leather ledger with a gold coin, in the addon list, on the
   minimap button and in broker displays.
 - Switching between the compact and the full window keeps the window in place.

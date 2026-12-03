@@ -69,7 +69,7 @@ happened, and a right-click gives the `/way` line to paste or share.
 - **Waypoint text** (pure): `/way #<mapID> <x*100 one decimal> <y*100 one decimal> <sub>`,
   e.g. `/way #2022 45.2 61.8 Wingrest`.
 - **UI** (`UI/DailyFarm.lua`): `RegisterForClicks("LeftButtonUp", "RightButtonUp")`;
-  TomTom via `TomTom:AddWaypoint(mapID, x, y, { title = sub, from = "LootPrice" })`;
+  TomTom via `TomTom:AddWaypoint(mapID, x, y, { title = sub, from = "AnotherLedger" })`;
   else `C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(mapID, x, y))`
   and `C_SuperTrack.SetSuperTrackedUserWaypoint(true)`. A chat line confirms
   ("Waypoint set: Wingrest (Waking Shores)").

@@ -63,7 +63,7 @@ zones = {
 ### Task 1: Per-place recording in the session
 
 **Files:**
-- Modify: `LootPrice/Session.lua` (new functions; `new`, `start`, `stop`, `reset`, `suspend`, `resume`, `login` keep `zones` / `at` consistent)
+- Modify: `AnotherLedger/Session.lua` (new functions; `new`, `start`, `stop`, `reset`, `suspend`, `resume`, `login` keep `zones` / `at` consistent)
 - Test: `tests/test_session.lua`
 
 **Interfaces:**
@@ -94,8 +94,8 @@ zones = {
 ### Task 2: Core feeds the places; History stores them
 
 **Files:**
-- Modify: `LootPrice/Core.lua` (`Core.subzoneOf`, `Core.updatePlace`, `recordLoot`, `recordGold`, `startSession`, new zone events, `PLAYER_ENTERING_WORLD`)
-- Modify: `LootPrice/History.lua` (`snapshot` copies `zones`; header comment)
+- Modify: `AnotherLedger/Core.lua` (`Core.subzoneOf`, `Core.updatePlace`, `recordLoot`, `recordGold`, `startSession`, new zone events, `PLAYER_ENTERING_WORLD`)
+- Modify: `AnotherLedger/History.lua` (`snapshot` copies `zones`; header comment)
 - Modify: `README.md` (in-client checklist: `GetSubZoneText`, the three `ZONE_CHANGED*` events)
 - Test: `tests/test_core.lua`, `tests/test_history.lua`, `tests/test_wiring.lua`
 
@@ -125,8 +125,8 @@ zones = {
 ### Task 3: Pure Zones view
 
 **Files:**
-- Modify: `LootPrice/View.lua` (`View.buildZones`, `SORTS.perHour`, item-sort fallback in `collect`, opts doc comment)
-- Modify: `LootPrice/Locales/deDE.lua`
+- Modify: `AnotherLedger/View.lua` (`View.buildZones`, `SORTS.perHour`, item-sort fallback in `collect`, opts doc comment)
+- Modify: `AnotherLedger/Locales/deDE.lua`
 - Test: `tests/test_view.lua`
 
 **Interfaces:**
@@ -170,13 +170,13 @@ zones = {
 ### Task 4: Generic sub-tabs, the History sub-tab row and the g/h sort button
 
 **Files:**
-- Modify: `LootPrice/UI/Tabs.lua` (spec field `subtabs`, `Tabs.subtabs`, `Tabs.subtab`, `Tabs.build`, History spec)
-- Modify: `LootPrice/UI/Window.lua` (`header.row4`, `Window.setSubtabRow(shown)`)
-- Modify: `LootPrice/Theme.lua` (`sizes.subtabHeight = 20`, comment; header height with row 4 = `headerHeight + headerRowHeight`)
-- Modify: `LootPrice/UI/Ledger.lua` (`Ledger.subtab`, `Ledger.setSubtab`, `Ledger.zoneOpen`, `Ledger.toggleZone`, `viewOpts.isQuest`, row click, sub-tab strip attach)
-- Modify: `LootPrice/UI/FilterBar.lua` (`FilterBar.ALL_SORTS`, `FilterBar.nextSort(current, sorts)`, `FilterBar.sortLabel(key, sorts)`, `FilterBar.setSorts(sorts)`)
-- Modify: `LootPrice/DB.lua` (`subtab = {}` next to `tab`)
-- Modify: `LootPrice/Locales/deDE.lua`, `README.md` (feature text, in-client checklist: `C_Item.GetItemInfoInstant` class 12)
+- Modify: `AnotherLedger/UI/Tabs.lua` (spec field `subtabs`, `Tabs.subtabs`, `Tabs.subtab`, `Tabs.build`, History spec)
+- Modify: `AnotherLedger/UI/Window.lua` (`header.row4`, `Window.setSubtabRow(shown)`)
+- Modify: `AnotherLedger/Theme.lua` (`sizes.subtabHeight = 20`, comment; header height with row 4 = `headerHeight + headerRowHeight`)
+- Modify: `AnotherLedger/UI/Ledger.lua` (`Ledger.subtab`, `Ledger.setSubtab`, `Ledger.zoneOpen`, `Ledger.toggleZone`, `viewOpts.isQuest`, row click, sub-tab strip attach)
+- Modify: `AnotherLedger/UI/FilterBar.lua` (`FilterBar.ALL_SORTS`, `FilterBar.nextSort(current, sorts)`, `FilterBar.sortLabel(key, sorts)`, `FilterBar.setSorts(sorts)`)
+- Modify: `AnotherLedger/DB.lua` (`subtab = {}` next to `tab`)
+- Modify: `AnotherLedger/Locales/deDE.lua`, `README.md` (feature text, in-client checklist: `C_Item.GetItemInfoInstant` class 12)
 - Test: `tests/test_tabs.lua`, `tests/test_filterbar.lua`
 
 **Interfaces:**

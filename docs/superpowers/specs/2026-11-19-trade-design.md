@@ -3,10 +3,10 @@
 ## Why
 
 Players without TSM have no way to see what they sell, what sells best and
-whether they sell too cheap. LootLedger already values what they loot; the
+whether they sell too cheap. AnotherLedger already values what they loot; the
 Trade section closes the loop by recording what they sell (auction house and
 player trades) and comparing it with the market. Their own sale prices then
-also become a price source for the whole addon, after the LootLedger scan.
+also become a price source for the whole addon, after the AnotherLedger scan.
 
 ## Goals
 
@@ -20,9 +20,9 @@ also become a price source for the whole addon, after the LootLedger scan.
   logged and kept out of the sales statistics.
 - Statistics per item: sold count, gold earned, sell rate, average price
   against the market **on the day of the sale**.
-- New price source **Own sales**: LootLedger's own data comes as the scan
+- New price source **Own sales**: AnotherLedger's own data comes as the scan
   first, own sales only when the scan has no price. The full order stays
-  TSM, Auctionator, LootLedger scan, Own sales.
+  TSM, Auctionator, AnotherLedger scan, Own sales.
 
 ## Non-goals
 
@@ -131,7 +131,7 @@ worth having, and players visit the mailbox after selling anyway.
 
 ### Own sales price source
 
-- Key `sales`, label `Own sales`, registered after the LootLedger scan.
+- Key `sales`, label `Own sales`, registered after the AnotherLedger scan.
 - Price per unit = the amount-weighted average of the gross sale price per
   unit (before the cut, so it matches the other sources, which are listing
   prices) of the item key's sales in the log; age = time since the newest of

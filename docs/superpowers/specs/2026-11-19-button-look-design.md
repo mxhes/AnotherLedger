@@ -2,10 +2,10 @@
 
 ## Why
 
-The LootLedger scan button looked out of place on the auction house window:
+The AnotherLedger scan button looked out of place on the auction house window:
 a flat colored block with a thin edge, next to the game's beveled buttons.
 The player wants one look for the addon's buttons that fits both the
-auction house and the LootLedger window, without copying the game's buttons.
+auction house and the AnotherLedger window, without copying the game's buttons.
 
 ## Approaches
 
