@@ -2,7 +2,7 @@
 
 WoW **Forever** (retail engine, Interface 16001) addon in Lua 5.1: a "Session Ledger" window that values everything you loot (vendor, AH, disenchant), with Bags / Bank / History (Sessions, Zones, Mobs with drop chances) / Trade (auction and trade sales) tabs, its own AH scan, a compact layout and a Daily farm pick. The addon folder is `AnotherLedger/` inside the repo.
 
-**Status:** latest release v0.9.2 (fix for secret-boolean errors in the AFK and flight-path checks) on CurseForge (project 1817047, tag `v0.9.2`, 2026-12-09); v0.9.0 (Blizzard skin) is checked in the client, the v0.9.1 and v0.9.2 fixes are not yet (open check in `docs/CHECKLIST.md`). Next: `docs/BACKLOG.md`.
+**Status:** latest release v0.9.2 (fix for secret-boolean errors in the AFK and flight-path checks) on CurseForge (project 1817047, tag `v0.9.2`, 2026-12-09); v0.9.0 (Blizzard skin) and the v0.9.2 fix are checked in the client, the v0.9.1 fix is not yet (open check in `docs/CHECKLIST.md`). Next: `docs/BACKLOG.md`.
 
 Docs:
 - `README.md`: player guide (keep it free of texture paths, API names and pixel sizes).
