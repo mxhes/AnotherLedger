@@ -263,27 +263,44 @@ end
 -- untouched, closed place or mob (its item rows, unsorted, and their totals)
 -- are kept per value key, so a loot redraw only values what the session
 -- looted. A large History took most of a second per redraw before.
-local cache = { history = false, zones = false, quest = false, mobs = false, sums = {}, nSums = 0 }
-local MAX_VALUATIONS = 4 -- Zones, Mobs and the Daily farm, plus one spare
+--
+-- With opts.expired (a time budget, see warm below) a build does not value
+-- the whole History in one frame: `done` notes which valuations are complete
+-- ([valueKey] = { zones = true, mobs = true }) and `settled` the last complete
+-- one per view, which is shown (old prices) while the next one is made.
+local cache = { history = false, zones = false, quest = false, mobs = false, sums = {}, nSums = 0,
+  used = {}, clock = 0, done = {}, settled = {} }
+-- Zones, Mobs and the Daily farm, each with the valuation that is shown and
+-- the one being made, plus one spare. The least recently used one goes first.
+local MAX_VALUATIONS = 6
 
 local function cacheOn(opts)
   local hk, vk = opts.historyKey, opts.valueKey
   if type(hk) ~= "string" or type(vk) ~= "string" then return false end
   if cache.history ~= hk then
     cache.history, cache.zones, cache.quest, cache.mobs = hk, false, false, false
-    cache.sums, cache.nSums = {}, 0
+    cache.sums, cache.nSums, cache.used, cache.done, cache.settled = {}, 0, {}, {}, {}
   end
   return true
 end
 
 -- The kept sums of one valuation: { [slot or mob aggregate] = { rows, totals } }.
 local function sumsFor(valueKey)
+  cache.clock = cache.clock + 1
   local s = cache.sums[valueKey]
   if not s then
-    if cache.nSums >= MAX_VALUATIONS then cache.sums, cache.nSums = {}, 0 end
+    if cache.nSums >= MAX_VALUATIONS then
+      local oldest
+      for key, at in pairs(cache.used) do
+        if not oldest or at < cache.used[oldest] then oldest = key end
+      end
+      cache.sums[oldest], cache.used[oldest], cache.done[oldest] = nil, nil, nil
+      cache.nSums = cache.nSums - 1
+    end
     s = setmetatable({}, { __mode = "k" })
     cache.sums[valueKey], cache.nSums = s, cache.nSums + 1
   end
+  cache.used[valueKey] = cache.clock
   return s
 end
 
@@ -364,6 +381,50 @@ local function zonesOf(entries, opts)
   return zones, quest
 end
 
+local L_VALUING = L["Valuing your History..."]
+
+-- The sums a Zones or Mobs build draws from, as (sums, pending):
+--  - cache off: nil, false (everything is valued in the build);
+--  - no opts.expired: the sums of opts.valueKey, valued during the build;
+--  - with opts.expired: `warm(sums)` values the places not valued yet until
+--    the budget is spent. Complete: those sums. Not complete: the last complete
+--    valuation of this view (same opts.valueBase: only the price epoch has
+--    moved on), pending true; none: nil, true, and the build is left empty.
+-- `kind` is "zones" or "mobs".
+local function readySums(kind, opts, warm)
+  if not cacheOn(opts) then return nil, false end
+  local key = opts.valueKey
+  local sums = sumsFor(key)
+  if type(opts.expired) ~= "function" then return sums, false end
+  local done = cache.done[key]
+  if not done then
+    done = {}
+    cache.done[key] = done
+  end
+  if not done[kind] and warm(sums) then done[kind] = true end
+  if done[kind] then
+    cache.settled[kind] = { base = opts.valueBase, key = key }
+    return sums, false
+  end
+  local st = cache.settled[kind]
+  local was = st and st.base == opts.valueBase and cache.done[st.key]
+  if was and was[kind] and cache.sums[st.key] then return sumsFor(st.key), true end
+  return nil, true
+end
+
+-- Values the saved places not valued yet, until opts.expired() answers true.
+local function warmZones(entries, opts, sums)
+  for _, subs in pairs((zonesOf(entries, opts))) do
+    for _, s in pairs(subs) do
+      if not s.fresh and not sums[s] then
+        if opts.expired() then return false end
+        sumsOf(sums, s, s.items, opts, false)
+      end
+    end
+  end
+  return true
+end
+
 -- `entries` = History entries plus, optionally, the running session as
 -- { live = true, items, zones = Session.zoneSnapshot(...), places, gold }.
 -- `open` = { zone, sub }: the opened zone lists its subzones, the opened subzone
@@ -379,7 +440,8 @@ function View.buildZones(entries, opts, open)
   local pick = type(opts.dailyPick) == "table" and opts.dailyPick or NO_LOOKUP
   local unpricedNames = {}
   local zones, quest = zonesOf(entries, opts)
-  local sums = cacheOn(opts) and sumsFor(opts.valueKey) or nil
+  local sums, pending = readySums("zones", opts, function(s) return warmZones(entries, opts, s) end)
+  if pending and not sums then zones, quest = {}, {} end
   local totals = { vendor = 0, ah = 0, best = 0, unpriced = 0, filtered = View.isFiltered(opts.filter) }
   local goldSum, timeSum = 0, 0
   -- The listed places with recorded time: the footer's rates divide only
@@ -462,6 +524,10 @@ function View.buildZones(entries, opts, open)
     empty = View.emptyText(rows, opts.filter, L_NO_HISTORY),
     headerInfo = #zoneRows > 0 and ns.History.placeCount(#zoneRows) or nil }
   if totals.unpriced > 0 then totals.unpricedNames = unpricedNames end
+  if pending then
+    view.pending = true
+    if not sums then view.empty = L_VALUING end
+  end
   addGold(view, goldSum, opts.includeGold)
   return timedRates(view, timed, timeSum, opts.includeGold)
 end
@@ -680,6 +746,27 @@ local function ofKind(all, mobKind)
   return out
 end
 
+-- The options the mobs' items are valued with: the qualities filter only (the
+-- search and the minimum value pick mobs).
+local function setMobOpts(opts)
+  local filter = opts.filter
+  copyOpts(mobOpts, opts)
+  mobFilter.qualities = type(filter) == "table" and filter.qualities or nil
+  mobOpts.filter = mobFilter
+end
+
+-- Values the saved mobs not valued yet, until opts.expired() answers true.
+local function warmMobs(entries, opts, sums)
+  setMobOpts(opts)
+  for _, a in pairs(ofKind(mobsOf(entries, opts), opts.mobKind)) do
+    if not a.fresh and not sums[a] then
+      if opts.expired() then return false end
+      sumsOf(sums, a, a.items, mobOpts, false)
+    end
+  end
+  return true
+end
+
 function View.buildMobs(entries, opts, openKey)
   opts = opts or {}
   if type(entries) ~= "table" then entries = {} end
@@ -687,12 +774,11 @@ function View.buildMobs(entries, opts, openKey)
   local needle = searchNeedle(filter)
   local minValue = type(filter) == "table" and num(filter.minValue) and filter.minValue or 0
   local withGold = opts.includeGold ~= false
-  copyOpts(mobOpts, opts)
-  mobFilter.qualities = type(filter) == "table" and filter.qualities or nil
-  mobOpts.filter = mobFilter
 
   local all = ofKind(mobsOf(entries, opts), opts.mobKind)
-  local sums = cacheOn(opts) and sumsFor(opts.valueKey) or nil
+  local sums, pending = readySums("mobs", opts, function(s) return warmMobs(entries, opts, s) end)
+  if pending and not sums then all = {} end
+  setMobOpts(opts)
 
   local totals = { vendor = 0, ah = 0, best = 0, unpriced = 0, filtered = View.isFiltered(filter) }
   local goldSum = 0
@@ -752,6 +838,10 @@ function View.buildMobs(entries, opts, openKey)
     headerInfo = #mobRows > 0 and (opts.mobKind == "nodes"
       and (#mobRows == 1 and L_ONE_NODE or (#mobRows .. L_N_NODES))
       or ns.History.mobCount(#mobRows)) or nil }
+  if pending then
+    view.pending = true
+    if not sums then view.empty = L_VALUING end
+  end
   addGold(view, goldSum, opts.includeGold)
   return View.applyRates(view, 0)
 end
@@ -799,6 +889,11 @@ local function slowItems(rows)
   return { names = names }
 end
 
+-- Time budget: with the cache on, opts.expired() is asked before each place
+-- that is not valued yet; once it answers true the call stops and returns
+-- nil, true (partial). The places valued so far stay in the cache, so the
+-- next call goes on where this one stopped. A large History valued by a slow
+-- price source (TSM) took longer than the client lets one script run.
 function View.dailyFarm(entries, opts, minSeconds)
   if type(entries) ~= "table" then return nil end
   opts = opts or {}
@@ -811,10 +906,12 @@ function View.dailyFarm(entries, opts, minSeconds)
   local places, rowsOf = {}, {}
   local zones = zonesOf(entries, opts)
   local sums = cacheOn(opts) and sumsFor(opts.valueKey .. "\1farm") or nil
+  local expired = sums and type(opts.expired) == "function" and opts.expired or nil
   for zone, subs in pairs(zones) do
     if zone ~= View.UNKNOWN_ZONE then
       for sub, s in pairs(subs) do
         if sub ~= View.NO_TIME_SUB and s.time > 0 and s.time >= minSeconds then
+          if expired and not s.fresh and not sums[s] and expired() then return nil, true end
           local rows, t = sumsOf(sums, s, s.items, farmOpts, false)
           local value = t.best + (withGold and s.gold or 0)
           local perHour = ns.History.perHour(value, s.time)

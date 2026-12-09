@@ -458,8 +458,14 @@ Each of these is one call in one place; the UI never names them.
   no-time / unknown places left out, filter bar ignored. `slow` when more than
   half the AH value comes from items with a bad sale rate. The spot is the
   averaged loot position on the map looted most (clamped to the map). The
-  Ledger caches the pick until History, its options (including the price
-  source and TSM price) or the price interval change. `DailyFarm.wire(button)`
+  Ledger caches the pick until History or its options (including the price
+  source and TSM price) change, or `max(refreshSeconds, 600)` s pass: the
+  farm has its own value epoch, not the 30 s one of Zones / Mobs. With the
+  cache on, `opts.expired()` is asked before each place not valued yet; when
+  it answers true `dailyFarm` returns `nil, true` (partial), the Ledger keeps
+  the last pick and the next tick (`farmPending`) goes on, 20 ms per redraw
+  (`FARM_BUDGET_MS`). Valuing all of History with TSM in one frame raised
+  "script ran too long". `DailyFarm.wire(button)`
   gives the strip and the compact line the same clicks, hover and drag.
 - **History cache** (`ViewZones.lua`): Zones, Mobs and the Daily farm add
   up the saved History once per `opts.historyKey` (`History.combine`'s key,
@@ -474,7 +480,16 @@ Each of these is one call in one place; the UI never names them.
   the next build after `Ledger.valuesChanged()` (item data for a listed item:
   a burst of events moves it once). Zones / Mobs keep the saved sessions' item
   IDs per History key (`itemIDsOf` in `UI/Tabs.lua`). Without both keys
-  nothing is cached (tests, CSV export). Only an opened place or mob sorts
+  nothing is cached (tests, CSV export). Time budget: with `opts.expired()`
+  (the Ledger passes 20 ms per redraw, `FARM_BUDGET_MS`) a Zones / Mobs build
+  first values the saved places or mobs not valued yet (`readySums`); while
+  that is not complete it draws the last complete valuation with the same
+  `opts.valueBase` (the value key without its epoch), or, without one, an
+  empty view saying "Valuing your History...". Such a view has `pending`;
+  `Ledger.tick` redraws it again. Valuations are kept least recently used
+  first (`MAX_VALUATIONS`), so the shown one survives while the next is made.
+  Valuing all of History with TSM in one frame raised "script ran too long".
+  Only an opened place or mob sorts
   its rows (`collect(items, opts, unsorted)`). `lua tests/bench_zones.lua
   [sessions]` times the views over a made-up History (not part of the run).
 - **History prices**: an entry keeps the unit prices its totals were made of

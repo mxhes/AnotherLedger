@@ -265,6 +265,9 @@ local function currentContext(now)
   -- Set by the History tabs and the Daily farm for the entries they pass.
   viewOpts.historyKey = nil
   viewOpts.valueKey = valueKey(now)
+  -- The same without the price epoch: History Zones / Mobs show the last
+  -- complete valuation of the same base while a new epoch is being valued.
+  viewOpts.valueBase = (viewOpts.valueKey:gsub("^%d+", ""))
   context.now = now
   context.env = _G
   context.session = ns.session
@@ -293,7 +296,27 @@ end
 -- (value, gold, price source, sale info) change, or the price refresh interval
 -- has passed (prices may have moved).
 -- An error is reported once and leaves the rest of the window drawn.
+--
+-- Valuing all of History with a slow price source (TSM asks several custom
+-- prices per item) took longer than the client lets one script run ("script
+-- ran too long" in refresh). So the farm
+--  - has its own value epoch that moves on every FARM_SECONDS only (not every
+--    price refresh and not on item data), so its cached sums stay;
+--  - works within FARM_BUDGET_MS per redraw; while it is not done the last
+--    pick stays and the next tick redraws again (farmPending).
+-- UNVERIFIED (check in client): that this budget (also used for History Zones
+-- and Mobs in buildView) ends the timeouts with TSM.
+local FARM_SECONDS = 600
+local FARM_BUDGET_MS = 20
 local farmCache = { key = nil, at = 0, value = nil }
+local farmEpoch = { n = 0, at = 0 }
+local farmPending = false
+local tabPending = false -- the shown History tab is not completely valued yet
+
+local function clockMs()
+  if type(debugprofilestop) == "function" then return debugprofilestop() end
+  return os.clock() * 1000
+end
 
 -- `listKey`: History.combine's key of the lists it reads.
 local function farmKey(listKey, minutes)
@@ -324,15 +347,28 @@ local function dailyFarm(now)
     viewOpts.level = level
     viewOpts.levelFits = function(mapID) return ns.Core.levelFits(_G, mapID, level) end
   end
+  local interval = math.max(refreshSeconds(), FARM_SECONDS)
   local key = farmKey(listKey, minutes)
-  if key == farmCache.key and now - farmCache.at < refreshSeconds() then return farmCache.value end
+  if key == farmCache.key and now - farmCache.at < interval then return farmCache.value end
+  if now - farmEpoch.at >= interval then farmEpoch.n, farmEpoch.at = farmEpoch.n + 1, now end
+  local fullKey = viewOpts.valueKey
+  viewOpts.valueKey = (tostring(fullKey):gsub("^%d+", tostring(farmEpoch.n)))
   viewOpts.historyKey = listKey
-  local ok, farm = pcall(ns.View.dailyFarm, history, viewOpts, minutes * 60)
-  viewOpts.historyKey = nil
+  local deadline
+  viewOpts.expired = function()
+    local t = clockMs()
+    deadline = deadline or t + FARM_BUDGET_MS -- the first place is always valued
+    return t > deadline
+  end
+  local ok, farm, partial = pcall(ns.View.dailyFarm, history, viewOpts, minutes * 60)
+  viewOpts.historyKey, viewOpts.expired, viewOpts.valueKey = nil, nil, fullKey
   if not ok then
     reportOnce(farm)
-    farm = nil
+    farm, partial = nil, nil
   end
+  farmPending = partial == true
+  -- Not done: the last pick stays and the next tick goes on.
+  if farmPending then return farmCache.value end
   farmCache.key, farmCache.at, farmCache.value = key, now, farm
   return farm
 end
@@ -345,7 +381,18 @@ function Ledger.buildView(now)
   local farm = dailyFarm(now)
   local best = type(farm) == "table" and farm.best or nil
   viewOpts.dailyPick = best and { zone = best.zone, sub = best.sub } or nil
-  local view = ns.UI.Tabs.build(Ledger.tab, Ledger.subtab, ctx)
+  -- History Zones / Mobs value what is not valued yet within this budget (a
+  -- view that is not complete says `pending`: tick redraws it again).
+  local deadline
+  viewOpts.expired = function()
+    local t = clockMs()
+    deadline = deadline or t + FARM_BUDGET_MS -- the first place is always valued
+    return t > deadline
+  end
+  local okBuild, view = pcall(ns.UI.Tabs.build, Ledger.tab, Ledger.subtab, ctx)
+  viewOpts.expired = nil
+  if not okBuild then error(view, 0) end
+  tabPending = type(view) == "table" and view.pending == true
   if type(view) == "table" then
     view.dailyFarm = farm
     local totals = view.totals
@@ -450,7 +497,7 @@ function Ledger.tick()
   if not (list and session and windowShown()) then return end
   local now = time()
   local view = Ledger.view
-  if not view or stale or now - lastRefresh >= refreshSeconds() then
+  if not view or stale or farmPending or tabPending or now - lastRefresh >= refreshSeconds() then
     Ledger.refresh()
     return
   end

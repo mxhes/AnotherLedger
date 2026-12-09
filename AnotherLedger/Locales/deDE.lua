@@ -358,6 +358,7 @@ ns.Locale.register("deDE", {
   -- Empty lists and the stopped clock
   ["The clock is stopped: loot is not counted. Press Start."] = "Die Uhr steht: Beute wird nicht gezählt. Drücke Start.",
   ["No loot yet."] = "Noch keine Beute.",
+  ["Valuing your History..."] = "Verlauf wird bewertet...",
   ["No saved sessions yet. A session is saved when you reset it."] = "Noch keine gespeicherten Sitzungen. Eine Sitzung wird beim Zurücksetzen gespeichert.",
   ["Your bags are empty."] = "Deine Taschen sind leer.",
   ["Your bank is empty."] = "Deine Bank ist leer.",

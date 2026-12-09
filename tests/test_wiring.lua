@@ -2128,6 +2128,9 @@ h.test("wiring: the daily farm is cached until History, options or the price int
   h.eq(L.view.dailyFarm.best.sub, "Wingrest")
   ctx.now = ctx.now + ctx.ns.Options.get(ctx.ns.db, "refreshSeconds")
   L.refresh()
+  h.eq(calls, 1) -- the farm is not valued again every price refresh (a large History is slow)
+  ctx.now = ctx.now + 600
+  L.refresh()
   h.eq(calls, 2) -- prices may have changed
   ctx.ns.Options.set(ctx.ns.db, "dailyFarmMinutes", 5)
   h.eq(calls, 3)
@@ -2136,6 +2139,39 @@ h.test("wiring: the daily farm is cached until History, options or the price int
   ctx.now = ctx.now + 1
   slash(ctx, "reset") -- a new History entry
   h.eq(calls, 4)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: History Zones values a large History over several ticks, no script runs too long", function()
+  local ctx = bootWithFarm()
+  local L = ctx.ns.UI.Ledger
+  -- A slow client: every clock read costs 30 ms, over the 20 ms budget.
+  local clock = 0
+  ctx.env.debugprofilestop = function() clock = clock + 30; return clock end
+  L.setTab("history")
+  L.setSubtab("zones")
+  h.eq(L.view.kind, "zones")
+  h.eq(L.view.pending, true) -- the budget ended before every place was valued
+  local ticks = 0
+  while L.view.pending and ticks < 20 do
+    ctx.now = ctx.now + 1
+    L.tick()
+    ticks = ticks + 1
+  end
+  h.eq(L.view.pending, nil)
+  h.eq(#L.view.rows > 0, true)
+  -- A new price epoch keeps the rows on screen while it is valued again.
+  local shown = #L.view.rows
+  ctx.now = ctx.now + ctx.ns.Options.get(ctx.ns.db, "refreshSeconds")
+  L.tick()
+  h.eq(#L.view.rows, shown)
+  for _ = 1, 20 do
+    if not L.view.pending then break end
+    ctx.now = ctx.now + 1
+    L.tick()
+  end
+  h.eq(L.view.pending, nil)
+  h.eq(#L.view.rows, shown)
   h.eq(ctx.errors, {})
 end)
 
