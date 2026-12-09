@@ -39,7 +39,7 @@ read_globals = {
   "CreateColor", "CreateFrame", "GetCursorPosition", "GetInboxHeaderInfo",
   "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxItemLink", "GetInboxNumItems",
   "GetItemInfo", "GetItemInfoInstant", "GetMoney", "GetNumLootItems",
-  "GetPlayerTradeMoney", "GetRealmName", "GetTargetTradeMoney", "GetTime",
+  "GetPlayerTradeMoney", "GetRealmName", "GetTargetTradeMoney", "GetTime", "debugprofilestop",
   "GetTradePlayerItemInfo", "GetTradePlayerItemLink", "GetTradeTargetItemInfo",
   "GetTradeTargetItemLink", "HandleModifiedItemClick", "InterfaceOptions_AddCategory",
   "IsModifiedClick", "IsResting", "IsShiftKeyDown", "MouseIsOver", "PlaySound",

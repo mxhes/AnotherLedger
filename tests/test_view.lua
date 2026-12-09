@@ -916,6 +916,96 @@ h.test("View.dailyFarm with levelFits skips places of another level, keeps unkno
   h.eq(f.best.sub, "B")
 end)
 
+h.test("View.dailyFarm with a time budget values a few places per call and resumes", function()
+  -- opts.expired() is asked before each place that is not valued yet: the
+  -- work is spread over several redraws, not done in one frame (the script
+  -- timeout with a large History and a slow price source).
+  local lookups = 0
+  local function counting(id) lookups = lookups + 1; return zlookup(id) end
+  local entries = farmEntries()
+  local opts = { lookup = counting, historyKey = "budget", valueKey = "v1" }
+  local allowed
+  opts.expired = function()
+    if allowed > 0 then allowed = allowed - 1; return false end
+    return true
+  end
+  allowed = 1
+  local f, partial = V.dailyFarm(entries, opts, 0)
+  h.eq(f, nil); h.eq(partial, true)
+  local done
+  for _ = 1, 10 do
+    allowed = 1
+    f, partial = V.dailyFarm(entries, opts, 0)
+    if not partial then done = true; break end
+  end
+  h.eq(done, true)
+  h.eq(f.best.sub, "Short")
+  -- Places valued in an earlier call are not valued again.
+  local total = lookups
+  h.eq(total > 0, true)
+  allowed = 0
+  f, partial = V.dailyFarm(entries, opts, 0)
+  h.eq(partial, nil); h.eq(lookups, total)
+end)
+
+h.test("View.buildZones / buildMobs with a time budget: valued over several builds, stale values meanwhile", function()
+  local lookups = 0
+  local function counting(id) lookups = lookups + 1; return zlookup(id) end
+  local function mobEntry()
+    local e = zentry({ [1] = 4, [2] = 2 }, {
+      Z = { subs = { A = zsub(3600, { [1] = 4 }), B = zsub(1800, { [2] = 2 }) } },
+      Y = { subs = { C = zsub(1800, { [1] = 1 }) } },
+    })
+    e.mobs = { ["npc:1"] = { kind = "npc", id = 1, looted = 2, gold = 0, items = { [1] = 4 }, places = { Z = 2 } },
+      ["npc:2"] = { kind = "npc", id = 2, looted = 1, gold = 0, items = { [2] = 2 }, places = { Z = 1 } } }
+    return e
+  end
+  for _, kind in ipairs({ "zones", "mobs" }) do
+    local entries = { mobEntry() }
+    local build = kind == "zones" and function(o) return V.buildZones(entries, o, {}) end
+      or function(o) return V.buildMobs(entries, o, nil) end
+    local allowed = 0
+    local function expired()
+      if allowed > 0 then allowed = allowed - 1; return false end
+      return true
+    end
+    local function opts(epoch)
+      return { lookup = counting, historyKey = "bz" .. kind, valueKey = epoch .. "|x", valueBase = "|x",
+        expired = expired, sort = "ah" }
+    end
+    -- First open, nothing valued: a budget of one place gives the empty "valuing" view.
+    allowed = 1
+    local v = build(opts(1))
+    h.eq(v.pending, true); h.eq(#v.rows, 0)
+    h.eq(v.empty, ns.L["Valuing your History..."])
+    -- It goes on with a budget until the view is complete.
+    for _ = 1, 10 do
+      allowed = 1
+      v = build(opts(1))
+      if not v.pending then break end
+    end
+    h.eq(v.pending, nil); h.eq(#v.rows > 0, true)
+    local complete = #v.rows
+    -- A new price epoch: the old valuation is shown while the new one is made.
+    allowed = 1
+    v = build(opts(2))
+    h.eq(v.pending, true); h.eq(#v.rows, complete)
+    for _ = 1, 10 do
+      allowed = 1
+      v = build(opts(2))
+      if not v.pending then break end
+    end
+    h.eq(v.pending, nil); h.eq(#v.rows, complete)
+    -- Another filter / option (a different base) has no valuation to show.
+    local o = opts(3)
+    o.valueBase = "|y"
+    allowed = 0
+    h.eq(build(o).pending, true)
+    h.eq(#build(o).rows, 0)
+  end
+  h.eq(lookups > 0, true)
+end)
+
 h.test("View.dailyFarm returns nil without qualifying places", function()
   h.eq(V.dailyFarm({}, { lookup = zlookup }, 1200), nil)
   h.eq(V.dailyFarm(farmEntries(), { lookup = zlookup }, 7200), nil)

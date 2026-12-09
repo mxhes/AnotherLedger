@@ -8,7 +8,14 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-None: everything up to the Blizzard skin is confirmed in the client.
+- [ ] **Time budget for History values** (`UI/Ledger.lua`, `View.dailyFarm`,
+  Zones / Mobs in `ViewZones.lua`): with TSM and a large History, the compact
+  window, the Session tab and History > Zones / Mobs no longer raise "script ran
+  too long" in `refresh` (it did at ~130 sessions, every 30 s). The Daily farm
+  line may show the previous pick for a few seconds after login or every 10
+  minutes; Zones / Mobs show the old prices for a few seconds after each price
+  refresh, and "Valuing your History..." when first opened. Not run in the
+  client yet.
 
 ## Release steps
 
