@@ -1,5 +1,10 @@
 # AnotherLedger
 
+## v0.9.1
+
+- Fix: "script ran too long" errors with TSM and a large History. The Daily
+  farm and History Zones / Mobs now value your History a little at a time.
+
 ## v0.9.0
 
 - New Blizzard skin: the game's metal window frame with the logo in a round
