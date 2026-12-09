@@ -1862,6 +1862,21 @@ h.test("wiring: the clock pauses while AFK with the option on", function()
   h.eq(ctx.errors, {})
 end)
 
+h.test("wiring: a secret AFK / taxi state is never tested, the clock is left alone", function()
+  local ctx = boot()
+  local SECRET = {} -- stands for the client's secret boolean
+  ctx.env.issecretvalue = function(v) return v == SECRET end
+  ctx.env.UnitIsAFK = function() return SECRET end
+  ctx.env.UnitOnTaxi = function() return SECRET end
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  ns.Options.set(ns.db, "afkPause", true)
+  fire(ctx, "PLAYER_FLAGS_CHANGED", "player")
+  h.eq(ns.session.running, true)
+  h.eq(ns.Core.traveling(), false)
+  h.eq(ctx.errors, {})
+end)
+
 h.test("wiring: /al keep and /al tsm go through the options", function()
   local ctx = boot()
   startWorld(ctx, false)

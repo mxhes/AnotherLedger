@@ -1,5 +1,10 @@
 # AnotherLedger
 
+## v0.9.2
+
+- Fix: "attempt to perform boolean test on a secret boolean value" errors
+  from the AFK and flight-path checks.
+
 ## v0.9.1
 
 - Fix: "script ran too long" errors with TSM and a large History. The Daily

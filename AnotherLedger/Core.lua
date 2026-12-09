@@ -440,7 +440,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Option "travelPause": on a flight path the clock rests.
 function Core.traveling()
-  return type(UnitOnTaxi) == "function" and UnitOnTaxi("player") and true or false
+  return type(UnitOnTaxi) == "function" and ns.Util.plainBool(UnitOnTaxi("player")) == true
 end
 
 -- ---------------------------------------------------------------------------
@@ -680,7 +680,7 @@ function Core.checkZone()
   local session = ns.session
   if not (session and ns.db) then return end
   local place = Core.placeOf(_G, difficulties)
-  local onTaxi = type(UnitOnTaxi) == "function" and UnitOnTaxi("player") and true or false
+  local onTaxi = Core.traveling()
   local resting = type(IsResting) == "function" and IsResting() and true or false
   local grace = ns.Options.get(ns.db, "zoneSessionMinutes") * 60
   if not Core.zoneSwitch(zoneState, place, time(), onTaxi or resting, grace) then return end
@@ -699,7 +699,8 @@ end
 local function checkAfk()
   local session = ns.session
   if not session or type(UnitIsAFK) ~= "function" then return end
-  local afk = UnitIsAFK("player") and true or false
+  local afk = ns.Util.plainBool(UnitIsAFK("player"))
+  if afk == nil then return end -- hidden by the client: keep the state as it is
   if afk and session.running and ns.Options.get(ns.db, "afkPause") then
     ns.Session.stop(session, time())
     session.afkPaused = true

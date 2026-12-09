@@ -18,6 +18,13 @@ function Util.isSecret(v)
   return not ok or secret == true
 end
 
+-- A unit-state call's result as a plain boolean, or nil when the client hides
+-- it (a secret boolean raises "attempt to perform boolean test" when tested).
+function Util.plainBool(v)
+  if Util.isSecret(v) then return nil end
+  return v and true or false
+end
+
 -- A real, finite number (saved variables and addon APIs can hand back
 -- anything, the client also secret numbers, which are never compared).
 function Util.isNumber(v)
