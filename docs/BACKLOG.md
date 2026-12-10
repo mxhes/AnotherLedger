@@ -5,8 +5,6 @@ Sizes: S = under an hour, M = a few hours, L = a bigger piece of work.
 
 ## Open ideas
 
-- Profit per item (material cost of crafted items against the sale price). L
-
 From the fifth review (2026-11-19, screenshots of Bags and compact):
 
 - Sort button: reverse the order (needs every view's sort to take a
