@@ -1,5 +1,9 @@
 # AnotherLedger
 
+## v0.9.3
+
+- Right-click the sort button to step back to the previous sort.
+
 ## v0.9.2
 
 - Fix: "attempt to perform boolean test on a secret boolean value" errors
