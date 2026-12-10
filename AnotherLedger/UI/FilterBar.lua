@@ -305,7 +305,6 @@ function FilterBar.attach(row, db, onChange, sortAccess)
   ns.UI.Widgets.fitButton(sort, FilterBar.sortTexts(), widths().sort)
   sort:SetPoint("RIGHT", row, "RIGHT", 0, 0)
   -- Right-click steps back through the sorts.
-  -- UNVERIFIED (check in client): RegisterForClicks makes the button report right clicks.
   if sort.RegisterForClicks then sort:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
   sort:SetScript("OnClick", function(_, mouseButton)
     FilterBar.setSort(FilterBar.nextSort(FilterBar.getSort(), FilterBar.activeSorts, mouseButton == "RightButton"))
