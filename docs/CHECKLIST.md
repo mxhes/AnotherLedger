@@ -8,11 +8,6 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-- [ ] **Sort button right-click** (`UI/FilterBar.lua`): right-clicking
-  "Sort: ..." steps back to the previous sort (left-click still goes forward);
-  a real right click reaches the button (`RegisterForClicks`). Not run in the
-  client yet.
-
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs
