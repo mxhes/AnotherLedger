@@ -304,8 +304,6 @@ end
 --    price refresh and not on item data), so its cached sums stay;
 --  - works within FARM_BUDGET_MS per redraw; while it is not done the last
 --    pick stays and the next tick redraws again (farmPending).
--- UNVERIFIED (check in client): that this budget (also used for History Zones
--- and Mobs in buildView) ends the timeouts with TSM.
 local FARM_SECONDS = 600
 local FARM_BUDGET_MS = 20
 local farmCache = { key = nil, at = 0, value = nil }
