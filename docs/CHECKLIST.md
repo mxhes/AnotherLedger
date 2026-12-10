@@ -8,15 +8,6 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-- [ ] **Time budget for History values** (`UI/Ledger.lua`, `View.dailyFarm`,
-  Zones / Mobs in `ViewZones.lua`): with TSM and a large History, the compact
-  window, the Session tab and History > Zones / Mobs no longer raise "script ran
-  too long" in `refresh` (it did at ~130 sessions, every 30 s). The Daily farm
-  line may show the previous pick for a few seconds after login or every 10
-  minutes; Zones / Mobs show the old prices for a few seconds after each price
-  refresh, and "Valuing your History..." when first opened. Not run in the
-  client yet.
-
 - [ ] **Sort button right-click** (`UI/FilterBar.lua`): right-clicking
   "Sort: ..." steps back to the previous sort (left-click still goes forward);
   a real right click reaches the button (`RegisterForClicks`). Not run in the
