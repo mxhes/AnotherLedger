@@ -5,25 +5,19 @@ Sizes: S = under an hour, M = a few hours, L = a bigger piece of work.
 
 ## Open ideas
 
-- COD mail between players as sales. M
 - Profit per item (material cost of crafted items against the sale price). L
-- Destroy values without TSM and Auctionator: own disenchant / mill /
-  prospect tables priced with AnotherLedger scan prices. L
 
 From the fifth review (2026-11-19, screenshots of Bags and compact):
 
-- Sort button: right-click steps back to the previous sort, or reverses the
-  order (reversing needs every view's sort to take a direction). S / M
-- At a vendor: a "Sell vendor items" button on the Bags tab that sells the
-  rows whose best value is Vendor, skipping kept and ignored items, after a
-  confirmation with count and total (buyback holds only the last 12). M
+- Sort button: reverse the order (needs every view's sort to take a
+  direction). M
 
 From the skins work (2026-11-21, profession window screenshot):
 
 - Gold section bars (the profession window's "Reagents" headers) for list
   headings, once the lists have headings. M
-- A title bar strip with the title centered and a red close button, as a
-  Border option (needs header height room). M
+- A title bar strip with the title centered, as a Border option (needs
+  header height room). M
 - Textured window backgrounds (Grain for Forge) as a
   Background skin part again. `tools/render_skins.py --backgrounds DIR`
   draws them (512 x 512 on a 256 unit tile); the tint needs a lift
@@ -65,3 +59,4 @@ tooltips and the watch list.
 After v0.5.0: auction house purchases in the Trade tab, History > Totals
 (weeks and months), compact item icons and a quieter quantity (compact
 drops already showed `?`), luacheck in CI, a short-changelog test.
+Later: right-click on the sort button steps back to the previous sort.

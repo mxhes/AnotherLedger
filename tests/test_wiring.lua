@@ -293,6 +293,25 @@ h.test("wiring: the sort button keeps the Gold/h label in Zones after a redraw",
   h.eq(ctx.errors, {})
 end)
 
+h.test("wiring: right-clicking the sort button steps back to the previous sort", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local Ledger, F = ctx.ns.UI.Ledger, ctx.ns.UI.FilterBar
+  Ledger.setTab("history")
+  Ledger.setSubtab("sessions")
+  h.eq(Ledger.currentSort(), "recent")
+  F.sortButton._scripts.OnClick(F.sortButton, "LeftButton") -- recent -> perHour
+  h.eq(Ledger.currentSort(), "perHour")
+  F.sortButton._scripts.OnClick(F.sortButton, "RightButton") -- back to recent
+  h.eq(Ledger.currentSort(), "recent")
+  h.eq(F.sortButton:GetText(), "Sort: Recent")
+  F.sortButton._scripts.OnClick(F.sortButton, "RightButton") -- recent -> ah
+  h.eq(Ledger.currentSort(), "ah")
+  F.sortButton._scripts.OnClick(F.sortButton, "RightButton") -- wraps to the last sort
+  h.eq(Ledger.currentSort(), "perHour")
+  h.eq(ctx.errors, {})
+end)
+
 h.test("wiring: each History view keeps its own sort; Sessions starts newest first", function()
   local ctx = boot()
   startWorld(ctx, false)

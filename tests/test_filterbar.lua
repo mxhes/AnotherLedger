@@ -49,6 +49,20 @@ h.test("sorts", function()
   h.eq(F.sortLabel("bogus"), F.sortLabel("ah"))
 end)
 
+h.test("FilterBar.nextSort steps back with the third argument, wrapping around", function()
+  local ZONES = { "ah", "perHour", "vendor", "name", "recent" }
+  h.eq(F.nextSort("perHour", ZONES, true), "ah")
+  h.eq(F.nextSort("ah", ZONES, true), "recent")
+  h.eq(F.nextSort("recent", ZONES, true), "name")
+  -- a left click after a right click returns to where it was
+  for _, key in ipairs(ZONES) do
+    h.eq(F.nextSort(F.nextSort(key, ZONES, true), ZONES), key)
+  end
+  -- a known sort the view does not offer shows as "ah": back goes before "ah"
+  h.eq(F.nextSort("perHour", nil, true), F.SORTS[#F.SORTS])
+  h.eq(F.nextSort("bogus", ZONES, true), "recent")
+end)
+
 h.test("isActive", function()
   h.eq(F.isActive({ filter = { qualities = nil, minValue = 0, search = "" } }), false)
   h.eq(F.isActive({ filter = { minValue = 1, search = "" } }), true)
