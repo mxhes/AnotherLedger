@@ -1,5 +1,10 @@
 # AnotherLedger
 
+## v0.9.4
+
+- Fix: items you wore (now soulbound) no longer show an auction price in Bags;
+  they count at vendor or disenchant value.
+
 ## v0.9.3
 
 - Right-click the sort button to step back to the previous sort.

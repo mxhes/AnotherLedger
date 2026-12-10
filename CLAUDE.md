@@ -2,7 +2,7 @@
 
 WoW **Forever** (retail engine, Interface 16001) addon in Lua 5.1: a "Session Ledger" window that values everything you loot (vendor, AH, disenchant), with Bags / Bank / History (Sessions, Zones, Mobs with drop chances) / Trade (auction and trade sales) tabs, its own AH scan, a compact layout and a Daily farm pick. The addon folder is `AnotherLedger/` inside the repo.
 
-**Status:** latest release v0.9.3 (right-click on the sort button steps back) on CurseForge (project 1817047, tag `v0.9.3`, 2026-12-10); v0.9.0 (Blizzard skin), the v0.9.1 fix, the v0.9.2 fix and the sort right-click are checked in the client. Next: `docs/BACKLOG.md`.
+**Status:** latest release v0.9.4 (soulbound items no longer show an auction price) on CurseForge (project 1817047, tag `v0.9.4`, 2026-12-10); v0.9.0 (Blizzard skin), the v0.9.1 fix, the v0.9.2 fix and the sort right-click and the v0.9.4 fix are checked in the client. Next: `docs/BACKLOG.md`.
 
 Docs:
 - `README.md`: player guide (keep it free of texture paths, API names and pixel sizes).
