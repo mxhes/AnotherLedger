@@ -39,6 +39,8 @@ DB.defaults = {
     -- Raw gold (Util.rawGold): "row" (in Total and its own row), "total" (in
     -- Total only), "apart" (its own row, not in Total) or "off".
     rawGold = "row",
+    -- Quest reward gold counts in the figures (Util.questGoldCounted).
+    countQuestGold = true,
     refreshSeconds = 30,
     staleHours = 12,
     -- Value rules (Prices.best / Prices lookup rules): AH values after the

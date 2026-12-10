@@ -809,6 +809,44 @@ h.test("wiring: quest turn-in money lands in the same gold total", function()
   h.eq(ctx.errors, {})
 end)
 
+h.test("wiring: Count quest gold takes quest rewards out of every figure and back", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  fire(ctx, "CHAT_MSG_MONEY", "You loot 5 Silver")
+  fire(ctx, "QUEST_TURNED_IN", 123, 500, 25000)
+  h.eq(ns.session.gold, 25500)
+  h.eq(ns.session.questGold, 25000)
+  h.eq(ns.UI.Ledger.view.gold.total, 25500)
+  ns.Options.set(ns.db, "countQuestGold", false)
+  ns.UI.Ledger.refresh()
+  h.eq(ns.UI.Ledger.view.gold.total, 500) -- only the looted gold, live
+  h.eq(ns.Core.sessionValue(ns.session, false, true), 500)
+  h.eq(ns.Core.sessionValue(ns.session), 25500)
+  -- the gold is still there: switching back counts it again
+  ns.Options.set(ns.db, "countQuestGold", true)
+  ns.UI.Ledger.refresh()
+  h.eq(ns.UI.Ledger.view.gold.total, 25500)
+  -- a reset session starts with none
+  slash(ctx, "reset")
+  h.eq(ns.session.questGold, nil)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: a saved session keeps its quest gold for History", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  fire(ctx, "QUEST_TURNED_IN", 1, 0, 700)
+  fire(ctx, "CHAT_MSG_MONEY", "You loot 3 Silver")
+  slash(ctx, "reset")
+  local e = ctx.env.AnotherLedgerCharDB.history[1]
+  h.eq(e.gold, 1000)
+  h.eq(e.questGold, 700)
+  h.eq(ns.History.goldOf(e, false), 300)
+  h.eq(ctx.errors, {})
+end)
+
 h.test("wiring: a stopped session and a missing session ignore gold", function()
   local ctx = boot()
   fire(ctx, "ADDON_LOADED", "AnotherLedger")

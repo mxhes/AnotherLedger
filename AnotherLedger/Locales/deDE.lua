@@ -64,6 +64,8 @@ ns.Locale.register("deDE", {
   ["Top finds"] = "Beste Funde",
   ["Items"] = "Gegenstände",
   ["Raw gold"] = "Rohgold",
+  ["Count quest gold"] = "Quest-Gold zählen",
+  ["Gold from quest rewards counts like any other raw gold. Turn it off to leave it out of every figure (totals, gold per hour, the graph, goals, the compact window, History, Zones and the Daily farm). It works on quest gold you turn in from now on; it can be switched back and forth."] = "Gold aus Quest-Belohnungen zählt wie anderes Rohgold. Aus: es fehlt in allen Zahlen (Summen, Gold pro Stunde, Verlaufsgrafik, Ziele, kompaktes Fenster, Verlauf, Zonen und Tägliche Farm). Gilt für Quest-Gold, das du ab jetzt abgibst; jederzeit umschaltbar.",
   ["Items (best value)"] = "Gegenstände (bester Wert)",
   [" without AH price"] = " ohne AH-Preis",
   ["filtered"] = "gefiltert",

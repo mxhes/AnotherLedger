@@ -392,3 +392,18 @@ h.test("History.dropMobs drops the mob data of older sessions only", function()
   h.eq(ns.History.version, v + 1)
   h.eq(ns.History.dropMobs(list, 250), 0)
 end)
+
+h.test("History keeps the quest part of an entry's gold, through merge too", function()
+  local a = H.snapshot(session({ { 1, 1 } }, 500), lookup, 1000)
+  h.eq(a.questGold, nil) -- none recorded: the field stays out
+  local s = session({ { 1, 1 } }, 500)
+  s.questGold = 200
+  local b = H.snapshot(s, lookup, 1000)
+  h.eq(b.questGold, 200)
+  h.eq(H.goldOf(b), 500); h.eq(H.goldOf(b, true), 500); h.eq(H.goldOf(b, false), 300)
+  h.eq(H.goldOf(a, false), 500)
+  h.eq(H.goldOf({ gold = 100, questGold = 900 }, false), 0)
+  local m = H.merge(b, b)
+  h.eq(m.gold, 1000); h.eq(m.questGold, 400)
+  h.eq(H.merge(a, a).questGold, nil)
+end)

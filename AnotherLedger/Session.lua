@@ -207,10 +207,13 @@ function Session.notePlaceLoot(session, key, qty)
   items[key] = (items[key] or 0) + qty
 end
 
-function Session.notePlaceGold(session, copper)
+-- `quest`: the money is a quest reward; the slot keeps that part apart
+-- (`questGold`, already inside `gold`) for the option "Count quest gold".
+function Session.notePlaceGold(session, copper, quest)
   if not posInt(copper) then return end
   local slot = currentSlot(session)
   slot.gold = slot.gold + copper
+  if quest then slot.questGold = (num(slot.questGold) and slot.questGold or 0) + copper end
 end
 
 -- Where the loot of the current place was picked up: per map, the summed
@@ -258,8 +261,8 @@ function Session.zoneSnapshot(session, now)
               if num(qty) and qty > 0 then items[key] = qty end
             end
           end
-          subs[sub] = { time = num(s.time) and s.time or 0, gold = num(s.gold) and s.gold or 0, items = items,
-            pos = copyPos(s.pos) }
+          subs[sub] = { time = num(s.time) and s.time or 0, gold = num(s.gold) and s.gold or 0,
+            questGold = num(s.questGold) and s.questGold or 0, items = items, pos = copyPos(s.pos) }
         end
       end
       out[zone] = { subs = subs }
@@ -270,23 +273,36 @@ function Session.zoneSnapshot(session, now)
   if extra > 0 then
     local z = out[at.zone] or { subs = {} }
     out[at.zone] = z
-    local s = z.subs[at.sub] or { time = 0, gold = 0, items = {} }
+    local s = z.subs[at.sub] or { time = 0, gold = 0, questGold = 0, items = {} }
     z.subs[at.sub] = s
     s.time = s.time + extra
   end
   return out
 end
 
--- Raw gold income in copper (looted and quest money, one total).
-function Session.addGold(session, copper)
+-- Raw gold income in copper (looted and quest money, one total). `quest`: a
+-- quest reward, also counted apart in session.questGold (a part of `gold`),
+-- so the option "Count quest gold" can take it out of every figure later.
+function Session.addGold(session, copper, quest)
   if not session.running then return false end
   if not posInt(copper) then return false end
   session.gold = (num(session.gold) and session.gold or 0) + copper
+  if quest then session.questGold = Session.questGoldTotal(session) + copper end
   return true
 end
 
-function Session.goldTotal(session)
-  return num(session.gold) and session.gold or 0
+-- The quest part of the raw gold (never above the gold itself).
+function Session.questGoldTotal(session)
+  local quest = num(session.questGold) and session.questGold or 0
+  local gold = num(session.gold) and session.gold or 0
+  return math.max(0, math.min(quest, gold))
+end
+
+-- The raw gold; `countQuest == false` leaves the quest rewards out.
+function Session.goldTotal(session, countQuest)
+  local gold = num(session.gold) and session.gold or 0
+  if countQuest == false then return gold - Session.questGoldTotal(session) end
+  return gold
 end
 
 function Session.start(session, now)
@@ -344,14 +360,14 @@ function Session.reset(session, now)
   session.goalsNoted = nil -- the new session's goals are announced again
   local ticking = session.running and not session.resting
   if type(session.at) == "table" then session.at.since = ticking and now or nil end
-  session.gold = 0
+  session.gold, session.questGold = 0, nil
   session.startedAt = now
   session.elapsedBase = 0
   session.runningSince = ticking and now or nil
 end
 
 -- Gold per hour graph: the session's worth (copper) at clock times,
--- session.samples = { { t = elapsed seconds, v = value }, ... }, one per
+-- session.samples = { { t = elapsed seconds, v = value, q = quest gold in v }, ... }, one per
 -- session.sampleStep seconds of running clock. Past SAMPLES_MAX every other
 -- sample goes and the step doubles, so a long session stays small.
 Session.SAMPLE_SECONDS = 60
@@ -374,10 +390,11 @@ function Session.sampleDue(session, elapsed)
   return num(elapsed) and elapsed - lastT >= Session.sampleStep(session)
 end
 
-function Session.addSample(session, elapsed, value)
+-- `quest`: the quest gold inside `value` (the graph can leave it out later).
+function Session.addSample(session, elapsed, value, quest)
   if not (num(elapsed) and num(value)) then return end
   local list = sampleList(session)
-  list[#list + 1] = { t = elapsed, v = value }
+  list[#list + 1] = { t = elapsed, v = value, q = num(quest) and quest > 0 and quest or nil }
   if #list <= Session.SAMPLES_MAX then return end
   local kept = {}
   for i = 2, #list, 2 do kept[#kept + 1] = list[i] end
@@ -434,6 +451,13 @@ local function normalizeGold(s)
     s.gold = ns.Util.nonNegative(g.looted) + ns.Util.nonNegative(g.quest)
   elseif not (num(g) and g >= 0) then
     s.gold = 0
+  end
+  -- The quest part: a number from 0 to the gold, else none.
+  local q = s.questGold
+  if not (num(q) and q > 0) then
+    s.questGold = nil
+  elseif q > s.gold then
+    s.questGold = s.gold > 0 and s.gold or nil
   end
 end
 

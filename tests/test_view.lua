@@ -1808,3 +1808,63 @@ h.test("View.buildTradeLog: a trade purchase is gold paid out, the minimum value
   h.eq(#V.buildTradeLog(log, { filter = { minValue = 4000 } }).rows, 1)
   h.eq(#V.buildTradeLog(log, { filter = { minValue = 6000 } }).rows, 0)
 end)
+
+-- ---------------------------------------------------------------------------
+-- Option "Count quest gold" (opts.questGold == false leaves quest rewards out)
+
+h.test("View: opts.questGold = false takes the quest gold out of the session, compact and graph", function()
+  local s = compactSession() -- 500 gold
+  s.questGold = 200
+  s.samples = { { t = 60, v = 1000, q = 100 }, { t = 120, v = 1600, q = 200 }, { t = 180, v = 2200, q = 200 },
+    { t = 240, v = 2800, q = 200 } }
+  local both = V.build(s, { lookup = zlookup, now = 3600 })
+  h.eq(both.gold.total, 500)
+  local nq = V.build(s, { lookup = zlookup, now = 3600, questGold = false })
+  h.eq(nq.gold.total, 300)
+  h.eq(nq.combined.best, both.combined.best - 200)
+  h.eq(V.build(s, { lookup = zlookup, now = 3600, questGold = true }).gold.total, 500)
+  h.eq(V.buildCompact(s, { lookup = zlookup, now = 3600 }).total, 1600 + 500)
+  h.eq(V.buildCompact(s, { lookup = zlookup, now = 3600, questGold = false }).total, 1600 + 300)
+  -- the graph and the recent rate use the samples without their quest part
+  local g1, g2 = V.rateGraph(s.samples), V.rateGraph(s.samples, false)
+  h.eq(g1.bars[2], (1600 - 1000) * 3600 / 60)
+  h.eq(g2.bars[1], (900 - 0) * 3600 / 60)
+  h.eq(g2.bars[2], (1400 - 900) * 3600 / 60)
+  -- recent rate: from the newest sample at least 15 minutes old to the total now
+  h.eq(V.recentRate(s.samples, 1200, 2800 + 400, 900), (3200 - 2800) * 3600 / (1200 - 240))
+  h.eq(V.recentRate(s.samples, 1200, 2800 + 400 - 200, 900, false), (3000 - 2600) * 3600 / (1200 - 240))
+end)
+
+h.test("View: opts.questGold = false takes quest gold out of History sessions and Totals", function()
+  local e = zentry({ [1] = 1 }, nil, nil, 500)
+  e.questGold, e.elapsed, e.nItems, e.vendor, e.ah, e.startedAt = 200, 3600, 1, 0, 100, 1000
+  local at = function(y, m, d) return os.time({ year = y, month = m, day = d, hour = 12 }) end
+  e.startedAt = at(2026, 11, 21)
+  local opts = { lookup = zlookup, now = at(2026, 11, 22), dateFn = os.date, formatDate = function(t) return "d" .. t end }
+  h.eq(V.buildHistory({ e }, opts).gold.total, 500)
+  h.eq(V.buildTotals({ e }, opts).gold.total, 500)
+  opts.questGold = false
+  h.eq(V.buildHistory({ e }, opts).gold.total, 300)
+  h.eq(V.buildTotals({ e }, opts).gold.total, 300)
+end)
+
+h.test("View: opts.questGold = false takes quest gold out of Zones, the Daily farm and the zone table", function()
+  local function entries()
+    local e = zentry({ [1] = 4 }, { Z = { subs = { A = { time = 3600, gold = 1000, questGold = 400, items = { [1] = 4 } } } } },
+      nil, 1000)
+    e.questGold = 400
+    return { e }
+  end
+  local v = V.buildZones(entries(), { lookup = zlookup }, {})
+  h.eq(v.gold.total, 1000); h.eq(v.rows[1].value, 400 + 1000)
+  v = V.buildZones(entries(), { lookup = zlookup, questGold = false }, {})
+  h.eq(v.gold.total, 600); h.eq(v.rows[1].value, 400 + 600)
+  h.eq(V.dailyFarm(entries(), { lookup = zlookup }, 0).best.value, 1400)
+  h.eq(V.dailyFarm(entries(), { lookup = zlookup, questGold = false }, 0).best.value, 1000)
+  h.eq(V.zoneTable(entries(), { lookup = zlookup })[1].gold, 1000)
+  h.eq(V.zoneTable(entries(), { lookup = zlookup, questGold = false })[1].gold, 600)
+  -- loot without a place: the entry's quest part follows its unplaced gold
+  local old = zentry({ [1] = 1 }, nil, nil, 500)
+  old.questGold = 200
+  h.eq(V.buildZones({ old }, { lookup = zlookup, questGold = false }, {}).gold.total, 300)
+end)

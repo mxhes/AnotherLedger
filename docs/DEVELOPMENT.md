@@ -419,6 +419,16 @@ Each of these is one call in one place; the UI never names them.
 - **Raw gold** comes from `CHAT_MSG_MONEY` (`YOU_LOOT_MONEY`,
   `LOOT_MONEY_SPLIT`, the first amount of `YOU_LOOT_MONEY_GUILD` and
   `LOOT_MONEY_SPLIT_GUILD`) and `QUEST_TURNED_IN`; filters never touch it.
+  **Quest gold** (`QUEST_TURNED_IN`) is also kept apart as a part of the gold,
+  never beside it: `questGold` on the session (`Session.addGold(s, copper,
+  true)`), on each place slot (`notePlaceGold`), on a History entry
+  (`History.snapshot`, `merge`, `History.goldOf(e, countQuest)`) and as `q` in
+  a rate sample. The option `countQuestGold` (`Util.questGoldCounted()`)
+  becomes `opts.questGold` in the views (`false` = leave it out): every reader
+  of a gold figure subtracts it (`Session.goldTotal(s, countQuest)`,
+  `History.goldOf`, `placeGold` in `ViewZones.lua`, `sampleValue` in
+  `View.lua`) so the option works on data already saved. Gold from before the
+  field existed has no split and always counts.
   Backstop: between `LOOT_OPENED` and one second after `LOOT_CLOSED`, a rise
   of `GetMoney()` beyond what the messages counted is recorded too
   (`Core.missingGold`), so a message form the parser does not know still

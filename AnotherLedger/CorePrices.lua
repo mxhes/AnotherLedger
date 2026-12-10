@@ -257,11 +257,12 @@ end
 
 -- What a session is worth now: every item valued like its list row (live
 -- prices, else the ones seen at loot time) plus the raw gold (copper;
--- `withoutGold`: the items only). Ignored items do not count. Reset asks
--- first above Session.LARGE_SESSION_VALUE.
-function Core.sessionValue(session, withoutGold)
+-- `withoutGold`: the items only; `withoutQuest`: without the quest rewards).
+-- Ignored items do not count. Reset asks first above
+-- Session.LARGE_SESSION_VALUE.
+function Core.sessionValue(session, withoutGold, withoutQuest)
   if type(session) ~= "table" then return 0 end
-  local total = withoutGold and 0 or ns.Session.goldTotal(session)
+  local total = withoutGold and 0 or ns.Session.goldTotal(session, not withoutQuest)
   local ignored = Core.ignoredItems()
   local gain = ns.Util.setting("ahMinGain", 0)
   for _, it in pairs(session.items or {}) do

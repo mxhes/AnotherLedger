@@ -111,6 +111,7 @@ function History.snapshot(session, lookup, now, minGain)
     end
   end
   local gold = nonNeg(session.gold)
+  local questGold = ns.Session and ns.Session.questGoldTotal and ns.Session.questGoldTotal(session) or 0
   -- Mob loot counts with the clock stopped too (Core.mobsCounting), so a
   -- session with only that is saved as well (History > Mobs needs it).
   local hasMobs = type(session.mobs) == "table" and next(session.mobs) ~= nil
@@ -131,6 +132,7 @@ function History.snapshot(session, lookup, now, minGain)
   if ns.Session and ns.Session.zoneSnapshot then zones = ns.Session.zoneSnapshot(session, now) end
   return {
     startedAt = nonNeg(session.startedAt), elapsed = elapsed, gold = gold,
+    questGold = questGold > 0 and questGold or nil,
     nItems = count, vendor = vendor, ah = ah, best = best,
     places = places, items = items, currencies = currencies, zones = zones,
     mobs = ns.Mobs and ns.Mobs.copy(session.mobs) or nil,
@@ -185,6 +187,19 @@ function History.clear(list)
   if type(list) ~= "table" then return end
   for i = #list, 1, -1 do list[i] = nil end
   History.changed()
+end
+
+-- The quest reward part of an entry's gold (0 for entries saved without it).
+function History.questGoldOf(e)
+  if type(e) ~= "table" or not (num(e.questGold) and e.questGold > 0 and num(e.gold)) then return 0 end
+  return math.min(e.questGold, e.gold)
+end
+
+-- An entry's raw gold; `countQuest == false` leaves the quest rewards out.
+function History.goldOf(e, countQuest)
+  local gold = type(e) == "table" and num(e.gold) and e.gold or 0
+  if countQuest == false then return gold - History.questGoldOf(e) end
+  return gold
 end
 
 -- Whether a saved entry is usable (the list lives in saved variables).
@@ -373,6 +388,7 @@ local function mergeZones(a, b)
             oz.subs[sub] = os
             if num(s.time) then os.time = os.time + s.time end
             if num(s.gold) then os.gold = os.gold + s.gold end
+            if num(s.questGold) then os.questGold = (os.questGold or 0) + s.questGold end
             for key, qty in pairs(type(s.items) == "table" and s.items or {}) do
               if num(qty) and qty > 0 then os.items[key] = (os.items[key] or 0) + qty end
             end
@@ -435,6 +451,8 @@ function History.merge(a, b)
   local best = itemsBest(a.items) + itemsBest(b.items)
   local merged = {
     startedAt = math.min(a.startedAt, b.startedAt), elapsed = a.elapsed + b.elapsed, gold = a.gold + b.gold,
+    questGold = History.questGoldOf(a) + History.questGoldOf(b) > 0
+      and History.questGoldOf(a) + History.questGoldOf(b) or nil,
     nItems = count, vendor = a.vendor + b.vendor, ah = a.ah + b.ah, best = best,
     places = mergePlaces(first.places, second.places), items = items,
     currencies = mergeCurrencies(a.currencies, b.currencies), zones = mergeZones(a.zones, b.zones),

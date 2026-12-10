@@ -103,6 +103,11 @@ function Util.goldCounted()
   return (Util.rawGold())
 end
 
+-- Whether quest reward gold counts in every figure (option "countQuestGold").
+function Util.questGoldCounted()
+  return Util.setting("countQuestGold", true) ~= false
+end
+
 local PREFIX = "|cff33ff99AnotherLedger|r: "
 
 -- Chat line with the addon prefix.
