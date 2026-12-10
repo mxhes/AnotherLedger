@@ -485,6 +485,26 @@ h.test("View: soulbound stacks and worthless items are not counted as unpriced",
   h.eq(byId[3].unpriced, true)
 end)
 
+h.test("View: a bound item has no AH value, its best is vendor or destroy", function()
+  local items = {
+    [1] = { id = 1, link = "[A]", qty = 1, lastSeen = 1, bound = true }, -- a BoE item worn, now soulbound
+    [2] = { id = 2, link = "[B]", qty = 1, lastSeen = 1, bound = true }, -- bound, worth more destroyed
+    [3] = { id = 3, link = "[C]", qty = 1, lastSeen = 1 },               -- tradable: AH counts
+  }
+  local prices = {
+    [1] = { vendor = 100, ah = 5000, ahSource = "cache" },
+    [2] = { vendor = 100, ah = 5000, de = 800 },
+    [3] = { vendor = 100, ah = 5000 },
+  }
+  local v = ns.View.buildInventory(items, { now = 10, lookup = function(id) return prices[id] end })
+  local byId = {}
+  for _, row in ipairs(v.rows) do byId[row.id] = row end
+  h.eq(byId[1].bestKind, "vendor"); h.eq(byId[1].value, 100); h.eq(byId[1].ahTotal, nil)
+  h.eq(byId[2].bestKind, "de"); h.eq(byId[2].value, 800)
+  h.eq(byId[3].bestKind, "ah"); h.eq(byId[3].value, 5000)
+  h.eq(v.totals.best, 100 + 800 + 5000)
+end)
+
 h.test("View: loot-time prices fill in a missing live price with their age", function()
   local session = { startedAt = 0, running = true, runningSince = 0, elapsedBase = 0, gold = 0,
     items = { [1] = { id = 1, link = "[A]", qty = 2, lastSeen = 100, price = { ah = 40, vendor = 3 } } } }

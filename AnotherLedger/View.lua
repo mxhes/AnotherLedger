@@ -175,6 +175,11 @@ local function makeRow(item, opts)
     -- The destroy rule (lookup.deBlocked) also drops the loot-time value.
     deEach = num(lookup.de) and lookup.de or (not lookup.deBlocked and num(saved.de) and saved.de or nil)
   end
+  -- Bound items can never be sold on the AH: by bind type (info.bound) or
+  -- because this stack is soulbound (item.bound, Bags and Bank). Their AH
+  -- price (a BoE item you wore) does not count; vendor and destroy still do.
+  local bound = (info and info.bound or item.bound == true) and true or false
+  if bound then ahEach, ahFromCache, ahAge, ahCut = nil, false, nil, false end
   local vendorTotal = vendorEach and vendorEach * qty or nil
   local ahTotal = ahEach and ahEach * qty or nil
   local deTotal = deEach and deEach * qty or nil
@@ -182,9 +187,6 @@ local function makeRow(item, opts)
   -- vendor, then AH; opts.ahMinGain is the option Auction from).
   local bestTotal, bestKind = ns.Prices.best(vendorTotal, ahTotal, deTotal, opts.ahMinGain)
   local rateLevel, volumeLevel = View.marketLevels(lookup.saleRate, lookup.soldPerDay, opts.market)
-  -- Bound items can never be sold on the AH: by bind type (info.bound) or
-  -- because this stack is soulbound (item.bound, Bags and Bank).
-  local bound = (info and info.bound or item.bound == true) and true or false
   -- Nothing to sell it for (quest items, keys): a vendor price of 0 and no
   -- AH or destroy value. The row shows a dash instead of "0 Vendor".
   local worthless = vendorEach == 0 and ahEach == nil and deEach == nil
