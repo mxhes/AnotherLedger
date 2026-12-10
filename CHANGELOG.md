@@ -1,5 +1,10 @@
 # AnotherLedger
 
+## v0.9.5
+
+- New option Count quest gold: turn it off to leave quest reward gold out of
+  every figure. It works on quest gold you turn in from now on.
+
 ## v0.9.4
 
 - Fix: items you wore (now soulbound) no longer show an auction price in Bags;
