@@ -534,7 +534,7 @@ local function sessionRow(e, i, open, opts, totals)
   local History = ns.History
   local dateFn = opts.shortDate or opts.formatDate
   local when = dateFn and dateFn(e.startedAt) or tostring(e.startedAt)
-  local value = totals.best + (opts.includeGold ~= false and e.gold or 0)
+  local value = totals.best + (opts.includeGold ~= false and History.goldOf(e, opts.questGold) or 0)
   local perHour = History.perHour(value, e.elapsed)
   -- The place last: a narrow window cuts the line at its end, and a long
   -- place name may lose its tail, the item count never.
@@ -632,7 +632,7 @@ function View.buildHistory(list, opts, openIndex)
         totals.vendor = totals.vendor + t.vendor
         totals.ah = totals.ah + t.ah
         totals.best = totals.best + t.best
-        gold = gold + e.gold
+        gold = gold + ns.History.goldOf(e, opts.questGold)
         elapsed = elapsed + e.elapsed
       end
     end
@@ -714,7 +714,8 @@ function View.buildTotals(list, opts)
   for _, e in ipairs(list) do
     if History.valid(e) and type(dateFn) == "function" then
       t.vendor, t.ah, t.best, t.count = History.totals(e, opts.ignored)
-      local value = t.best + (opts.includeGold ~= false and e.gold or 0)
+      local entryGold = History.goldOf(e, opts.questGold)
+      local value = t.best + (opts.includeGold ~= false and entryGold or 0)
       local d = dateFn("*t", e.startedAt)
       local monthKey = string.format("m:%04d-%02d", d.year, d.month)
       local month = months[monthKey]
@@ -744,7 +745,7 @@ function View.buildTotals(list, opts)
       addSession(row, e, value, t)
       addSession(whole, e, value, t)
       totals.vendor, totals.ah, totals.best = totals.vendor + t.vendor, totals.ah + t.ah, totals.best + t.best
-      gold, elapsed, count = gold + e.gold, elapsed + e.elapsed, count + 1
+      gold, elapsed, count = gold + entryGold, elapsed + e.elapsed, count + 1
     end
   end
   local rows = {}
@@ -818,13 +819,20 @@ end
 -- with fewer than View.GRAPH_MIN_BARS stretches.
 View.GRAPH_MIN_BARS = 3
 
-function View.rateGraph(samples)
+-- A sample's worth; `countQuest == false` leaves its quest gold (s.q) out.
+local function sampleValue(s, countQuest)
+  if countQuest == false and num(s.q) then return s.v - s.q end
+  return s.v
+end
+
+function View.rateGraph(samples, countQuest)
   if type(samples) ~= "table" then return nil end
   local bars, prevT, prevV = {}, 0, 0
   for _, s in ipairs(samples) do
     if type(s) == "table" and num(s.t) and num(s.v) and s.t > prevT then
-      bars[#bars + 1] = math.max(0, s.v - prevV) * 3600 / (s.t - prevT)
-      prevT, prevV = s.t, s.v
+      local v = sampleValue(s, countQuest)
+      bars[#bars + 1] = math.max(0, v - prevV) * 3600 / (s.t - prevT)
+      prevT, prevV = s.t, v
     end
   end
   if #bars < View.GRAPH_MIN_BARS then return nil end
@@ -851,13 +859,13 @@ end
 -- run up to one sample step longer.
 View.RECENT_SECONDS = 15 * 60
 
-function View.recentRate(samples, elapsed, total, window)
+function View.recentRate(samples, elapsed, total, window, countQuest)
   if type(samples) ~= "table" or not (num(elapsed) and num(total)) then return nil end
   window = window or View.RECENT_SECONDS
   for i = #samples, 1, -1 do
     local s = samples[i]
     if type(s) == "table" and num(s.t) and num(s.v) and elapsed - s.t >= window then
-      return math.max(0, total - s.v) * 3600 / (elapsed - s.t)
+      return math.max(0, total - sampleValue(s, countQuest)) * 3600 / (elapsed - s.t)
     end
   end
   return nil
@@ -872,7 +880,7 @@ function View.buildCompact(session, opts)
   local rows, t = collect(items, compactOpts)
   local gold = 0
   if opts.includeGold ~= false and ns.Session and ns.Session.goldTotal then
-    gold = math.max(0, ns.Session.goldTotal(session))
+    gold = math.max(0, ns.Session.goldTotal(session, opts.questGold))
   end
   local total = t.best + gold
   local elapsed = ns.Session.elapsed(session, opts.now or 0)
@@ -890,10 +898,10 @@ function View.buildCompact(session, opts)
     end
   end
   return { total = total, perHour = ns.History.perHour(total, elapsed), running = session.running and true or false,
-    recent = View.recentRate(session.samples, elapsed, total),
+    recent = View.recentRate(session.samples, elapsed, total, nil, opts.questGold),
     drops = drops, dropLimit = limit, items = t.best, gold = gold, elapsed = elapsed, top = topRows(rows, 1)[1],
     goal = View.goalProgress(total, opts.goal), goalSeconds = opts.goalSeconds,
-    graph = View.rateGraph(session.samples) }
+    graph = View.rateGraph(session.samples, opts.questGold) }
 end
 
 -- Session tab: rows, totals, raw gold, combined totals, rates and top finds.
@@ -910,7 +918,7 @@ function View.build(session, opts)
   -- side of the combined totals.
   local view = { rows = rows, top = top, totals = totals, kind = "session",
     empty = View.emptyText(rows, opts.filter, session.running and L_NO_LOOT or L_STOPPED) }
-  local gold = math.max(0, ns.Session.goldTotal(session))
+  local gold = math.max(0, ns.Session.goldTotal(session, opts.questGold))
   addGold(view, gold, opts.includeGold)
   if num(opts.goal) and opts.goal > 0 then
     local best = totals.best
@@ -921,7 +929,7 @@ function View.build(session, opts)
     end
     view.goal = View.goalProgress(best + (opts.includeGold ~= false and gold or 0), opts.goal)
   end
-  view.graph = View.rateGraph(session.samples)
+  view.graph = View.rateGraph(session.samples, opts.questGold)
   return View.applyRates(view, ns.Session.elapsed(session, opts.now))
 end
 

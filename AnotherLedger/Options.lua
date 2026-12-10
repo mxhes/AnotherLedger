@@ -668,6 +668,14 @@ Options.define({
   apply = refreshUI,
 })
 
+-- Util.questGoldCounted: quest reward gold (turned in after this option
+-- existed; older gold is not split) in every figure, or taken out of all of them.
+Options.define({
+  key = "countQuestGold", category = "display", type = "checkbox", label = L["Count quest gold"],
+  tooltip = L["Gold from quest rewards counts like any other raw gold. Turn it off to leave it out of every figure (totals, gold per hour, the graph, goals, the compact window, History, Zones and the Daily farm). It works on quest gold you turn in from now on; it can be switched back and forth."],
+  apply = refreshUI,
+})
+
 Options.define({ key = "sessionChat", category = "session", type = "checkbox", label = L["Session summary in chat"],
   tooltip = L["When a session is saved to History (Reset, a new session per zone or instance, a fresh login), a chat line sums it up: length, place, worth and gold per hour."] })
 

@@ -318,7 +318,7 @@ function Core.checkGoals(withValue)
   local elapsed = ns.Session.elapsed(session, time())
   local value
   if withValue and ns.Util.isNumber(goalGold) and goalGold > 0 and noted.gold ~= goalGold then
-    value = Core.sessionValue(session, not ns.Util.goldCounted())
+    value = Core.sessionValue(session, not ns.Util.goldCounted(), not ns.Util.questGoldCounted())
   end
   local reached = Core.goalsReached(value, elapsed, goalGold, goalMinutes, noted)
   if not (reached.gold or reached.time) then return end
@@ -329,7 +329,7 @@ function Core.checkGoals(withValue)
   if reached.time then
     noted.time = goalMinutes
     say(string.format(L["%d minutes farmed: the session is worth %s."], goalMinutes,
-      ns.Money.format(Core.sessionValue(session, not ns.Util.goldCounted()))))
+      ns.Money.format(Core.sessionValue(session, not ns.Util.goldCounted(), not ns.Util.questGoldCounted()))))
   end
   session.goalsNoted = noted
   alertSound()
@@ -342,7 +342,9 @@ function Core.sampleRate()
   if type(session) ~= "table" or session.demo or not session.running then return end
   local elapsed = ns.Session.elapsed(session, time())
   if not ns.Session.sampleDue(session, elapsed) then return end
-  ns.Session.addSample(session, elapsed, Core.sessionValue(session, not ns.Util.goldCounted()))
+  -- The sample keeps its quest gold apart, so the graph follows the option later.
+  local quest = ns.Util.goldCounted() and ns.Session.questGoldTotal(session) or 0
+  ns.Session.addSample(session, elapsed, Core.sessionValue(session, not ns.Util.goldCounted()), quest)
 end
 
 -- Every HEARTBEAT_SECONDS (a ticker set up at login).
@@ -356,12 +358,13 @@ end
 -- Raw gold (looted or quest money), copper > 0. Redraws on success; gold that
 -- drops together with items shares their redraw.
 -- `noSpot`: the money was not picked up here (quest turn-in at the quest
--- giver), so it does not move the place's farm spot.
-function Core.recordGold(copper, noSpot)
+-- giver), so it does not move the place's farm spot. `quest`: a quest reward,
+-- kept apart too (option "Count quest gold").
+function Core.recordGold(copper, noSpot, quest)
   if not ns.session or not ns.Util.isPositiveInt(copper) or notCounted() then return end
-  if not ns.Session.addGold(ns.session, copper) then return end
+  if not ns.Session.addGold(ns.session, copper, quest) then return end
   notePlace(noSpot)
-  ns.Session.notePlaceGold(ns.session, copper)
+  ns.Session.notePlaceGold(ns.session, copper, quest)
   requestRefresh(0)
   Core.checkGoals(true)
 end
@@ -485,9 +488,9 @@ end
 -- Pure. The chat line of a finished session (option "sessionChat"): its
 -- length, main place, worth (best value, plus the raw gold with
 -- `includeGold`) and gold per hour.
-function Core.sessionSummary(entry, includeGold)
+function Core.sessionSummary(entry, includeGold, countQuest)
   local History = ns.History
-  local value = History.bestOf(entry) + (includeGold ~= false and entry.gold or 0)
+  local value = History.bestOf(entry) + (includeGold ~= false and History.goldOf(entry, countQuest) or 0)
   local text = string.format(L["session saved: %s"], History.duration(entry.elapsed))
   local place = History.place(entry)
   if place then text = text .. L[" in "] .. place end
@@ -518,7 +521,7 @@ function Core.archiveSession(session)
     ledger.historyIndex = ns.chardb.history[moved] and moved or nil
   end
   if ns.Util.setting("sessionChat", false) then
-    say(Core.sessionSummary(entry, ns.Util.goldCounted()))
+    say(Core.sessionSummary(entry, ns.Util.goldCounted(), ns.Util.questGoldCounted()))
   end
   return entry
 end
@@ -997,7 +1000,7 @@ end
 
 -- moneyReward is copper; 0, nil and non-numbers are ignored by Session.addGold.
 function events.QUEST_TURNED_IN(questID, xpReward, moneyReward)
-  if ns.session then Core.recordGold(moneyReward, true) end
+  if ns.session then Core.recordGold(moneyReward, true, true) end
 end
 
 -- Only items on the shown tab matter; the event fires for every item query

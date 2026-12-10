@@ -251,6 +251,7 @@ local function currentContext(now)
   viewOpts.folded = Ledger.periodFold
   local setting = ns.Util.setting
   viewOpts.includeGold = ns.Util.goldCounted()
+  viewOpts.questGold = ns.Util.questGoldCounted()
   viewOpts.showCurrencies = setting("showCurrencies", true)
   viewOpts.hideWorthless = setting("hideWorthless", false) == true
   viewOpts.unpricedFirst = Ledger.unpricedFirst
@@ -323,7 +324,7 @@ local function farmKey(listKey, minutes)
   local ignored, idSum = 0, 0
   for id in pairs(viewOpts.ignored or {}) do ignored, idSum = ignored + 1, idSum + (tonumber(id) or 0) end
   return table.concat({
-    listKey, tostring(minutes), tostring(viewOpts.includeGold), ignored .. ":" .. idSum,
+    listKey, tostring(minutes), tostring(viewOpts.includeGold) .. tostring(viewOpts.questGold), ignored .. ":" .. idSum,
     tostring(setting("priceSource", nil)), tostring(setting("tsmSource", nil)), tostring(setting("scanPrice", nil)),
     tostring(setting("ahCut", nil)), tostring(setting("ahMinGain", nil)), tostring(setting("destroyMode", nil)),
     m and (tostring(m.rateGood) .. "/" .. tostring(m.rateOk)) or "-",

@@ -54,7 +54,15 @@ local function placeLabel(key)
   return key
 end
 
-local function newSlot() return { time = 0, gold = 0, items = {}, pos = {} } end
+local function newSlot() return { time = 0, gold = 0, questGold = 0, items = {}, pos = {} } end
+
+-- A place's raw gold as the views count it: `opts.questGold == false` (option
+-- "Count quest gold" off) leaves the quest rewards out.
+local function placeGold(s, opts)
+  local gold = s.gold
+  if opts.questGold == false and num(s.questGold) then gold = gold - s.questGold end
+  return math.max(0, gold)
+end
 
 -- Adds the valid position sums of `src` ({ [mapID] = { x, y, n } }) to `dst`.
 local function addPos(dst, src)
@@ -128,7 +136,7 @@ local function aggregateZones(entries, isQuest)
   end
   for _, e in ipairs(entries) do
     if type(e) == "table" and (e.live or ns.History.valid(e)) and type(e.items) == "table" then
-      local placed, placedGold = {}, 0
+      local placed, placedGold, placedQuest = {}, 0, 0
       if type(e.zones) == "table" then
         for zone, z in pairs(e.zones) do
           if type(z) == "table" and type(z.subs) == "table" then
@@ -140,6 +148,11 @@ local function aggregateZones(entries, isQuest)
                 if num(src.gold) and src.gold > 0 then
                   s.gold = s.gold + src.gold
                   placedGold = placedGold + src.gold
+                  if num(src.questGold) and src.questGold > 0 then
+                    local q = math.min(src.questGold, src.gold)
+                    s.questGold = s.questGold + q
+                    placedQuest = placedQuest + q
+                  end
                 end
                 if type(src.items) == "table" then
                   for key, qty in pairs(src.items) do
@@ -170,6 +183,7 @@ local function aggregateZones(entries, isQuest)
       if gold > 0 then
         rest = rest or slot(fallbackZone(e), View.NO_TIME_SUB)
         rest.gold = rest.gold + gold
+        rest.questGold = rest.questGold + math.max(0, math.min(ns.History.questGoldOf(e) - placedQuest, gold))
       end
     end
   end
@@ -339,8 +353,8 @@ end
 
 -- A saved slot plus the running session's (a new table: the saved one stays).
 local function mergeSlot(base, add)
-  local s = { time = base.time + add.time, gold = base.gold + add.gold, items = copyItems(base.items), pos = {},
-    fresh = true }
+  local s = { time = base.time + add.time, gold = base.gold + add.gold,
+    questGold = base.questGold + add.questGold, items = copyItems(base.items), pos = {}, fresh = true }
   for _, src in ipairs({ base.pos, add.pos }) do
     for mapID, p in pairs(src) do
       local d = s.pos[mapID]
@@ -458,18 +472,19 @@ function View.buildZones(entries, opts, open)
       -- (the Daily farm click opens it).
       local isOpen = open.zone == zone and open.sub == sub
       local items, t = sumsOf(sums, s, s.items, opts, isOpen)
-      local gold = withGold and s.gold or 0
+      local shownGold = placeGold(s, opts)
+      local gold = withGold and shownGold or 0
       zp.time, timeSum = zp.time + s.time, timeSum + s.time
       if #items > 0 or gold > 0 or isOpen then
         local sp = { key = "s:" .. zone .. "\1" .. sub, zoneKey = zone, subKey = sub, time = s.time,
-          gold = s.gold, value = t.best + gold, vendor = t.vendor, ah = t.ah, count = #items,
+          gold = shownGold, value = t.best + gold, vendor = t.vendor, ah = t.ah, count = #items,
           lastSeen = maxSeen(items) }
         if sp.time > 0 then sp.perHour = ns.History.perHour(sp.value, sp.time) end
         subRows[#subRows + 1] = placeRow(sp, placeLabel(sub), isOpen, "    ", L_CLICK_OPEN,
           sub == View.NO_TIME_SUB)
         if pick.zone == zone and pick.sub == sub then subRows[#subRows].daily = true end
         if isOpen then subItems[subRows[#subRows]] = items end
-        zp.gold, zp.value = zp.gold + s.gold, zp.value + sp.value
+        zp.gold, zp.value = zp.gold + shownGold, zp.value + sp.value
         zp.vendor, zp.ah, zp.count = zp.vendor + t.vendor, zp.ah + t.ah, zp.count + #items
         if sp.time > 0 then zp.timedValue = zp.timedValue + sp.value end
         if sp.lastSeen and (not zp.lastSeen or sp.lastSeen > zp.lastSeen) then zp.lastSeen = sp.lastSeen end
@@ -479,10 +494,10 @@ function View.buildZones(entries, opts, open)
           if #unpricedNames >= View.UNPRICED_NAMES then break end
           unpricedNames[#unpricedNames + 1] = name
         end
-        goldSum = goldSum + s.gold
+        goldSum = goldSum + shownGold
         if s.time > 0 then
           timed.vendor, timed.ah, timed.best = timed.vendor + t.vendor, timed.ah + t.ah, timed.best + t.best
-          timed.gold = timed.gold + s.gold
+          timed.gold = timed.gold + shownGold
         end
       end
     end
@@ -913,7 +928,7 @@ function View.dailyFarm(entries, opts, minSeconds)
         if sub ~= View.NO_TIME_SUB and s.time > 0 and s.time >= minSeconds then
           if expired and not s.fresh and not sums[s] and expired() then return nil, true end
           local rows, t = sumsOf(sums, s, s.items, farmOpts, false)
-          local value = t.best + (withGold and s.gold or 0)
+          local value = t.best + (withGold and placeGold(s, opts) or 0)
           local perHour = ns.History.perHour(value, s.time)
           -- A place that earned nothing is never worth going to (and its row
           -- would not exist in Zones to open).
@@ -958,11 +973,12 @@ function View.zoneTable(entries, opts)
   for zone, subs in pairs(aggregateZones(type(entries) == "table" and entries or {}, opts.isQuest)) do
     for sub, s in pairs(subs) do
       local rows, t = collect(s.items, tableOpts)
-      local gold = withGold and s.gold or 0
+      local shownGold = placeGold(s, opts)
+      local gold = withGold and shownGold or 0
       if #rows > 0 or gold > 0 or s.time > 0 then
         local value = t.best + gold
         out[#out + 1] = { zone = placeLabel(zone), sub = placeLabel(sub), time = s.time, value = value,
-          gold = s.gold, perHour = ns.History.perHour(value, s.time), count = #rows }
+          gold = shownGold, perHour = ns.History.perHour(value, s.time), count = #rows }
       end
     end
   end

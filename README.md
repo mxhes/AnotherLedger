@@ -118,7 +118,9 @@ clock is stopped).
   over their recorded time (old loot without recorded time counts in the
   value, not in the rate); its hover says which sessions it counts. Mobs has
   no clock, so no per hour column. The option **Raw gold** decides whether
-  the gold counts in the Total and whether it has its own row. Click
+  the gold counts in the Total and whether it has its own row; **Count quest gold**
+  (off) leaves quest rewards out of every figure, also in History and Zones, for
+  quest gold you turn in from now on. Click
   `N without AH price (marked ?)` under the table to list the items without an
   auction price first; click again for the normal sort. Items that can't be
   sold on the auction house (soulbound, also gear bound by equipping it) and
@@ -353,7 +355,7 @@ History asks first.
 | --- | --- |
 | Window | Opacity, Brightness, Scale, Lock window, Snap to grid, Open on first loot, Open in instances, Hide in cities, Start hidden, Hide in combat, Minimap button, Reset minimap button |
 | Prices | AH price source, TSM price, Scan price, Scan reminder, TSM sale info, Sells well / okay from, High / Medium volume from, Price refresh, Old price after, AH cut (5%), Auction from, Destroy values |
-| List | Sort at login, Large amounts, Coin icons, Raw gold, Currencies, Hide worthless, Drop chance in tooltips, Price trend in tooltips, Top finds, Compact: last drops, Compact: item icons, Item icons, Price per unit, Hide Vendor tags, Ignored items, Kept items, Watched items, Scroll to new loot |
+| List | Sort at login, Large amounts, Coin icons, Raw gold, Count quest gold, Currencies, Hide worthless, Drop chance in tooltips, Price trend in tooltips, Top finds, Compact: last drops, Compact: item icons, Item icons, Price per unit, Hide Vendor tags, Ignored items, Kept items, Watched items, Scroll to new loot |
 | Session | Keep session, Crafted and bought, Drop alert (gold), Alert sound, Session goal (gold), Session goal (minutes), Session summary in chat, Reset: ask for a note, Pause when AFK, Pause in cities, Pause while traveling, Session per instance, Session per zone, Zone change delay, Min. session length |
 | History | Daily farm, Daily farm: min. time, Daily farm: my level, Zones: all characters, Export History, Clear History, History kept, Trade log kept, Mob data kept |
 | Appearance | Font, Font outline, Font shadow, List text, Totals text, Section titles, Skin, Border, Buttons, Lines, Sunken list, Tabs, Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Reset colors, Delete color preset |

@@ -8,6 +8,12 @@ and remove both once it is confirmed.
 
 ## Open checks
 
+- [ ] **Count quest gold** (option, `Core.recordGold(..., quest)`): turn in a
+  quest with a gold reward; with the option off the session total, gold per
+  hour, the compact window, History > Zones and the Daily farm leave that gold
+  out, and switching it back on counts it again (also for a session already in
+  History). Not run in the client yet.
+
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs

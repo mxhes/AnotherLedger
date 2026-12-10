@@ -417,3 +417,26 @@ h.test("Session mobs: new and reset start empty, a kept login keeps them", funct
   old.mobs = nil -- saved before mobs were kept
   h.eq(S.login(old, true, 100).mobs, {})
 end)
+
+h.test("Session keeps quest gold apart inside the gold total", function()
+  local s = S.new(0)
+  S.addGold(s, 300)
+  S.addGold(s, 200, true)
+  h.eq(s.gold, 500)
+  h.eq(S.questGoldTotal(s), 200)
+  h.eq(S.goldTotal(s), 500)
+  h.eq(S.goldTotal(s, true), 500)
+  h.eq(S.goldTotal(s, false), 300)
+  S.notePlaceGold(s, 300)
+  S.notePlaceGold(s, 200, true)
+  local slot = S.zoneSnapshot(s, 0)[S.UNKNOWN_PLACE].subs[S.UNKNOWN_PLACE]
+  h.eq(slot.gold, 500); h.eq(slot.questGold, 200)
+  S.addSample(s, 60, 700, 200)
+  S.addSample(s, 120, 800, 0)
+  h.eq(s.samples[1].q, 200)
+  h.eq(s.samples[2].q, nil)
+  -- a quest part above the gold (damaged data) never goes negative
+  h.eq(S.goldTotal({ gold = 100, questGold = 900 }, false), 0)
+  S.reset(s, 1000)
+  h.eq(S.goldTotal(s), 0); h.eq(S.questGoldTotal(s), 0)
+end)
