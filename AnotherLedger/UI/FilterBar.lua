@@ -116,15 +116,19 @@ local function offers(sorts, key)
   return false
 end
 
--- The sort after `current` within `sorts` (default FilterBar.SORTS).
-function FilterBar.nextSort(current, sorts)
+-- The sort after `current` within `sorts` (default FilterBar.SORTS); the one
+-- before it when `back` is true (both wrap around).
+function FilterBar.nextSort(current, sorts, back)
   sorts = sorts or FilterBar.SORTS
   -- A known sort this view does not offer shows as "ah": the next one follows "ah".
   if offers(FilterBar.ALL_SORTS, current) and not offers(sorts, current) then current = "ah" end
   for i, key in ipairs(sorts) do
-    if key == current then return sorts[i % #sorts + 1] end
+    if key == current then
+      if back then return sorts[(i - 2) % #sorts + 1] end
+      return sorts[i % #sorts + 1]
+    end
   end
-  return sorts[1]
+  return back and sorts[#sorts] or sorts[1]
 end
 
 function FilterBar.sortLabel(key, sorts)
@@ -300,8 +304,11 @@ function FilterBar.attach(row, db, onChange, sortAccess)
   local sort = makeButton(row, sortText(), widths().sort, { field = true })
   ns.UI.Widgets.fitButton(sort, FilterBar.sortTexts(), widths().sort)
   sort:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-  sort:SetScript("OnClick", function()
-    FilterBar.setSort(FilterBar.nextSort(FilterBar.getSort(), FilterBar.activeSorts))
+  -- Right-click steps back through the sorts.
+  -- UNVERIFIED (check in client): RegisterForClicks makes the button report right clicks.
+  if sort.RegisterForClicks then sort:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+  sort:SetScript("OnClick", function(_, mouseButton)
+    FilterBar.setSort(FilterBar.nextSort(FilterBar.getSort(), FilterBar.activeSorts, mouseButton == "RightButton"))
     sort:SetText(sortText())
     changed()
   end)

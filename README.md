@@ -87,7 +87,8 @@ clock is stopped).
 - **Filter bar**: quality (the button shows how many are shown, e.g.
   `Quality 6/8`; the menu starts with one-click choices such as `Uncommon and
   better`), minimum value in gold, text search and the sort (Value, Vendor,
-  Name, Recent). Filters are remembered; the small x next to the sort clears
+  Name, Recent; click the sort button for the next one, right-click for the
+  previous). Filters are remembered; the small x next to the sort clears
   them all. Session and Inventory share one sort; History's Sessions and
   Zones each keep their own (Sessions start newest first).
 - **Daily strip**: today's best farm (see below).
