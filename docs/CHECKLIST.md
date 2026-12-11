@@ -47,8 +47,8 @@ and remove both once it is confirmed.
   color, in capitals, semibold, without a frame; all three the same width
   and the values line up, in English and German (HÄNDLER / AUKTION /
   ZERSTÖREN: the umlauts are capitals too, the dots above fit the chip and
-  the text sits centered). The chip corners are square (no small rounded
-  texture exists; check it looks acceptable at this size). Fill and text follow
+  the text sits centered). The chip corners are rounded (3 px, texture
+  `Round3`; see the rounded surfaces entry below). Fill and text follow
   the tag colors and the window color options; with Large text sizes the
   chips grow with the list text size; Hide Vendor tags keeps the room of the
   vendor chip; the age tag (2h) and the ? mark stay after the chip; the
@@ -69,6 +69,23 @@ and remove both once it is confirmed.
   rows still show, nothing overlaps. Show Top finds off collapses the block.
   Live skin switching: the other skins show the plain lines again. Not run in
   the client yet.
+
+- [ ] **Graphite rounded surfaces** (Skin > Graphite; new textures
+  `Media/Skins/Round3/4/6.tga` and `RoundLine4/6.tga`: restart the game once,
+  /reload is not enough for new files): source chips (3 px radius), Top finds
+  cards, stat tiles and zone ranking rows (6 px, tiles and rows with a 1 px
+  outline), period pills and the rank chip (4 px) have rounded corners that
+  are crisp (no blur, no gap or notch between corner and edge, the outline
+  one pixel thick all round) at the default UI scale and a larger and a
+  smaller one, and with small, default and Large text sizes (a 15 px chip
+  with a 3 px corner, the chip grows with the list text), in English and
+  German. Fill, outline and chip colors follow the color preset, single color
+  options, the tag colors and Opacity / Brightness as before; the hovered
+  pill and the first ranking row (gold outline) change at once. Row chips in
+  the scrolling list stay equally round while scrolling. The header bar, the
+  status bar and the compact strip / footer stay square. Switching to Modern
+  and back leaves nothing rounded in the other skins (outlined square tags,
+  plain lines). Not run in the client yet.
 
 - [ ] **Graphite stat tiles and status bar** (Skin > Graphite, Session tab): the
   footer table is replaced by four tiles. At the default size (380x520, also

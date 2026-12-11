@@ -432,7 +432,7 @@ plate. Picking Blizzard also sets the **Friz Quadrata** font and the
 and a sunken list, like the game's profession windows.
 **Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines, tabs that are
 labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
-Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
+Vendor, Auction and Destroy tags are small filled chips in capitals with rounded corners, and Top finds are slim rounded cards with the item's icon
 (without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
 very bottom (see "Graphite Session tab" below), and the compact window gets a stat strip and a bottom bar (see "Graphite
 compact window"). History > Zones gets period pills and a ranking of the best zones (see "Graphite zone ranking"). The

@@ -38,6 +38,15 @@ Theme.textures = {
   skinDotted = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Dotted",
   -- Backdrop edge strip of the Rounded border (1 unit line, rounded corners).
   skinRounded = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Rounded",
+  -- Rounded boxes (Widgets.roundedBox; Graphite chips, cards, tiles, pills,
+  -- ranking rows): a 16 x 16 white rounded square per corner radius in screen
+  -- pixels (roundFill<R> filled, roundLine<R> its 1 px outline), cut into nine
+  -- pieces and tinted. Radii: Widgets.ROUND_FILL_RADII / ROUND_LINE_RADII.
+  roundFill3 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round3",
+  roundFill4 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round4",
+  roundFill6 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round6",
+  roundLine4 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\RoundLine4",
+  roundLine6 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\RoundLine6",
 }
 
 Theme.fonts = {
@@ -450,6 +459,14 @@ Theme.sizes = {
   chipPad = 6,
   chipPadY = 2,
   chipCapRatio = 0.73,
+  -- Corner radii in screen pixels of the rounded Graphite surfaces (the
+  -- design's 3 px at a 15 px chip): the source chip, the pill of the period
+  -- switch, and the Top finds cards, stat tiles and zone ranking rows. Only
+  -- 3, 4 and 6 have a texture (Theme.textures.round*); a box clamps its
+  -- radius to half its height.
+  chipRadius = 3,
+  pillRadius = 4,
+  cardRadius = 6,
   -- Stat tiles (skin Graphite, Theme.style.statTiles; Session tab): the line
   -- heights of the label, the value (big, or small in the one-row layout)
   -- and the sub-line, and the footer bar's height; they scale with the totals

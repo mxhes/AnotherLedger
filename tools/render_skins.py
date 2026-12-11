@@ -4,6 +4,9 @@ Writes into AnotherLedger/Media/Skins/ (uncompressed 32-bit TGA, bottom-left
 origin, like the logo):
 
   Dotted.tga     8 x 2    a dash: x 0..3 white, 4..7 transparent (Lines: Dotted)
+  Rounded.tga  128 x 16   backdrop edge strip of the Rounded window border
+  Round3/4/6.tga     16 x 16  filled rounded square, corner radius 3 / 4 / 6 texels
+  RoundLine4/6.tga   16 x 16  its 1 texel outline (Graphite chips, cards, tiles, pills)
 
 Planned, not in the addon yet (written only with --backgrounds DIR):
 
@@ -294,11 +297,54 @@ def rounded():
     return img
 
 
+ROUND_BOX = 16  # side of a rounded box texture (texels)
+ROUND_BOX_RADII = (3, 4, 6)  # radii (texels = screen px) of the fill textures
+ROUND_BOX_LINE_RADII = (4, 6)  # radii of the outline textures (1 texel line)
+
+
+def box_coverage(x, y, inset, radius, size=ROUND_BOX):
+    """1 when the point (x, y) lies inside the rounded square of `size`
+    shrunk by `inset` on every side (corner radius `radius`), else 0."""
+    lo, hi = inset, size - inset
+    if x < lo or x > hi or y < lo or y > hi:
+        return 0
+    cx = min(max(x, lo + radius), hi - radius)
+    cy = min(max(y, lo + radius), hi - radius)
+    return 1 if math.hypot(x - cx, y - cy) <= radius else 0
+
+
+def rounded_box(radius, line):
+    """A 16 x 16 white rounded square, anti-aliased alpha: filled (Round<R>),
+    or only a 1 texel outline (RoundLine<R>). The game cuts it into nine
+    pieces (UI/Widgets.lua roundedBox): the corners are the first `radius`
+    texels in each direction, the edges and the middle the flat texels
+    between, so it is drawn 1:1 at `radius` screen pixels."""
+    sub = 8
+    img = Image.new("RGBA", (ROUND_BOX, ROUND_BOX), (255, 255, 255, 0))
+    px = img.load()
+    for y in range(ROUND_BOX):
+        for x in range(ROUND_BOX):
+            hits = 0
+            for i in range(sub):
+                for j in range(sub):
+                    u, v = x + (i + 0.5) / sub, y + (j + 0.5) / sub
+                    inside = box_coverage(u, v, 0, radius)
+                    if line and inside and box_coverage(u, v, 1, max(radius - 1, 0)):
+                        inside = 0
+                    hits += inside
+            px[x, y] = (255, 255, 255, int(hits * 255.0 / (sub * sub) + 0.5))
+    return img
+
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     out = os.path.join(root, "AnotherLedger", "Media", "Skins")
     os.makedirs(out, exist_ok=True)
     images = {"Dotted": dotted(), "Rounded": rounded()}
+    for r in ROUND_BOX_RADII:
+        images["Round%d" % r] = rounded_box(r, False)
+    for r in ROUND_BOX_LINE_RADII:
+        images["RoundLine%d" % r] = rounded_box(r, True)
     for name, img in images.items():
         save_tga(img, os.path.join(out, name + ".tga"))
     if "--backgrounds" in sys.argv:

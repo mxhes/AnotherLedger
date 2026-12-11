@@ -5335,6 +5335,7 @@ h.test("wiring: Graphite draws filled source chips and Top finds cards; the othe
   -- Modern: outlined tags, plain Top finds lines, today's minimum height
   local box = L.list.pool[1].srcBox
   h.eq(box.filled, false); h.eq(box.fill:IsShown(), false); h.eq(box.edges[1]:IsShown(), true)
+  h.eq(box.fill.fill.tl:IsShown(), false) -- no rounded piece shows under Modern
   h.eq(box.text:GetText(), R.SOURCE_TEXT.vendor)
   h.eq(s.rows[1].plain:IsShown(), true); h.eq(s.rows[1].card.frame:IsShown(), false)
   h.eq(s.rows[1].frame._h, T.sizes.topRowHeight)
@@ -5348,7 +5349,15 @@ h.test("wiring: Graphite draws filled source chips and Top finds cards; the othe
   h.eq(box.text:GetText(), "VENDOR")
   h.eq(box._w, R.widestSource) -- every chip as wide as the widest
   local chipFill = T.chipFill(T.colors.tagVendor)
-  h.eq(box.fill._vertex, { chipFill[1], chipFill[2], chipFill[3], 1 })
+  -- the chip fill is the rounded box (nine pieces, no outline), tinted on every piece
+  h.eq(box.fill.radius, T.sizes.chipRadius); h.eq(box.fill.edge, false)
+  for _, name in ipairs({ "tl", "t", "tr", "l", "c", "r", "bl", "b", "br" }) do
+    h.eq(box.fill.fill[name]._vertex, { chipFill[1], chipFill[2], chipFill[3], 1 }, name)
+    h.eq(box.fill.fill[name]._texture, T.textures.roundFill3)
+  end
+  h.eq(s.rows[1].card.fill.radius, T.sizes.cardRadius)
+  h.eq(s.rows[1].card.fill.fill.c._texture, T.textures.roundFill6)
+  h.eq(s.rows[1].card.chip.fill.radius, T.sizes.chipRadius)
   for i = 1, 2 do
     local e = s.rows[i]
     h.eq(e.frame:IsShown(), true)
@@ -5419,6 +5428,12 @@ h.test("wiring: Graphite shows stat tiles and a status bar on the Session tab on
   h.eq(frame.footer._h, s.layout.height)
   local tiles = s.grid.tiles
   h.eq(tiles[1].label:GetText(), "GOLD/H")
+  -- every tile is a rounded box with the divider outline
+  for i = 1, 4 do
+    h.eq(tiles[i].box.radius, T.sizes.cardRadius)
+    h.eq(tiles[i].box.edge.t._texture, T.textures.roundLine6)
+    h.eq(tiles[i].box.edge.t._vertex[1], T.colors.divider[1])
+  end
   h.eq(tiles[2].label:GetText(), "SESSION")
   h.eq(tiles[3].label:GetText(), "TOTAL")
   h.eq(tiles[4].label:GetText(), "LOOT")
@@ -5826,6 +5841,18 @@ h.test("wiring: Zones under Graphite shows period pills and ranking rows; under 
   h.eq(Z.rows[2].bar._w < Z.rows[1].bar._w, true)
   -- the pills: four, the chosen one marked
   h.eq(#Z.pills, 4)
+  -- pills and ranking rows are rounded boxes with an outline; the rank chip a small filled one
+  for i = 1, 4 do
+    h.eq(Z.pills[i].box.radius, T.sizes.pillRadius)
+    h.eq(Z.pills[i].box.edge.l._texture, T.textures.roundLine4)
+  end
+  h.eq(Z.pills[4].box.fill.c._vertex[1], T.pillFill()[1]) -- the chosen pill
+  for i = 1, 3 do
+    h.eq(Z.rows[i].box.radius, T.sizes.cardRadius)
+    h.eq(Z.rows[i].box.edge.l._texture, T.textures.roundLine6)
+    h.eq(Z.rows[i].chipFill.radius, T.sizes.pillRadius)
+  end
+  h.eq(Z.rows[1].box.edge.t._vertex[1], T.colors.goldLine[1]) -- #1 has the gold edge
   h.eq({ Z.pills[1].text:GetText(), Z.pills[2].text:GetText(), Z.pills[3].text:GetText(), Z.pills[4].text:GetText() },
     { "Today", "7 days", "30 days", "All time" })
   h.eq({ Z.pills[1].chosen, Z.pills[2].chosen, Z.pills[3].chosen, Z.pills[4].chosen }, { false, false, false, true })

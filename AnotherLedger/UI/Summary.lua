@@ -425,8 +425,8 @@ function Summary.attach(topBox, footer)
     -- and the filled source chip at the right (kept clear of the grip).
     local cardFrame = CreateFrame("Frame", nil, row)
     cardFrame:SetAllPoints(row)
-    local fill = W.line(cardFrame, T.colors.buttonFill, "BACKGROUND")
-    fill:SetAllPoints(cardFrame)
+    local fill = W.roundedBox(cardFrame, "BACKGROUND", S.cardRadius)
+    fill:SetColor(T.colors.buttonFill)
     local iconEdge = cardFrame:CreateTexture(nil, "ARTWORK")
     iconEdge:SetSize(S.topCardIcon, S.topCardIcon)
     iconEdge:SetPoint("LEFT", cardFrame, "LEFT", S.topCardPad, 0)
@@ -445,7 +445,7 @@ function Summary.attach(topBox, footer)
     cardFrame:Hide()
     row:Hide()
     local entry = { frame = row, plain = plain, name = name, qty = qty, value = value,
-      card = { frame = cardFrame, edge = iconEdge, icon = icon, chip = chip, value = cardValue,
+      card = { frame = cardFrame, fill = fill, edge = iconEdge, icon = icon, chip = chip, value = cardValue,
         name = cardName, qty = cardQty, icons = true } }
     -- Item tooltip while the mouse is over the find.
     row:EnableMouse(true)

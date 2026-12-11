@@ -80,7 +80,7 @@ only inside functions.
 | `CoreTrade.lua` | Core's Trade section: auction post / cancel hooks, the sold line, auction mails, player trades |
 | `Boot.lua` | loads last: `Core.init()` in the client (registers every handler of `Core.events`) |
 | `Bindings.xml` | key bindings (not in the `.toc`: the client loads it by name); each runs a `/al` command, names in `Slash.BINDINGS` |
-| `Media/Skins/*.tga` | skin textures (Dotted 8 x 2; Rounded 128 x 16 backdrop edge strip), grey-scale, tinted by the theme colors (`Theme.textures.skin*`) |
+| `Media/Skins/*.tga` | skin textures (Dotted 8 x 2; Rounded 128 x 16 backdrop edge strip; Round3/4/6 and RoundLine4/6, 16 x 16 rounded squares for `Widgets.roundedBox`), white or grey-scale, tinted by the theme colors (`Theme.textures.skin*`, `round*`) |
 | `Media/Fonts/` | Inter Regular and SemiBold (SIL Open Font License, `Inter-LICENSE.txt`); `Theme.fontFiles.inter*`, offered by the Font option, Inter is the Modern skin's font |
 | `Media/Logo.tga` | the logo (leather ledger book with the AL coin), 64 x 64 uncompressed 32-bit TGA: `## IconTexture`, the minimap and broker icon (`Theme.textures.logo`) |
 
@@ -88,7 +88,13 @@ The logo is drawn by `tools/render_logo.py` (repo root, Pillow, not packaged):
 `python tools/render_logo.py` writes `AnotherLedger/Media/Logo.tga` and the
 512 px `docs/logo.png` used by the README. Change the shapes or colors there
 and run it again; don't edit the images by hand. The skin textures come from
-`tools/render_skins.py` the same way (`--preview DIR` writes enlarged PNGs).
+`tools/render_skins.py` the same way (`--preview DIR` writes enlarged PNGs). It
+also draws the rounded-box textures: `Round<R>.tga` (R = 3, 4, 6) is a 16 x 16
+white rounded square of corner radius R texels with anti-aliased alpha,
+`RoundLine<R>.tga` (R = 4, 6) its 1 texel outline; one texel is one screen
+pixel. A new radius is a new file (`ROUND_BOX_RADII` / `ROUND_BOX_LINE_RADII`
+in the script, `Theme.textures.round*`, `Widgets.ROUND_FILL_RADII` /
+`ROUND_LINE_RADII`).
 It also holds the planned Grain / Leather window backgrounds (512 x 512, lit,
 tileable); `--backgrounds DIR` writes them outside the addon. They are not
 shipped yet: the window background is always flat (`Theme.backdropSpec`).
@@ -810,7 +816,8 @@ Each of these is one call in one place; the UI never names them.
   ASCII and the German umlauts) in the font `Theme.fonts.chipTag` (10 px,
   pinned to Inter SemiBold like `sourceTag` is to Arial Narrow, scaled by the
   list text size), padding `chipPad`, height `Rows.chipPixels` (`chipPadY`,
-  `chipCapRatio`), square corners. `box.filled` remembers what the box shows;
+  `chipCapRatio`), rounded corners (`Theme.sizes.chipRadius`; `box.fill` is a
+  `Widgets.roundedBox`, not a texture: `box.fill:SetColor(fc, 1, true)`). `box.filled` remembers what the box shows;
   a change switches the font object, the fill and the edges. `list:Measure`
   measures the widest chip text in the chip font, so all chips are as wide as
   the widest and the values line up. The Top finds cards and the compact drops
@@ -820,7 +827,8 @@ Each of these is one call in one place; the UI never names them.
   name, quantity, value; every other skin) and a `card` frame; `SetTop` shows
   one. A card is `topCardHeight` high with `topCardGap` between cards
   (`Summary.topBoxHeight`, hence `requiredWindowHeight` and the window
-  minimum, use them): `buttonFill` fill (a tracked line, recolors live), the
+  minimum, use them): `buttonFill` fill (a rounded box of `cardRadius`,
+  recolors live), the
   `topCardIcon` item icon (`Rows.iconOf`) with a `topCardIconEdge` quality edge
   (hidden without the option "Item icons"), the name in `Theme.fonts.topCardBold`
   (Inter SemiBold) and `xN` in `hint` right after it (`layoutCard` fits the name
@@ -829,6 +837,27 @@ Each of these is one call in one place; the UI never names them.
   (`Summary.topLines` passes `source`, `icon`, `hideTag`), the right edge
   `gripSize` clear of the window corner. The tooltip and the Shift / Ctrl-click
   stay on the row frame.
+- **Rounded boxes** (`Widgets.roundedBox(parent, layer, radius[, edgeLayer])`;
+  the Graphite chips, cards, stat tiles, zone pills and ranking rows): a box is
+  nine plain textures (four corners, four strips, the middle) of one of the
+  16 x 16 files `Theme.textures.roundFill<R>` / `roundLine<R>` (see
+  `tools/render_skins.py` above), cut with `SetTexCoord` (`Widgets.roundCoords`,
+  pure), tinted with `SetVertexColor` and anchored to the parent (no
+  `SetTextureSliceMargins`, which older clients lack). The corners are `R`
+  whole screen pixels (`Widgets.pixelSize`), so they are drawn 1:1; a box
+  lower or narrower than twice the radius shrinks them (`Widgets.roundGeometry`,
+  pure; the file's corner is then scaled down a little). The radius is the
+  nearest file's (`Widgets.roundRadius`). The pieces are regions of the
+  parent, so its texts stay above them. API of the returned box:
+  `:SetColor(color, alpha, fixed)` (a theme color is recolored live like a
+  `Widgets.line`; `fixed` = a computed color, like the chip fill, is not),
+  `:SetEdgeColor(color)` (the 1 px outline when `edgeLayer` was given),
+  `:SetShown` / `:Show` / `:Hide` / `:IsShown`, `:Layout(w, h)` (also hooked to
+  the parent's OnSizeChanged). Radii: `Theme.sizes.chipRadius` 3,
+  `pillRadius` 4 (period pills, the rank chip), `cardRadius` 6 (cards, tiles,
+  ranking rows). The header bar, the status / footer bars and the compact strip
+  are full-width strips and stay square. Only skin Graphite uses boxes; the
+  hidden Modern chips and cards keep theirs hidden.
 - **Stat tiles and status bar** (skin Graphite, `Theme.style.statTiles`, Session tab
   only): `Summary.useTiles(view)` swaps the footer table for the tiles; every
   other tab and skin keeps the table. `Summary.tableLayout` then returns
@@ -904,7 +933,8 @@ Each of these is one call in one place; the UI never names them.
   height is `Window.setZoneBlock(height)` (`Window.headerHeight(subtab, farm,
   mode, zones)` adds it; the list area below follows by anchoring; compact mode
   and every other sub-tab have none). The four pills (`Theme.sizes.pill*`, fill
-  `buttonFill`, edge `buttonEdge`; the chosen one: edge `goldLine`, text `gold`,
+  `buttonFill`, edge `buttonEdge`, rounded boxes of `pillRadius` with a 1 px
+  outline; the chosen one: edge `goldLine`, text `gold`,
   fill `Theme.pillFill()` = `panelTint` mixed `skinScales.pillMix` with `gold`)
   call `ZonePeriod.set`; the `ZonePeriod` button on the sub-tab row hides
   while the flag is set (`RowSwitch` `hidden`). Every other skin keeps the

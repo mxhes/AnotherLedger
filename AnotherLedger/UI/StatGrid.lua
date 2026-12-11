@@ -68,21 +68,11 @@ end
 local function newTile(parent, index)
   local T, W = ns.Theme, ns.UI.Widgets
   local f = CreateFrame("Frame", nil, parent)
-  local fill = W.line(f, T.colors.buttonFill, "BACKGROUND")
-  fill:SetAllPoints(f)
-  for _, side in ipairs({ "top", "bottom", "left", "right" }) do
-    local e = W.line(f, T.colors.divider, "BORDER")
-    if side == "top" or side == "bottom" then
-      e:SetHeight(1)
-      e:SetPoint(side == "top" and "TOPLEFT" or "BOTTOMLEFT", f, side == "top" and "TOPLEFT" or "BOTTOMLEFT", 0, 0)
-      e:SetPoint(side == "top" and "TOPRIGHT" or "BOTTOMRIGHT", f, side == "top" and "TOPRIGHT" or "BOTTOMRIGHT", 0, 0)
-    else
-      e:SetWidth(1)
-      e:SetPoint(side == "left" and "TOPLEFT" or "TOPRIGHT", f, side == "left" and "TOPLEFT" or "TOPRIGHT", 0, 0)
-      e:SetPoint(side == "left" and "BOTTOMLEFT" or "BOTTOMRIGHT", f, side == "left" and "BOTTOMLEFT" or "BOTTOMRIGHT", 0, 0)
-    end
-  end
-  local t = { frame = f, index = index, anchorKey = false, textFont = false, fitKey = false }
+  -- Rounded fill with the 1 px divider outline (Widgets.roundedBox).
+  local box = W.roundedBox(f, "BACKGROUND", T.sizes.cardRadius, "BORDER")
+  box:SetColor(T.colors.buttonFill)
+  box:SetEdgeColor(T.colors.divider)
+  local t = { frame = f, box = box, index = index, anchorKey = false, textFont = false, fitKey = false }
   t.label = W.text(f, T.fonts.statLabel, T.colors.hint, "LEFT")
   t.text = W.text(f, T.fonts.statValue, T.colors.ink, "LEFT")
   t.cell = ns.UI.Coins.new(f, T.fonts.statValue, index == 1 and T.colors.gold or T.colors.ink)
@@ -105,6 +95,7 @@ local function fillTile(t, spec, rect, mode)
   local valueH = small and S.statValueSmallHeight or S.statValueHeight
   local hasBar = not small and spec.bar ~= nil
   t.frame:SetSize(rect.w, rect.h)
+  t.box:Layout(rect.w, rect.h)
 
   -- The label and the value change places with the layout: the value on top
   -- of the label in the one-row tile.

@@ -114,3 +114,35 @@ h.test("Widgets.buttonColors: raised light / dark from the fill, swapped while p
   h.eq(n.dark, T.scaleColor(C.buttonFill, T.skinScales.raisedDark))
   h.eq(p.light, n.dark); h.eq(p.dark, n.light)
 end)
+
+h.test("Widgets.roundRadius picks the closest texture radius", function()
+  h.eq(W.roundRadius(3, W.ROUND_FILL_RADII), 3)
+  h.eq(W.roundRadius(5, W.ROUND_FILL_RADII), 4) -- 4 and 6 are as close: the first
+  h.eq(W.roundRadius(7, W.ROUND_FILL_RADII), 6)
+  h.eq(W.roundRadius(1, W.ROUND_LINE_RADII), 4)
+  h.eq(W.roundRadius(6, W.ROUND_LINE_RADII), 6)
+end)
+
+h.test("Widgets.roundCoords: corners are the outer texels, strips and middle the flat ones", function()
+  local c = W.roundCoords(4)
+  h.eq(c.tl, { 0, 0.25, 0, 0.25 }); h.eq(c.br, { 0.75, 1, 0.75, 1 })
+  h.eq(c.tr, { 0.75, 1, 0, 0.25 }); h.eq(c.bl, { 0, 0.25, 0.75, 1 })
+  h.eq(c.t, { 0.25, 0.75, 0, 0.25 }); h.eq(c.b, { 0.25, 0.75, 0.75, 1 })
+  h.eq(c.l, { 0, 0.25, 0.25, 0.75 }); h.eq(c.r, { 0.75, 1, 0.25, 0.75 })
+  h.eq(c.c, { 0.25, 0.75, 0.25, 0.75 })
+end)
+
+h.test("Widgets.roundGeometry: whole pixels, at most half the shorter side", function()
+  -- a 15 px chip with radius 3 keeps it (3 px = 3 units at p = 1)
+  h.eq(W.roundGeometry(60, 15, 3, 1), { px = 3, size = 3 })
+  -- p = 0.75 units per pixel: 15 px = 11.25 units, the corner 3 px = 2.25 units
+  local g = W.roundGeometry(45, 11.25, 3, 0.75)
+  h.eq(g.px, 3); h.near(g.size, 2.25, 1e-9)
+  -- a box lower than twice the radius shrinks the corner to half its height
+  h.eq(W.roundGeometry(60, 5, 3, 1), { px = 2, size = 2 })
+  h.eq(W.roundGeometry(4, 40, 6, 1), { px = 2, size = 2 })
+  h.eq(W.roundGeometry(60, 1, 3, 1), { px = 0, size = 0 })
+  -- exactly twice the radius is fine; an unknown size keeps the radius
+  h.eq(W.roundGeometry(30, 12, 6, 1).px, 6)
+  h.eq(W.roundGeometry(nil, nil, 6, 1).px, 6); h.eq(W.roundGeometry(0, 0, 4, nil).px, 4)
+end)

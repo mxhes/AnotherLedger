@@ -480,9 +480,9 @@ function Rows.sourceTag(parent)
   box.edgePx, box.textTop = false, false
   -- Filled chip (Rows.filled): the fill replaces the four edges; box.filled
   -- is what the box shows now (false before the first setSourceTag).
-  local fill = box:CreateTexture(nil, "BACKGROUND")
-  fill:SetTexture(T.textures.rowHighlight)
-  fill:SetAllPoints(box)
+  -- A rounded box (Widgets.roundedBox, Theme.sizes.chipRadius), hidden until
+  -- the chip is used.
+  local fill = W.roundedBox(box, "BACKGROUND", T.sizes.chipRadius)
   fill:Hide()
   box.fill, box.filled = fill, false
   local text = box:CreateFontString(nil, "OVERLAY", T.fonts.sourceTag)
@@ -551,7 +551,7 @@ function Rows.setSourceTag(box, source, widest)
   local p = W.pixelSize(box) or 1
   if filled then
     local fc = T.chipFill(c)
-    box.fill:SetVertexColor(fc[1], fc[2], fc[3], 1)
+    box.fill:SetColor(fc, 1, true)
   else
     for _, edge in ipairs(box.edges) do W.setLineColor(edge, c, T.alphas.sourceTagEdge) end
     placeEdges(box, math.max(1, round(S.rowTagEdge / p)) * p)
@@ -562,6 +562,7 @@ function Rows.setSourceTag(box, source, widest)
   local pad = filled and S.chipPad or nil
   local width = math.ceil(Rows.sourceBoxWidth(widest, textWidth(box.text), pad) / p - 0.01) * p
   box:SetSize(width, height)
+  if filled then box.fill:Layout(width, height) end
   -- The text line across the box at a whole pixel offset from its top, moved
   -- right by tagTextShift px with an outline (the client centers outlined
   -- text a little too far left).

@@ -98,41 +98,16 @@ end
 -- ---------------------------------------------------------------------------
 -- Widgets
 
-local SIDES = { "top", "bottom", "left", "right" }
-
--- A 1 px frame of four lines around `f`; returns them.
-local function newEdges(f)
-  local T, W = ns.Theme, ns.UI.Widgets
-  local edges = {}
-  for _, side in ipairs(SIDES) do
-    local e = W.line(f, T.colors.buttonEdge, "BORDER")
-    if side == "top" or side == "bottom" then
-      e:SetHeight(1)
-      e:SetPoint(side == "top" and "TOPLEFT" or "BOTTOMLEFT", f, side == "top" and "TOPLEFT" or "BOTTOMLEFT", 0, 0)
-      e:SetPoint(side == "top" and "TOPRIGHT" or "BOTTOMRIGHT", f, side == "top" and "TOPRIGHT" or "BOTTOMRIGHT", 0, 0)
-    else
-      e:SetWidth(1)
-      e:SetPoint(side == "left" and "TOPLEFT" or "TOPRIGHT", f, side == "left" and "TOPLEFT" or "TOPRIGHT", 0, 0)
-      e:SetPoint(side == "left" and "BOTTOMLEFT" or "BOTTOMRIGHT", f, side == "left" and "BOTTOMLEFT" or "BOTTOMRIGHT", 0, 0)
-    end
-    edges[#edges + 1] = e
-  end
-  return edges
-end
-
-local function setEdges(edges, color)
-  for _, e in ipairs(edges) do ns.UI.Widgets.setLineColor(e, color) end
-end
-
 -- One period pill: fill, edge and label.
 local function newPill(parent, value)
   local T, W = ns.Theme, ns.UI.Widgets
   local b = CreateFrame("Button", nil, parent)
   b:RegisterForClicks("LeftButtonUp")
   local p = { frame = b, value = value, hover = false }
-  p.fill = W.line(b, T.colors.buttonFill, "BACKGROUND")
-  p.fill:SetAllPoints(b)
-  p.edges = newEdges(b)
+  -- Rounded fill with a 1 px outline (Widgets.roundedBox).
+  p.box = W.roundedBox(b, "BACKGROUND", T.sizes.pillRadius, "BORDER")
+  p.box:SetColor(T.colors.buttonFill)
+  p.box:SetEdgeColor(T.colors.buttonEdge)
   p.text = W.text(b, T.fonts.tab, T.colors.ink, "CENTER")
   p.text:SetPoint("LEFT", b, "LEFT", 0, 0)
   p.text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
@@ -148,8 +123,8 @@ function ZoneRanking.paintPill(p)
   local T, W = ns.Theme, ns.UI.Widgets
   local c = T.colors
   local chosen = p.chosen == true
-  W.setLineColor(p.fill, chosen and T.pillFill() or c.buttonFill)
-  setEdges(p.edges, chosen and c.goldLine or (p.hover and c.buttonEdgeHover or c.buttonEdge))
+  p.box:SetColor(chosen and T.pillFill() or c.buttonFill)
+  p.box:SetEdgeColor(chosen and c.goldLine or (p.hover and c.buttonEdgeHover or c.buttonEdge))
   W.setTextColor(p.text, chosen and c.gold or c.ink)
 end
 
@@ -160,12 +135,12 @@ local function newRow(parent)
   local f = CreateFrame("Button", nil, parent)
   f:RegisterForClicks("LeftButtonUp")
   local r = { frame = f, entry = false, key = false }
-  r.fill = W.line(f, T.colors.buttonFill, "BACKGROUND")
-  r.fill:SetAllPoints(f)
-  r.edges = newEdges(f)
+  r.box = W.roundedBox(f, "BACKGROUND", T.sizes.cardRadius, "BORDER")
+  r.box:SetColor(T.colors.buttonFill)
+  r.box:SetEdgeColor(T.colors.buttonEdge)
   r.chip = CreateFrame("Frame", nil, f)
-  r.chipFill = W.line(r.chip, T.colors.buttonEdge, "ARTWORK")
-  r.chipFill:SetAllPoints(r.chip)
+  r.chipFill = W.roundedBox(r.chip, "ARTWORK", T.sizes.pillRadius)
+  r.chipFill:SetColor(T.colors.buttonEdge)
   r.chipText = W.text(r.chip, T.fonts.statLabel, T.colors.ink, "CENTER")
   r.chipText:SetPoint("CENTER", r.chip, "CENTER", 0, 0)
   r.name = W.text(f, T.fonts.statBarBold, T.colors.ink, "LEFT")
@@ -196,14 +171,15 @@ local function fillRow(r, entry, y, width, parent)
   f:ClearAllPoints()
   f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
   f:SetSize(width, ZoneRanking.rowHeight())
-  W.setLineColor(r.fill, c.buttonFill)
-  setEdges(r.edges, first and c.goldLine or c.buttonEdge)
+  r.box:Layout(width, ZoneRanking.rowHeight())
+  r.box:SetColor(c.buttonFill)
+  r.box:SetEdgeColor(first and c.goldLine or c.buttonEdge)
 
   -- Line 1: chip, name, sessions note, rate.
   local mid = S.rankPadY + S.rankLine1Height / 2
   r.chipText:SetText("#" .. entry.rank)
   W.setTextColor(r.chipText, first and c.panelTint or c.ink)
-  W.setLineColor(r.chipFill, first and c.gold or c.buttonEdge)
+  r.chipFill:SetColor(first and c.gold or c.buttonEdge)
   local chipW = math.max(S.rankChipHeight, math.ceil(W.textWidth(r.chipText)) + 2 * S.rankChipPad)
   r.chip:SetSize(chipW, S.rankChipHeight)
   r.chip:ClearAllPoints()
