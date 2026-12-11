@@ -179,12 +179,12 @@ h.test("every preset sets every color", function()
     end
     for key in pairs(p.colors) do h.eq(type(T.colors[key]), "table", p.id .. " unknown key " .. key) end
   end
-  h.eq(table.concat(ids, ","), "graphite,blizzard,midnight,polaris,tsm")
+  h.eq(table.concat(ids, ","), "graphite,blizzard,midnight,polaris")
 end)
 
 h.test("every preset has a surface, lighter than its panel and readable", function()
   local want = { blizzard = "2b241c", midnight = "102c4a", polaris = "262d44",
-    tsm = "26363b", graphite = "202227" }
+    graphite = "202227" }
   local function lum(hex)
     local r, g, b = T.hexToRGB(hex)
     return 0.2126 * r + 0.7152 * g + 0.0722 * b

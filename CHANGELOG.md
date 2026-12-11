@@ -1,5 +1,10 @@
 # AnotherLedger
 
+## v0.10.1
+
+- The TSM-style color preset is gone: a profile that used it now has the Graphite
+  colors (colors you had changed on top of it stay).
+
 ## v0.10.0
 
 - New Graphite skin and color preset: charcoal with a gold accent, and the

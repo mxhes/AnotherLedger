@@ -134,11 +134,17 @@ h.test("migrateSettings: the removed AnotherLedger preset becomes Graphite, its 
   h.eq(M({ colorPreset = "graphite", colorSurface = "362416" }), { colorPreset = "graphite", colorSurface = "362416" })
 end)
 
-h.test("migratePresets: own presets on the AnotherLedger preset stand on Graphite", function()
+h.test("migrateSettings: the removed TSM-style preset becomes Graphite, its own colors go, edited ones stay", function()
+  local M = ns.DB.migrateSettings
+  h.eq(M({ colorPreset = "tsm", colorText = "ffffff", colorTitles = "F0B429", colorSurface = "26363b",
+    colorVendor = "ff0000", alpha = 0.5 }), { colorPreset = "graphite", colorVendor = "ff0000", alpha = 0.5 })
+end)
+
+h.test("migratePresets: own presets on a removed preset stand on Graphite", function()
   local db = { colorPresets = { { name = "A", base = "anotherledger", colors = { colorText = "123456" } },
-    { name = "B", base = "polaris", colors = {} }, "junk" } }
+    { name = "B", base = "polaris", colors = {} }, { name = "C", base = "tsm", colors = {} }, "junk" } }
   ns.DB.migratePresets(db)
   h.eq(db.colorPresets[1], { name = "A", base = "graphite", colors = { colorText = "123456" } })
-  h.eq(db.colorPresets[2].base, "polaris")
+  h.eq(db.colorPresets[2].base, "polaris"); h.eq(db.colorPresets[3].base, "graphite")
   ns.DB.migratePresets({}); ns.DB.migratePresets(nil) -- nothing to do, no error
 end)

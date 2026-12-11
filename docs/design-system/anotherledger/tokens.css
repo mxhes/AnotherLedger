@@ -2,7 +2,7 @@
  * AnotherLedger design tokens.
  * Source of truth: AnotherLedger/Theme.lua (Theme.colors, Theme.presets, Theme.sizes,
  * Theme.options). Keep in step with it; values are the addon's own.
- * Default theme: Graphite. Other color presets: [data-theme="blizzard" | "midnight" | "polaris" | "tsm"].
+ * Default theme: Graphite. Other color presets: [data-theme="blizzard" | "midnight" | "polaris"].
  * Sizes are in WoW UI pixels at scale 1 (1 token px = 1 UI px).
  */
 :root {
@@ -159,15 +159,4 @@
   --color-button-fill: #232a40; --color-button-edge: #2e3650; --color-button-edge-hover: #80d1ff; --color-button-text: #ffffff;
   --color-tab-text: #9aa8bd; --color-tab-text-selected: #ffffff; --color-tab-border: #2e3650; --color-tab-selected: #80d1ff;
   --color-tip-title: #e6ba66; --color-tip-section: #e6ba66; --color-tip-label: #ccbd9e;
-}
-[data-theme="tsm"] {
-  --color-bg: #192428; --color-surface: #26363b; --color-input: #0f1a1d;
-  --color-border: #3a4a50; --color-divider: #dbb431; --color-row-separator: rgba(143, 163, 168, 0.20);
-  --color-text: #ffffff; --color-text-muted: #9aa5a8; --color-text-disabled: #66767a;
-  --color-accent: #dbb431; --color-best: #f0b429;
-  --color-tag-vendor: #e6e6e6; --color-tag-ah: #6cc4f0; --color-tag-de: #b3b3b3;
-  --color-good: #73d959; --color-ok: #f2cc66; --color-bad: #f26152;
-  --color-button-fill: #0a1519; --color-button-edge: #3a4a50; --color-button-edge-hover: #f0b429; --color-button-text: #ffffff;
-  --color-tab-text: #c8d0d2; --color-tab-text-selected: #ffffff; --color-tab-border: #3a4a50; --color-tab-selected: #f0b429;
-  --color-tip-title: #f0b429; --color-tip-section: #f0b429; --color-tip-label: #ccbd9e;
 }

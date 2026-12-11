@@ -241,7 +241,7 @@ Each of these is one call in one place; the UI never names them.
   values that differ from the default (except `skin` and `colorPreset`, always
   written: the default skin changed twice, so a string says what it was made
   with; `decode` reads a string without them as exported before Graphite, i.e.
-  `skin = "modern"`, `colorPreset = "polaris"`; `colorPreset=anotherledger` is
+  `skin = "modern"`, `colorPreset = "polaris"`; `colorPreset=anotherledger` / `tsm` (`DB.removedPresets`) is
   read as Graphite through `DB.migrateSettings`), booleans `t` / `f`, numbers in full,
   `% ; =` percent-encoded; decode takes a value only if `Options.normalize`
   keeps it as it is. The import paste box is `UI/Export.lua` in edit mode

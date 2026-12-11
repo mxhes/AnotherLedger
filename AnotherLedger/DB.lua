@@ -222,22 +222,30 @@ function DB.migrateAccount(db)
   db.accountMigrated = true
 end
 
--- The color preset "anotherledger" (brown leather) was removed: a profile on
--- it becomes Graphite. Its single colors that still hold the old preset's
--- values are dropped (they follow the preset, so they turn Graphite); a
--- color the player edited on top of it is kept (the preset then shows
--- "(edited)"). Keys are the color options, values the old preset's colors.
-local OLD_ANOTHERLEDGER = {
-  colorText = "ffffff", colorTitles = "ffd100", colorHints = "ada18c", colorVendor = "eddeb8",
-  colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e",
-  colorBackground = "261a0f", colorBorder = "8c6b3d", colorButtons = "1a120a", colorSurface = "362416",
+-- Removed color presets (the brown "anotherledger", "tsm" TSM-style): a
+-- profile on one becomes Graphite. Its single colors that still hold the old
+-- preset's values are dropped (they follow the preset, so they turn
+-- Graphite); a color the player edited on top of it is kept (the preset then
+-- shows "(edited)"). Keys are the color options, values the old preset's colors.
+DB.removedPresets = {
+  anotherledger = {
+    colorText = "ffffff", colorTitles = "ffd100", colorHints = "ada18c", colorVendor = "eddeb8",
+    colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e",
+    colorBackground = "261a0f", colorBorder = "8c6b3d", colorButtons = "1a120a", colorSurface = "362416",
+  },
+  tsm = {
+    colorText = "ffffff", colorTitles = "f0b429", colorHints = "9aa5a8", colorVendor = "e6e6e6",
+    colorAuction = "6cc4f0", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e",
+    colorBackground = "192428", colorBorder = "3a4a50", colorButtons = "0a1519", colorSurface = "26363b",
+  },
 }
 local function migratePreset(settings)
-  if settings.colorPreset ~= "anotherledger" then return end
+  local old = type(settings.colorPreset) == "string" and DB.removedPresets[settings.colorPreset]
+  if not old then return end
   settings.colorPreset = "graphite"
-  for key, old in pairs(OLD_ANOTHERLEDGER) do
+  for key, was in pairs(old) do
     local v = settings[key]
-    if type(v) == "string" and (v:match("^%s*#?(%x%x%x%x%x%x)%s*$") or ""):lower() == old then
+    if type(v) == "string" and (v:match("^%s*#?(%x%x%x%x%x%x)%s*$") or ""):lower() == was then
       settings[key] = nil
     end
   end
@@ -264,12 +272,12 @@ function DB.migrateSettings(settings)
 end
 
 -- The player's own color presets (AnotherLedgerDB.colorPresets) that stood
--- on the removed "anotherledger" preset stand on Graphite now (they keep
--- their colors; one they do not set comes from Graphite).
+-- on a removed preset stand on Graphite now (they keep their colors; one
+-- they do not set comes from Graphite).
 function DB.migratePresets(db)
   if type(db) ~= "table" or type(db.colorPresets) ~= "table" then return end
   for _, p in ipairs(db.colorPresets) do
-    if type(p) == "table" and p.base == "anotherledger" then p.base = "graphite" end
+    if type(p) == "table" and DB.removedPresets[p.base] then p.base = "graphite" end
   end
 end
 
