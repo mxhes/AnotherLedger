@@ -5224,7 +5224,7 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   local ns, T = ctx.ns, ctx.ns.Theme
   h.eq(ns.Options.get(ns.db, "skin"), "modern")
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false, filledTags = false, topCards = false, statTiles = false })
+    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false })
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
@@ -5464,6 +5464,212 @@ h.test("wiring: the Graphite status bar's best today counts today's saved sessio
   h.eq(s.grid.bar.suffix:GetText(), "/h")
   h.eq(s.grid.bar.best.full:find("300", 1, true) ~= nil, true)
   h.eq(ST.bestSaved(ns.chardb.history, { now = now, dateFn = os.date, includeGold = true, questGold = true }), 300 * 10000)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: Graphite compact shows the strip, chips, footer bar and no drops title; Modern compact is unchanged", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S = ns.UI.Compact, T.sizes
+  local L = ns.UI.Ledger
+  slash(ctx, "compact")
+  -- Modern: the rate and total on top, the title, the Daily farm line; no strip, no bar, no separators
+  h.eq(C.perHour:IsShown(), true); h.eq(C.total:IsShown(), true); h.eq(C.recent:IsShown(), true)
+  h.eq(C.dropsTitle:GetText(), ns.L["Last drops"]); h.eq(C.dropsTitle:IsShown(), true)
+  h.eq(C.bar:IsShown(), false)
+  for i = 1, 3 do h.eq(C.stripCols[i].label:IsShown(), false); h.eq(C.stripCols[i].cell:IsShown(), false) end
+  h.eq(C.drops[1].frame._h, S.compactRowHeight)
+  h.eq(C.drops[1].sep:IsShown(), false)
+  h.eq(C.drops[1].tag.filled, false)
+  h.eq(C.hover._h, 26)
+
+  -- Graphite: three columns, a divider under them, 22 px rows with a line between, the bar
+  ns.Options.pick(ns.db, "skin", "graphite")
+  L.refresh()
+  h.eq(C.layoutKey:sub(1, 6), "strip:")
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.perHour:IsShown(), false); h.eq(C.total:IsShown(), false); h.eq(C.recent:IsShown(), false)
+  local labels = {}
+  for i = 1, 3 do
+    h.eq(C.stripCols[i].label:IsShown(), true); h.eq(C.stripCols[i].cell:IsShown(), true)
+    labels[i] = C.stripCols[i].label:GetText()
+  end
+  h.eq(labels, { "GOLD/H", "TOTAL", "15 MIN" })
+  -- no rate in the first minute and no 15 minutes yet: dashes; the total has its amount
+  h.eq(C.stripCols[1].cell:GetText(), "\226\128\148")
+  h.eq(C.stripCols[2].cell:GetText() ~= "" and C.stripCols[2].cell:GetText() ~= "\226\128\148", true)
+  h.eq(C.stripCols[3].cell:GetText(), "\226\128\148")
+  h.eq(C.hover._h, C.fitNow.stripHeight)
+  -- the drops keep their rows, now as chips with a line between rows (none under the last)
+  h.eq(C.dropsTitle:IsShown(), false)
+  h.eq(C.drops[1].frame._h, S.compactChipRowHeight)
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true); h.eq(C.drops[3].frame:IsShown(), false)
+  h.eq(C.drops[1].tag.filled, true); h.eq(C.drops[1].tag.text:GetText(), "VENDOR")
+  h.eq(C.drops[1].sep:IsShown(), true); h.eq(C.drops[2].sep:IsShown(), false)
+  h.eq(C.drops[1].amount:GetText() ~= "", true)
+  -- the bar: the zone (an em dash while unknown), nothing at the right without a goal
+  h.eq(C.bar:IsShown(), true); h.eq(C.bar._h, S.compactBarHeight)
+  h.eq(C.farm:IsShown(), false)
+  h.eq(C.barZone:IsShown(), true); h.eq(C.barZone:GetText(), "\226\128\148")
+  h.eq(C.barRight:GetText(), "")
+  ns.session.at = { zone = "Waking Shores", sub = "Wingrest" }
+  L.refresh()
+  h.eq(C.barZone:GetText(), "Waking Shores")
+  -- a gold goal: Goal n%, and the goal bar sits on the strip's divider
+  ns.Options.set(ns.db, "goalGold", 1)
+  C.area._w = 200
+  L.refresh()
+  h.eq(C.barRight:GetText():find("^" .. ns.L["Goal"] .. " %d+%%$") ~= nil, true)
+  h.eq(C.goalBar:IsShown(), true)
+  ns.Options.set(ns.db, "goalGold", 1000000)
+  L.refresh()
+  h.eq(C.barRight:GetText(), ns.L["Goal"] .. " 0%")
+  ns.Options.set(ns.db, "goalGold", 0)
+  -- a minutes goal counts when there is no gold goal
+  ns.Options.set(ns.db, "goalMinutes", 10)
+  ctx.now = ctx.now + 300
+  L.refresh()
+  h.eq(C.barRight:GetText(), ns.L["Goal"] .. " 50%")
+  ns.Options.set(ns.db, "goalMinutes", 0)
+  L.refresh()
+  h.eq(C.barRight:GetText(), "")
+  -- the strip's labels: the breakdown shows the goal target
+  C.area._w = nil
+
+  -- a quarter hour later the 15 min column has an amount, the rate too
+  for _ = 1, 16 do
+    ctx.now = ctx.now + 60
+    ns.Core.heartbeat()
+  end
+  L.refresh()
+  h.eq(C.stripCols[3].cell:GetText() ~= "\226\128\148", true)
+
+  -- back to Modern at once, and to Graphite again, without leftovers
+  ns.Options.pick(ns.db, "skin", "modern")
+  L.refresh()
+  h.eq(C.layoutKey, "classic")
+  h.eq(C.perHour:IsShown(), true); h.eq(C.recent:IsShown(), true); h.eq(C.bar:IsShown(), false)
+  for i = 1, 3 do h.eq(C.stripCols[i].label:IsShown(), false); h.eq(C.stripCols[i].cell:IsShown(), false) end
+  h.eq(C.dropsTitle:IsShown(), true); h.eq(C.dropsTitle:GetText(), ns.L["Last drops"])
+  h.eq(C.drops[1].frame._h, S.compactRowHeight); h.eq(C.drops[1].sep:IsShown(), false)
+  h.eq(C.drops[1].tag.filled, false)
+  h.eq(C.hover._h, 26)
+  ns.Options.pick(ns.db, "skin", "graphite")
+  L.refresh()
+  h.eq(C.fitNow.cols, 3); h.eq(C.bar:IsShown(), true); h.eq(C.perHour:IsShown(), false)
+  -- compact <-> full: the full window has none of it, compact comes back whole
+  slash(ctx, "compact")
+  h.eq(ns.UI.Window.frame.compact:IsShown(), false)
+  slash(ctx, "compact")
+  L.refresh()
+  h.eq(C.bar:IsShown(), true); h.eq(C.fitNow.cols, 3)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: Graphite compact drops the third column by width, then the strip by height, never the drops", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S, L = ns.UI.Compact, T.sizes, ns.UI.Ledger
+  ns.Options.pick(ns.db, "skin", "graphite")
+  slash(ctx, "compact")
+  -- the default window: 260 x 210 (a body of 216 x 154) shows all three columns and four drops
+  C.area._w, C.area._h = S.compactWidth - 24, S.compactHeight - 24 - 28 - 4
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.stripCols[3].cell:IsShown(), true)
+  -- narrower than three columns need: two
+  C.area._w = 3 * S.compactColMin + 2 * S.compactColGap - 1
+  L.refresh()
+  h.eq(C.fitNow.cols, 2)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.stripCols[3].cell:IsShown(), false); h.eq(C.stripCols[3].label:IsShown(), false)
+  h.eq(C.drops[1].frame:IsShown(), true)
+  -- narrower still: the one-line strip (rate, "/h", Total, the total), no label row
+  C.area._w = 2 * S.compactColMin
+  L.refresh()
+  h.eq(C.fitNow.cols, 1)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.stripCols[3].cell:IsShown(), false); h.eq(C.stripCols[3].label:IsShown(), false)
+  h.eq(C.stripCols[1].label:GetText(), "/h"); h.eq(C.stripCols[2].label:GetText(), ns.L["Total"])
+  h.eq(C.hover._h, C.lineHeight())
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true)
+  h.eq(C.bar:IsShown(), true)
+  -- narrower than that: no strip, the divider under the goal bar
+  C.area._w = 2 * S.compactColMin - 1
+  L.refresh()
+  h.eq(C.fitNow.cols, 0)
+  for i = 1, 3 do h.eq(C.stripCols[i].cell:IsShown(), false); h.eq(C.stripCols[i].label:IsShown(), false) end
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.bar:IsShown(), true)
+  h.eq(C.hover:IsShown(), true)
+  -- the minimum size (240x190) with four drops: the one-line strip, the drops stay
+  h.eq(C.minHeight(), 190)
+  C.area._w, C.area._h = S.compactMinWidth - 24, 190 - 24 - 28 - 4
+  L.refresh()
+  h.eq(C.fitNow.cols, 1)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true)
+  h.eq(C.drops[1].sep:IsShown(), true)
+  h.eq(C.bar:IsShown(), true)
+  h.eq(ns.UI.Window.frame:GetHeight() >= 0, true)
+  -- two drop rows leave room for the three columns at that height
+  ns.Options.set(ns.db, "compactDrops", 2)
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.drops[3].frame:IsShown(), false)
+  -- taller again
+  ns.Options.set(ns.db, "compactDrops", 4)
+  C.area._h = 300
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: Graphite compact keeps the empty-list reason, the Daily farm line and the breakdown", function()
+  local ctx = bootWithFarm()
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S, L = ns.UI.Compact, T.sizes, ns.UI.Ledger
+  ns.Options.pick(ns.db, "skin", "graphite")
+  slash(ctx, "compact")
+  L.refresh()
+  -- no drops yet: the reason in the drops area, in place of the title
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.dropsTitle:IsShown(), true); h.eq(C.dropsTitle:GetText(), ns.L["No drops yet."])
+  for i = 1, 4 do h.eq(C.drops[i].frame:IsShown(), false) end
+  -- the Daily farm line takes the bar's left end, in place of the zone
+  h.eq(L.view.dailyFarm ~= nil, true)
+  h.eq(C.farm:IsShown(), true); h.eq(C.barZone:IsShown(), false)
+  h.eq(C.farmText:GetText():find("Wingrest", 1, true) ~= nil, true)
+  ns.Options.set(ns.db, "dailyFarm", false)
+  ns.session.at = { zone = "Waking Shores", sub = "Wingrest" }
+  L.refresh()
+  h.eq(C.farm:IsShown(), false); h.eq(C.barZone:IsShown(), true); h.eq(C.barZone:GetText(), "Waking Shores")
+  -- stopped: the Paused reason
+  slash(ctx, "stop")
+  L.refresh()
+  h.eq(C.dropsTitle:GetText(), ns.L["Paused: click the clock to start."])
+  slash(ctx, "start")
+  -- the list turned off while running: no reason row
+  ns.Options.set(ns.db, "compactDrops", 0)
+  L.refresh()
+  h.eq(C.dropsTitle:IsShown(), false)
+  h.eq(C.fitNow.cols, 3)
+  ns.Options.set(ns.db, "compactDrops", 4)
+  -- the breakdown on the strip carries the goal's target; without the strip it hovers on the bar
+  ns.Options.set(ns.db, "goalGold", 5000000)
+  L.refresh()
+  local text = ns.Tooltip.text(C.hint(C.view, true))
+  h.eq(text:find(ns.L["of %s"]:gsub("%%s.*", ""), 1, true) ~= nil, true)
+  C.area._h = 100
+  L.refresh()
+  h.eq(C.fitNow.cols, 0)
+  h.eq(C.barRight._w >= S.compactHoverMin, true)
+  h.eq(C.hover:IsShown(), true)
   h.eq(ctx.errors, {})
 end)
 

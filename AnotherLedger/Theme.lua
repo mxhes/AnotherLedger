@@ -66,6 +66,12 @@ Theme.fonts = {
   statSub = "GameFontHighlightSmall",
   statBar = "GameFontHighlight",
   statBarBold = "GameFontHighlight",
+  -- Compact stat strip and footer bar (skin Graphite, Theme.style.compactStrip):
+  -- the strip's label (10 px) and value (16 px, semibold) and the bar's text
+  -- (11 px).
+  compactStatLabel = "GameFontHighlightSmall",
+  compactStatValue = "GameFontHighlight",
+  compactBar = "GameFontHighlightSmall",
   -- Summary (footer table, Top finds): about 12 pt; column titles and the notes
   -- line stay small.
   summary = "GameFontHighlight",
@@ -95,12 +101,13 @@ Theme.fontFiles = {
 -- The Graphite chips and cards are semibold whatever the typeface says.
 Theme.fontFiles.chipTag = Theme.fontFiles.interSemiBold
 Theme.fontFiles.topCardBold = Theme.fontFiles.interSemiBold
-for _, key in ipairs({ "statLabel", "statValue", "statValueSmall", "statBarBold" }) do
+for _, key in ipairs({ "statLabel", "statValue", "statValueSmall", "statBarBold", "compactStatLabel", "compactStatValue" }) do
   Theme.fontFiles[key] = Theme.fontFiles.interSemiBold
 end
 -- Font objects with a px size of their own (the game font of the same key
 -- gives only the file); scaled by their group's size option (UI/Fonts.lua).
-Theme.fontPx = { statLabel = 10, statValue = 22, statValueSmall = 14, statSub = 11, statBar = 12, statBarBold = 12 }
+Theme.fontPx = { statLabel = 10, statValue = 22, statValueSmall = 14, statSub = 11, statBar = 12, statBarBold = 12,
+  compactStatLabel = 10, compactStatValue = 16, compactBar = 11 }
 
 -- Dark leather look: a dark warm brown panel with light text and the real,
 -- bright game coin / quality colors. tests/test_theme.lua pins the contrast.
@@ -341,6 +348,30 @@ Theme.sizes = {
   -- The session goal's progress: a bar of this height over the divider under
   -- the rate (color `gold`), as long as the share of the goal reached.
   compactGoalBarHeight = 3,
+  -- Compact stat strip and footer bar (skin Graphite, Theme.style.compactStrip):
+  -- padding above and below the strip's text, its label and value line heights,
+  -- the gap between columns and the narrowest a column may be (so three fit the
+  -- 240 px minimum), the drop rows' height with their gap under the divider, and
+  -- the footer bar's height, side padding and the gap between its two texts.
+  -- The line heights, column width and bar height scale with the totals font
+  -- (UI/Fonts.lua); the rest is fixed.
+  compactStripPadY = 3,
+  compactStripLabelHeight = 12,
+  compactStripValueHeight = 20,
+  compactColGap = 8,
+  -- The one-line strip (a window too low or too narrow for the columns): pad
+  -- above and below the value, and the gap between its label and the value.
+  compactLinePad = 1,
+  compactLineGap = 4,
+  compactColMin = 64,
+  compactChipRowHeight = 22,
+  compactDropsGap = 2,
+  compactBarHeight = 20,
+  compactBarPad = 8,
+  compactBarGap = 8,
+  -- The hover area of the breakdown on the footer bar's right end, when the
+  -- strip is not shown (at least this wide).
+  compactHoverMin = 64,
   titleButtonWidth = 140,
   -- Star in front of the Daily farm strip.
   dailyFarmIcon = 16,
@@ -690,7 +721,7 @@ Theme.skins = {
   -- title strip sits on a bar (`headerBar`, a property of the skin only).
   { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
     tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite",
-    headerBar = true, filledTags = true, topCards = true, statTiles = true },
+    headerBar = true, filledTags = true, topCards = true, statTiles = true, compactStrip = true },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -774,9 +805,9 @@ Theme.blizzard = {
 -- The active picks; the options write them with Theme.setStyle.
 -- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
 -- the skin's own fields (Graphite has all of them), not by a part.
-Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles" }
+Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip" }
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-  headerBar = false, filledTags = false, topCards = false, statTiles = false }
+  headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).

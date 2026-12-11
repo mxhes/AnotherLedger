@@ -697,4 +697,7 @@ ns.Locale.register("deDE", {
   ["raw"] = "roh",
   ["Zone: "] = "Gebiet: ",
   ["Best today: "] = "Bestwert heute: ",
+
+  -- Compact stat strip (skin Graphite)
+  ["15 min"] = "15 Min",
 })

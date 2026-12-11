@@ -351,7 +351,7 @@ end
 function Summary.skinKey()
   local style = ns.Theme.style
   return (style.topCards == true and "cards" or "lines") .. ":" .. (style.filledTags == true and "chips" or "tags")
-    .. ":" .. (style.statTiles == true and "tiles" or "table")
+    .. ":" .. (style.statTiles == true and "tiles" or "table") .. ":" .. (style.compactStrip == true and "strip" or "plain")
 end
 
 -- Height of the Top finds block with `count` finds: the title, the finds as

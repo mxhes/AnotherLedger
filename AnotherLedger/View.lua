@@ -780,7 +780,7 @@ end
 -- The rest is for the hover breakdown: the items' value, the raw gold, the
 -- clock, the best find and the session goal (opts.goal).
 --   { total, perHour, running, drops = { row, ... }, dropLimit, items, gold, elapsed,
---     top = row or nil, goal = { value, goal } or nil }
+--     top = row or nil, goal = { value, goal } or nil, zone = the zone the session is in or nil }
 
 View.COMPACT_DROPS = 4
 
@@ -901,7 +901,8 @@ function View.buildCompact(session, opts)
     recent = View.recentRate(session.samples, elapsed, total, nil, opts.questGold),
     drops = drops, dropLimit = limit, items = t.best, gold = gold, elapsed = elapsed, top = topRows(rows, 1)[1],
     goal = View.goalProgress(total, opts.goal), goalSeconds = opts.goalSeconds,
-    graph = View.rateGraph(session.samples, opts.questGold) }
+    graph = View.rateGraph(session.samples, opts.questGold),
+    zone = type(session.at) == "table" and type(session.at.zone) == "string" and session.at.zone ~= "" and session.at.zone or nil }
 end
 
 -- Session tab: rows, totals, raw gold, combined totals, rates and top finds.

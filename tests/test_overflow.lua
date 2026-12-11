@@ -23,7 +23,7 @@ end
 
 local FILES = { "Util.lua", "Money.lua", "Theme.lua", "Tooltip.lua", "DB.lua", "Sources/Sources.lua",
   "Sources/TSM.lua", "Sources/Auctionator.lua", "Sources/Scan.lua", "Options.lua", "OptionsLook.lua",
-  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "StatTiles.lua", "UI/Summary.lua" }
+  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "StatTiles.lua", "UI/Summary.lua", "UI/Compact.lua" }
 
 -- The addon loaded with the client language `loc`.
 local function loadAs(loc)
@@ -158,6 +158,32 @@ local function checkLocale(loc, problems)
   local bar = est(L["Zone: "], big) + est(L["Best today: "], big) + est("9999g/h", big * 1.2)
     + S.statBarPad + 2 + S.gripSize + S.statBarGap
   if inner - bar < 70 then fail(problems, loc, "status bar", L["Best today: "], bar, inner - 70) end
+
+  -- Compact stat strip and footer bar (skin Graphite) at the minimum width:
+  -- all three columns fit (the fit rule keeps three), each label in capitals
+  -- and an amount of five digits inside a column, and the bar keeps room for
+  -- the Daily farm line or the zone beside the goal text and the resize grip.
+  local C = UI.Compact
+  local room = S.compactMinWidth - 2 * (S.padding + 4)
+  local fit = C.fit(room, 300, 4)
+  if fit.cols ~= 3 then fail(problems, loc, "compact strip columns", "3 columns", 0, 3) end
+  for _, cell in ipairs(C.stripCells({ total = 0 })) do
+    if est(cell.label, small * 1.25) > fit.colW then
+      fail(problems, loc, "compact strip label", cell.label, est(cell.label, small * 1.25), fit.colW)
+    end
+  end
+  if est("99,999g", big * 16 / 12) > fit.colW then
+    fail(problems, loc, "compact strip value", "99,999g", est("99,999g", big * 16 / 12), fit.colW)
+  end
+  -- the one-line strip: "99,999g/h  Total  99,999g" in the default window's width
+  local oneLine = 2 * est("99,999g", big * 16 / 12) + est(L["/h"], small) + est(L["Total"], small)
+    + 1 + S.compactColGap + S.compactLineGap
+  if oneLine > room then fail(problems, loc, "compact one-line strip", L["Total"], oneLine, room) end
+  local goalWidest = est(L["Goal reached"], small * 1.1)
+  local goal99 = est(L["Goal"] .. " 99%", small * 1.1)
+  local goalText = math.max(goalWidest, goal99)
+  local left = room - S.compactBarPad - goalText - S.compactBarGap - 2 - S.gripSize
+  if left < 100 then fail(problems, loc, "compact bar", L["Goal reached"], goalText, room - 100) end
 end
 
 h.test("Overflow: every language fits the header, the option labels and the footer columns", function()

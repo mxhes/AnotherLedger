@@ -23,9 +23,10 @@ Fonts.GROUPS = {
   { option = "fontSizeRows", nominal = 12, fonts = { "body", "rowSmall", "sourceTag", "chipTag" }, sizes = { "rowHeight", "iconSize" } },
   { option = "fontSizeTotals", nominal = 12,
     fonts = { "summary", "summaryMarker", "topRow", "topCardBold", "statLabel", "statValue", "statValueSmall",
-      "statSub", "statBar", "statBarBold" },
+      "statSub", "statBar", "statBarBold", "compactStatLabel", "compactStatValue", "compactBar" },
     sizes = { "footerRowHeight", "footerNoteHeight", "topRowHeight", "topCardHeight", "topCardIcon",
-      "statLabelHeight", "statValueHeight", "statValueSmallHeight", "statSubHeight", "statBarHeight" } },
+      "statLabelHeight", "statValueHeight", "statValueSmallHeight", "statSubHeight", "statBarHeight",
+      "compactStripLabelHeight", "compactStripValueHeight", "compactBarHeight", "compactColMin" } },
   { option = "fontSizeTitles", nominal = 16, fonts = { "topHeader" }, sizes = { "topHeaderHeight" } },
 }
 

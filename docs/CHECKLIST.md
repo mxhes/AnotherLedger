@@ -92,6 +92,40 @@ and remove both once it is confirmed.
   a long zone name is cut. Switching skins back and forth leaves nothing
   behind (the table returns, the bar is gone). Not run in the client yet.
 
+- [ ] **Graphite compact layout** (Skin > Graphite, compact window): under the
+  header three columns, label over value: GOLD/H (gold), TOTAL, 15 MIN (an em
+  dash before the session is 15 minutes old and while nothing is earned), a thin
+  line under them, and the goal bar (Session goal gold, then minutes) along it.
+  At the default size (260x210) with four drops everything fits and nothing
+  overlaps or is clipped, in English and German (GOLD/H, TOTAL / GESAMT,
+  15 MIN), also with Coin icons, Large amounts and the Totals text size option
+  at a larger size (the rounded amount takes over when the exact one is too wide,
+  the third column goes first when three do not fit). At the minimum size
+  (240x190, the minimum height is 190) with four drops the strip is one line,
+  "380g/h  Total  456g" (no label row, the gold per hour in gold, Total in the
+  quiet color) under the header, with the line and the goal bar under it, and
+  the four drops and the bar fit; with Compact: last drops 2 (or the window made
+  taller) the three columns come back; at 240 px wide all three columns still
+  fit, in English and German, also with Coin icons and Large amounts (the
+  rounded amounts take over when the line is too wide). Drag the window's edge
+  slowly: three columns, two, one line return without leftovers; the 15 min
+  rate is in the hover then. The drops:
+  filled chips, 22 px rows with a thin line between (none under the last), no
+  "Last drops" title; Compact: item icons, tooltips on hover, Shift / Ctrl-click,
+  "?" for an unpriced item and Hide Vendor tags still work, and the amounts line
+  up. With no drops the reason shows in the drops area (No drops yet. / Paused:
+  click the clock to start.); with Compact: last drops 0 and the clock running
+  there is no text. The bottom bar: the Daily farm line with its star when the
+  Daily farm is on (click, right-click and hover as on the strip), else the zone
+  (a dash while unknown, it follows a zone change within seconds); at the right
+  Goal n% or Goal reached (gold goal, else minutes goal, nothing without one),
+  clear of the resize grip; a long farm line or zone is cut, not overlapped.
+  Hover the strip: the breakdown with the goal's target (76% of 500g), also over
+  the bar's right end when the strip is hidden; dragging by the strip, the
+  drops and the bar moves the window. Switching Modern <-> Graphite and
+  compact <-> full, and changing a color preset, leave nothing behind and
+  recolor at once. Not run in the client yet.
+
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs

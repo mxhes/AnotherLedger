@@ -247,7 +247,7 @@ Each of these is one call in one place; the UI never names them.
   never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
   Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
   Graphite skin also sets the skin-only flags `Theme.SKIN_FLAGS`
-  (`headerBar`, `filledTags`, `topCards`, `statTiles`; `Theme.style` holds them, a skin
+  (`headerBar`, `filledTags`, `topCards`, `statTiles`, `compactStrip`; `Theme.style` holds them, a skin
   names the ones it has): properties of the skin, not parts (no option, not
   in `Options.SKIN_PARTS`, no "(edited)"). The `skin` option's `apply` writes
   all of them on every pick and at login (before the part options; a flag the
@@ -259,7 +259,8 @@ Each of these is one call in one place; the UI never names them.
   recolors it. `filledTags`: `Rows.setSourceTag` draws the source tags as
   filled chips (see "Source tags"). `topCards`: `UI/Summary.lua` draws the
   Top finds as cards (see "Top finds cards"). `statTiles`: the Session tab's
-  footer shows stat tiles and a status bar (see "Stat tiles"). `Summary.attach` registers a
+  footer shows stat tiles and a status bar (see "Stat tiles"). `compactStrip`:
+  the compact body is the stat strip, chip drops and footer bar (see "Compact"). `Summary.attach` registers a
   `Widgets.onSkin` hook that, when `Summary.skinKey()` changed, runs
   `Fonts.applySizes` (the window minimum follows `requiredWindowHeight`) and
   `Ledger.relayout` (rows measure their tags again, cards are placed again).
@@ -667,7 +668,54 @@ Each of these is one call in one place; the UI never names them.
   A drop's name carries its quantity in the hint color (`Compact.nameText`);
   an unpriced drop shows `?` like its list row (`Rows.rowText`). Option
   `compactIcons`: a texture before the name (`Rows.iconOf(row)`), the name
-  re-anchored after it on each update.
+  re-anchored after it on each update. `view.compact.zone` is `session.at.zone`.
+  **Stat strip** (skin Graphite, `Theme.style.compactStrip`; `UI/Compact.lua`,
+  drawn by `part:Update`; every other skin keeps the classic body untouched).
+  `Compact.applyLayout()` lays the body out for the skin and the area's size
+  and only when its key changed (`Compact.layoutKey`: "classic", or
+  `strip:<cols>:<width>:<dropsTop>`; reset by `part:Relayout`, a skin change and
+  the area's `OnSizeChanged`, which redraws only when the key would change):
+  `layoutClassic` is today's anchoring, `layoutStrip(fit)` the Graphite one:
+  rate / total / recent texts hidden, `Compact.stripCols` (a label in
+  `Theme.fonts.compactStatLabel` and a `UI/Coins` cell in `compactStatValue`,
+  16 px semibold, the rounded amount when the exact one does not fit the
+  column), the `divider` line (`Compact.line`, also the goal bar's base) under
+  the strip, the drop rows 22 px (`compactChipRowHeight`) with a `rowSeparator`
+  rule under every row but the last visible (`drop.sep`), their tags filled
+  chips through `Rows.setSourceTag`, and the footer bar (`Compact.bar`:
+  `buttonFill`, 1 px `divider` on top, `compactBar` font 11 px). Texts (pure):
+  `Compact.stripCells(c)` (GOLD/H = `perHour`, em dash as `rateText`; TOTAL;
+  15 MIN = `recent`, em dash before 15 min), `Compact.footerLeft(c, farm)`
+  (the Daily farm line through `DailyFarm.label`, else `c.zone`, else an em
+  dash) and `Compact.goalText(c)` ("Goal 76%" / "Goal reached", the gold goal
+  else the minutes goal, nil without). The drops title row shows only as the
+  reason the list is empty (`Compact.titleText`), at the drops' top. The
+  hover breakdown (`Compact.hover`) sits on the strip, or on the bar's right end
+  (`barRight`, at least `compactHoverMin` wide) when there is no strip;
+  `Compact.hint(c, true)` adds the goal's target ("76% of 500g"), as the strip
+  has no "/ 500g" after the total.
+  **Fit rule** (`Compact.fit(width, height, drops)`, pure, `drops` is the option):
+  `rest = 1 + compactDropsGap + max(drops, 1) * compactChipRowHeight
+  + compactBarHeight`. With the area at least `stripHeight + rest` high and
+  `2 * compactColMin + compactColGap` wide the columns show: three from
+  `3 * compactColMin + 2 * compactColGap` (192 + 16), else two. Lower, or too
+  narrow for two (down to `2 * compactColMin`), `cols = 1`: the one-line strip
+  (`Compact.lineHeight()` = value line + `2 * compactLinePad`, no label row):
+  `stripCols[1].cell` (gold per hour), its "/h" label, the "Total" label and
+  `stripCols[2].cell` chained left to right (the rounded amounts when the exact
+  ones do not fit); the 15 min rate is only in the hover. Only when even that
+  does not fit (a large font) there is no strip (`cols = 0`). The drops and
+  the bar never go. Without the strip the divider sits `compactGoalBarHeight`
+  from the top so the goal bar shows. Default body (260x210: 216x154) gets
+  three columns and four drops; at the minimum size (240x190: 216x134) with four
+  drops the one line (two drops or more height give the columns back).
+  `requiredHeight` counts the one line, the drops and the bar, never goes
+  below the classic value, and is `compactMinHeight` (190) with four drops in
+  Graphite (classic: 186). The strip's line heights, the bar height and
+  `compactColMin` are in the totals group of `Fonts.GROUPS` (the fonts too);
+  the row height is fixed. `Summary.skinKey()` includes the flag, so a skin pick
+  runs `Ledger.relayout`. `tests/test_overflow.lua` checks the three labels, a
+  five-digit amount and the bar's room at the minimum width in English and German.
 - **Hide worthless** (`hideWorthless` -> `opts.hideWorthless`): `collect` and
   the compact drops skip `row.worthless` rows; totals are unchanged (they are
   worth 0).

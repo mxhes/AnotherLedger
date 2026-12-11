@@ -126,6 +126,18 @@ clock is stopped).
   sold on the auction house (soulbound, also gear bound by equipping it) and
   items nothing pays for are never marked or counted there.
 - **Top finds**: the three most valuable finds of the session.
+- **Graphite compact window**: with the Graphite skin the compact window (see "Compact" above) shows a strip of three columns
+  under the title: **Gold/h**, **Total** and **15 min** (the last quarter hour's rate; a dash until the session is that
+  old), each a small label over a large value. The goal bar runs along the line under the strip. The last drops follow,
+  the same item lines with filled source chips and a thin line between them, without the "Last drops" title (the reason
+  the list is empty, such as Paused, still shows there). A bar at the bottom shows the Daily farm line when it is on, else
+  the zone you are in, and at its right how far the session goal is (**Goal 76%**, **Goal reached**; the gold goal, else
+  the minutes goal). The goal's target (`76% of 500g`) is in the hover breakdown, which you get over the strip (without it,
+  over the right end of the bottom bar). When the window is too small the strip shrinks before the drops do:
+  the third column first (in a narrow window), then the strip becomes one line (a low or narrow window): the gold per
+  hour, **Total** and the total side by side; the 15 minute rate is then in the hover breakdown. The drops and the bar
+  always stay. At the default size you see the three columns; at the smallest size with four drops, the one line. The
+  other skins keep the compact window as it was.
 - **Graphite Session tab**: with the Graphite skin the Session tab shows four tiles in place of the table (the other tabs
   keep it): **Gold/h** is the Total rate in gold, with the items per hour and the raw gold per hour under it (only the
   items when Raw gold has no row of its own); **Session** is the clock, with Running, Paused (stopped), Resting or
@@ -402,7 +414,8 @@ and a sunken list, like the game's profession windows.
 labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
 Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
 (without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
-very bottom (see "Graphite Session tab" below). The other skins keep the framed tags, the plain Top finds lines and the table.
+very bottom (see "Graphite Session tab" below), and the compact window gets a stat strip and a bottom bar (see "Graphite
+compact window"). The other skins keep the framed tags, the plain Top finds lines, the table and the compact window as it was.
 Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After

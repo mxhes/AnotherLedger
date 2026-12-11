@@ -96,6 +96,12 @@ h.test("Fonts.install: the stat tile fonts have their own px size and follow the
   h.eq(created.AnotherLedgerStatLabel.size, 10)
   h.eq(created.AnotherLedgerStatSub.size, 11)
   h.eq(created.AnotherLedgerStatSub.file ~= ns.Theme.fontFiles.interSemiBold, true)
+  -- the compact strip's label, value and the bar's text
+  h.eq(created.AnotherLedgerCompactStatLabel.size, 10)
+  h.eq(created.AnotherLedgerCompactStatValue.size, 16)
+  h.eq(created.AnotherLedgerCompactStatValue.file, ns.Theme.fontFiles.interSemiBold)
+  h.eq(created.AnotherLedgerCompactBar.size, 11)
+  h.eq(s.compactStripValueHeight, 20)
   h.eq(s.statValueHeight, 24)
   -- a larger totals size scales the fonts and the tile heights
   ns.UI.Fonts.applySizes({ settings = { fontSizeTotals = 15 } })
@@ -104,6 +110,11 @@ h.test("Fonts.install: the stat tile fonts have their own px size and follow the
   h.eq(s.statValueHeight, 30) -- 24 * 15 / 12
   h.eq(s.statBarHeight, 30)
   h.eq(s.statLabelHeight, 15)
+  h.near(created.AnotherLedgerCompactStatValue.size, 16 * 15 / 12)
+  h.eq(s.compactStripValueHeight, 25) -- 20 * 15 / 12
+  h.eq(s.compactBarHeight, 25)
+  h.eq(s.compactColMin, 80) -- 64 * 15 / 12
+  h.eq(s.compactChipRowHeight, 22) -- the rows keep their height
 end)
 
 h.test("Fonts.install: the largest totals size widens the table columns and the minimum width", function()
