@@ -138,6 +138,16 @@ clock is stopped).
   hour, **Total** and the total side by side; the 15 minute rate is then in the hover breakdown. The drops and the bar
   always stay. At the default size you see the three columns; at the smallest size with four drops, the one line. The
   other skins keep the compact window as it was.
+- **Graphite zone ranking**: with the Graphite skin History > Zones shows, under the period pills, up to
+  three full-width rows for the zones with the best average gold per hour (the same figure as the list's gold per
+  hour, with your counting options): a **#1** chip (gold; **#2** and **#3** grey), the zone, how many sessions
+  it has (`5 sessions`) and its rate on the right, a bar relative to the best zone, and under it, for #2 and #3,
+  how far below #1 it is (`-21% vs #1`), then the time you farmed there, the items looted and the item worth most
+  (`top:` in its quality color). Only zones with at least the Daily farm's **min. time** are ranked, so
+  with fewer than three such zones you see fewer rows, with none no rows. Hover a row for the zone's tooltip;
+  click it to open the zone in the list below (click again to close it). The list keeps everything it had
+  (subzones, items, sorts, Daily farm star, footer). In a low window the ranking shows two rows, one or none, so
+  the list always keeps room for at least three rows. The other skins show the period as a button and no ranking.
 - **Graphite Session tab**: with the Graphite skin the Session tab shows four tiles in place of the table (the other tabs
   keep it): **Gold/h** is the Total rate in gold, with the items per hour and the raw gold per hour under it (only the
   items when Raw gold has no row of its own); **Session** is the clock, with Running, Paused (stopped), Resting or
@@ -217,6 +227,15 @@ items.
   the tooltip has the full name). Hover the footer to see which items have no
   auction price yet (`2 without AH price (marked ?)`); it also says why: no
   price addon and no scan yet, or your price sources don't know those items.
+  The button at the right of the sub-tabs picks the **period**: **Today**,
+  **7 days**, **30 days** or **All time** (the default; each profile keeps its
+  own). Only the saved sessions that started in it are added up (days are
+  calendar days), the running session always counts, and the list, the
+  footer and the Graphite ranking follow; the footer's hover names the period.
+  The Daily farm, Mobs and Sessions always read all of your History.
+  With the Graphite skin the period is a row of four pills above the list
+  instead of the button, and under them the three best zones are ranked
+  (see "Graphite zone ranking").
 - **History > Mobs**: what each kind of mob and gathering node gave you, over
   the same sessions as Zones: how often you looted it, the value of its loot
   plus its gold, and the value per corpse or node looted. Gathering nodes say
@@ -415,7 +434,8 @@ labels with a gold line under the chosen one, and a darker bar behind the title 
 Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
 (without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
 very bottom (see "Graphite Session tab" below), and the compact window gets a stat strip and a bottom bar (see "Graphite
-compact window"). The other skins keep the framed tags, the plain Top finds lines, the table and the compact window as it was.
+compact window"). History > Zones gets period pills and a ranking of the best zones (see "Graphite zone ranking"). The
+other skins keep the framed tags, the plain Top finds lines, the table, the compact window and the Zones list as it was.
 Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After

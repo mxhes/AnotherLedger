@@ -64,6 +64,7 @@ UI\Broker.lua
 UI\ItemTooltip.lua
 UI\ScanButton.lua
 UI\RowSwitch.lua
+UI\ZoneRanking.lua
 UI\Ledger.lua
 Core.lua
 CorePrices.lua

@@ -126,6 +126,42 @@ and remove both once it is confirmed.
   compact <-> full, and changing a color preset, leave nothing behind and
   recolor at once. Not run in the client yet.
 
+- [ ] **Zones period** (History > Zones, every skin; Modern first): the button
+  at the right end of the sub-tab row says All time; the menu lists Today,
+  7 days, 30 days, All time with the current one marked. Picking one redraws the
+  list, the footer and the header count for only the sessions that started in
+  it (a session saved yesterday is out of Today, in 7 days; the running session
+  is always in), the footer hover says "Period: ...". It stays after /reload and
+  is per profile (another profile starts on All time). The Daily farm strip,
+  History > Mobs and Sessions do not change with it. With a large History
+  switching the period does not freeze the client (it says "Valuing your
+  History..." for a moment, then fills in). The button fits in German
+  (Heute, 7 Tage, 30 Tage, Gesamt) and the sub-tab strip beside it is not
+  squeezed. Not run in the client yet.
+
+- [ ] **Graphite zone ranking** (Skin > Graphite, History > Zones): under the
+  sub-tabs a row of four pills (24 px, Today / 7 days / 30 days / All time;
+  the chosen one has the gold edge and gold text on a dark gold fill, the
+  others the button fill, the edge lights on hover) with "by gold/h" at the
+  right when it fits; the sub-tab row has no period button. Under the pills up
+  to three rows, 48 px each with a 4 px gap: #1 with a gold edge, gold chip and
+  gold rate, #2 / #3 grey chip, edge and rate; zone name bold (cut before the
+  "N sessions" note, the note goes when even a short name does not fit), the
+  rate on the right; a 4 px bar (#1 gold, others grey) relative to #1; the
+  third line (11 px) "-21% vs #1 . 6h 12m . 241 items . top: Item" with the
+  item in its quality color, no vs part on #1. Hover a row: the same tooltip as
+  its list row; click: the zone opens in the list and scrolls to the top, a
+  second click closes it. Rows are only zones with the Daily farm's minimum
+  time; with fewer than three you see fewer, with none just the pills. Pills
+  switch the period and the ranking follows (sessions count, items, top item).
+  Resize slowly from tall to the minimum height (414 on Graphite): 3 -> 2 -> 1
+  -> 0 rows and the list always keeps three rows; the pills stay. Larger Totals
+  text size grows the rows and still fits; English and German; Coin icons /
+  Large amounts do not overflow the rate. Switching Modern <-> Graphite (also
+  while on Zones), changing a color preset or color, compact <-> full and
+  another sub-tab leave nothing behind and recolor at once. Not run in the
+  client yet.
+
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs

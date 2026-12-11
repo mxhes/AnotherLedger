@@ -375,6 +375,12 @@ local function build(db)
   -- them (Window.setSubtabRow).
   header.row4 = makeRow(header, header.row3, false)
   header.row4:Hide()
+  -- Row 5: the Zones period pills and ranking rows (skin Graphite,
+  -- UI/ZoneRanking.lua), under the sub-tabs; as high as the block
+  -- (Window.setZoneBlock), collapsed while there is none.
+  header.row5 = makeRow(header, header.row4, false)
+  header.row5:SetHeight(COLLAPSED_ROW)
+  header.row5:Hide()
 
   -- In the titles color (option "Titles and totals"), like the options title.
   local title = ns.UI.Widgets.text(header.row1, T.fonts.title, T.colors.gold)
@@ -655,35 +661,58 @@ function Window.applySizes()
   end
 end
 
--- The optional parts shown right now: sub-tab row, Daily farm row, Top finds.
-local optionalRows = { subtab = false, farm = false, topBox = false, statusBar = false }
+-- The optional parts shown right now: sub-tab row, Daily farm row, Top finds,
+-- the height of the Zones block under the sub-tabs (0: none).
+local optionalRows = { subtab = false, farm = false, topBox = false, statusBar = false, zones = 0 }
 
 -- Pure. Which parts of the window a mode shows. Full: the filter and tab rows,
 -- list and footer (the Daily farm row, sub-tab row and Top finds follow their
 -- own setters); compact: only the compact body.
 function Window.modeParts(mode)
   if mode == "compact" then
-    return { row2 = false, rowFarm = false, row3 = false, row4 = false, listArea = false, footer = false,
-      topBox = false, compact = true }
+    return { row2 = false, rowFarm = false, row3 = false, row4 = false, row5 = false, listArea = false,
+      footer = false, topBox = false, compact = true }
   end
   return { row2 = true, row3 = true, listArea = true, footer = true, compact = false }
 end
 
--- Pure. Header height: the three fixed rows plus each optional row shown;
--- compact mode has the title row only.
-function Window.headerHeight(subtab, farm, mode)
+-- Pure. Header height: the three fixed rows plus each optional row shown
+-- (and `zones`, the height of the Zones block under the sub-tabs, 0 or nil:
+-- none); compact mode has the title row only.
+function Window.headerHeight(subtab, farm, mode, zones)
   local S = theme().sizes
   if mode == "compact" then return S.headerRowHeight end
   local h = S.headerHeight
   if subtab then h = h + S.headerRowHeight end
   if farm then h = h + S.headerRowHeight end
+  if subtab and type(zones) == "number" and zones > 0 then h = h + zones end
   return h
+end
+
+-- The header's height without the Zones block, as it is now (the block fits
+-- itself into what the window leaves, UI/ZoneRanking.lua).
+function Window.baseHeaderHeight()
+  return Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode, 0)
 end
 
 local function applyHeaderHeight()
   local frame = Window.frame
   if not (frame and frame.header) then return end
-  frame.header:SetHeight(Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode))
+  frame.header:SetHeight(Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode,
+    optionalRows.zones))
+end
+
+-- Row 5 under the sub-tabs is `height` high (0: collapsed); the list below
+-- moves with the header.
+function Window.setZoneBlock(height)
+  local frame = Window.frame
+  if not (frame and frame.header and frame.header.row5) then return end
+  if type(height) ~= "number" or height ~= height or height < 0 then height = 0 end
+  optionalRows.zones = height
+  local row = frame.header.row5
+  row:SetHeight(height > 0 and height or COLLAPSED_ROW)
+  row:SetShown(height > 0 and optionalRows.subtab and not compact())
+  applyHeaderHeight()
 end
 
 -- Shows or hides header row 4 (sub-tabs); the list area below the header
@@ -693,6 +722,7 @@ function Window.setSubtabRow(shown)
   if not (frame and frame.header and frame.header.row4) then return end
   optionalRows.subtab = shown and true or false
   frame.header.row4:SetShown(optionalRows.subtab and not compact())
+  frame.header.row5:SetShown(optionalRows.zones > 0 and optionalRows.subtab and not compact())
   applyHeaderHeight()
 end
 
@@ -732,6 +762,7 @@ function Window.applyMode(mode)
   h.row3:SetShown(parts.row3)
   h.rowFarm:SetShown(full and optionalRows.farm)
   h.row4:SetShown(full and optionalRows.subtab)
+  h.row5:SetShown(full and optionalRows.subtab and optionalRows.zones > 0)
   frame.listArea:SetShown(parts.listArea)
   frame.footer:SetShown(parts.footer)
   frame.topBox:SetShown(full and optionalRows.topBox)

@@ -63,6 +63,10 @@ DB.defaults = {
     dailyFarmMinutes = 20,
     -- The Daily farm only picks places whose map fits your level.
     dailyFarmLevel = false,
+    -- History > Zones adds up this period of saved sessions: "today", "7",
+    -- "30" or "all" (the switch of the sub-tab row, UI/RowSwitch.lua; not an
+    -- option of the panel, but saved with the profile).
+    zonePeriod = "all",
     -- Top finds block under the footer table.
     showTopFinds = true,
     -- Compact mode: how many last drops it lists (0..4).

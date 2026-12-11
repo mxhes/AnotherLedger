@@ -23,7 +23,7 @@ end
 
 local FILES = { "Util.lua", "Money.lua", "Theme.lua", "Tooltip.lua", "DB.lua", "Sources/Sources.lua",
   "Sources/TSM.lua", "Sources/Auctionator.lua", "Sources/Scan.lua", "Options.lua", "OptionsLook.lua",
-  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "StatTiles.lua", "UI/Summary.lua", "UI/Compact.lua" }
+  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "UI/ZoneRanking.lua", "StatTiles.lua", "UI/Summary.lua", "UI/Compact.lua" }
 
 -- The addon loaded with the client language `loc`.
 local function loadAs(loc)
@@ -112,7 +112,12 @@ local function checkLocale(loc, problems)
   local labels = {}
   for i, key in ipairs(UI.Tabs.KEYS) do labels[i] = UI.Tabs.label(key) end
   rows.tabs = UI.Tabs.rowNeed(tabWidths(labels))
-  local period = math.max(fit(S.tradePeriodWidth, UI.TradePeriod.labels()), fit(S.tradePeriodWidth, UI.MobKind.labels()))
+  local period = math.max(fit(S.tradePeriodWidth, UI.TradePeriod.labels()), fit(S.tradePeriodWidth, UI.MobKind.labels()),
+    fit(S.tradePeriodWidth, UI.ZonePeriod.labels()))
+  -- The Zones period pills (skin Graphite) in one row, the labels in the 12 pt tab font.
+  local pillTexts = {}
+  for i, label in ipairs(UI.ZonePeriod.labels()) do pillTexts[i] = est(label, big) end
+  rows["zone pills"] = UI.ZoneRanking.pillsNeed(pillTexts)
   for _, key in ipairs(UI.Tabs.KEYS) do
     local subs = UI.Tabs.subtabs(key)
     if subs then

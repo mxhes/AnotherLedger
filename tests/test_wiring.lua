@@ -5224,7 +5224,8 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   local ns, T = ctx.ns, ctx.ns.Theme
   h.eq(ns.Options.get(ns.db, "skin"), "modern")
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false })
+    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
+    zoneRanking = false })
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
@@ -5695,5 +5696,204 @@ h.test("wiring: picking Modern sets its font and colors; another skin keeps them
   h.eq(T.style.border, "thin"); h.eq(T.style.tabs, "folder")
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
+  h.eq(ctx.errors, {})
+end)
+
+-- ---------------------------------------------------------------------------
+-- Zones period and ranking (skin Graphite)
+
+local function zoneWorld()
+  local ctx = boot({ now = 1796000000 })
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  local now = ctx.now
+  -- id -> qty per zone; every item is 25 c at the vendor (the stub client)
+  local function entry(startedAt, zones)
+    local e = { startedAt = startedAt, elapsed = 3600, gold = 0, nItems = 0, vendor = 0, ah = 0, items = {}, zones = {} }
+    for zone, z in pairs(zones) do
+      local subItems = {}
+      for id, qty in pairs(z.items) do
+        local it = e.items[id] or { id = id, key = id, link = "|cffffffff|Hitem:" .. id .. "::::::::60:::::::::|h[Item" .. id .. "]|h|r",
+          qty = 0, lastSeen = startedAt }
+        it.qty = it.qty + qty
+        e.items[id], subItems[id] = it, qty
+      end
+      e.zones[zone] = { subs = { Sub = { time = z.time, gold = 0, items = subItems } } }
+    end
+    return e
+  end
+  local history = ns.chardb.history
+  history[#history + 1] = entry(now - 3600, {
+    Fast = { time = 3600, items = { [2589] = 60, [2592] = 40 } },
+    Mid = { time = 3600, items = { [2589] = 40 } },
+    Short = { time = 600, items = { [2589] = 90 } } })
+  history[#history + 1] = entry(now - 3 * 86400, { Slow = { time = 3600, items = { [2589] = 10 } },
+    Mid = { time = 3600, items = { [2592] = 20 } } })
+  history[#history + 1] = entry(now - 20 * 86400, { Old = { time = 3600, items = { [2589] = 200 } } })
+  ns.History.changed()
+  return ctx
+end
+
+h.test("wiring: Zones under Graphite shows period pills and ranking rows; under Modern the native period button", function()
+  local ctx = zoneWorld()
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, W, Z, P = ns.UI.Ledger, ns.UI.Window, ns.UI.ZoneRanking.instance, ns.UI.ZonePeriod
+  local ZR = ns.UI.ZoneRanking
+  local frame = W.frame
+  L.setTab("history")
+  L.setSubtab("zones")
+  local farm = ns.UI.DailyFarm.shown == true
+  -- Modern: the button on the sub-tab row, no pills, no ranking, no extra row
+  h.eq(L.view.kind, "zones")
+  h.eq(P.button:IsShown(), true); h.eq(P.button:GetText(), "All time")
+  h.eq(Z.holder:IsShown(), false)
+  h.eq(frame.header.row5:IsShown(), false)
+  h.eq(#L.view.ranking, 0)
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", 0))
+  h.eq(#L.view.rows, 5) -- Fast, Mid, Slow, Short, Old
+
+  -- Graphite: pills and three ranking rows, the button gone
+  ns.Options.pick(ns.db, "skin", "graphite")
+  frame:SetSize(380, 600)
+  L.refresh()
+  h.eq(P.button:IsShown(), false)
+  h.eq(Z.holder:IsShown(), true); h.eq(frame.header.row5:IsShown(), true)
+  h.eq(#L.view.ranking, 3)
+  h.eq(Z.n, 3)
+  h.eq(frame.header.row5._h, ZR.blockHeight(3))
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", ZR.blockHeight(3)))
+  h.eq(#L.view.rows, 5) -- the list keeps every zone
+  local function names()
+    local out = {}
+    for i = 1, 3 do out[i] = Z.rows[i].frame:IsShown() and Z.rows[i].name:GetText() or false end
+    return out
+  end
+  -- all time: Old (200 items in an hour) first, Short (10 minutes) is under the Daily farm's minimum
+  h.eq(names(), { "Old", "Fast", "Mid" })
+  h.eq(Z.rows[1].chipText:GetText(), "#1"); h.eq(Z.rows[3].chipText:GetText(), "#3")
+  h.eq(Z.rows[1].rate:GetText(), L.view.ranking[1].rateText)
+  h.eq(Z.rows[1].sessions:GetText(), "\194\183 1 session")
+  h.eq(Z.rows[2].sessions:GetText(), "\194\183 1 session")
+  h.eq(Z.rows[2].detail:GetText():find("^\226\136\146%d+%% vs #1 \194\183 1h 0m \194\183 100 items \194\183 top: |cff") ~= nil, true)
+  h.eq(Z.rows[1].detail:GetText():find("^1h 0m") ~= nil, true) -- #1 has no vs part
+  h.eq(Z.rows[1].track:IsShown(), true)
+  h.eq(Z.rows[1].bar._w, Z.rows[1].track._w) -- #1's bar fills the track
+  h.eq(Z.rows[2].bar._w < Z.rows[1].bar._w, true)
+  -- the pills: four, the chosen one marked
+  h.eq(#Z.pills, 4)
+  h.eq({ Z.pills[1].text:GetText(), Z.pills[2].text:GetText(), Z.pills[3].text:GetText(), Z.pills[4].text:GetText() },
+    { "Today", "7 days", "30 days", "All time" })
+  h.eq({ Z.pills[1].chosen, Z.pills[2].chosen, Z.pills[3].chosen, Z.pills[4].chosen }, { false, false, false, true })
+  -- hover shows the zone row's tooltip (built on hover), a click opens the zone in the list
+  Z.rows[2].frame._scripts.OnEnter(Z.rows[2].frame)
+  Z.rows[2].frame._scripts.OnClick(Z.rows[2].frame)
+  h.eq(L.zoneOpen.zone, "Fast")
+  h.eq(ns.View.indexOf(L.view.rows, "s:Fast\1Sub") ~= nil, true) -- its subzone is listed
+  Z.rows[2].frame._scripts.OnClick(Z.rows[2].frame)
+  h.eq(L.zoneOpen.zone, nil)
+
+  -- the period: a pill changes the list, the ranking, the footer and is saved with the profile
+  Z.pills[2].frame._scripts.OnClick(Z.pills[2].frame)
+  h.eq(ctx.env.AnotherLedgerDB.settings.zonePeriod, "7")
+  h.eq(ctx.env.AnotherLedgerDB.zonePeriod, nil)
+  h.eq(L.view.period, "7")
+  h.eq(#L.view.rows, 4) -- Old is out; Short stays (today)
+  h.eq(names(), { "Fast", "Mid", "Slow" })
+  h.eq({ Z.pills[1].chosen, Z.pills[2].chosen, Z.pills[3].chosen, Z.pills[4].chosen }, { false, true, false, false })
+  h.eq(Z.rows[2].sessions:GetText(), "\194\183 2 sessions") -- Mid: both sessions of the week
+  h.eq(L.view.scope:find("Period: 7 days.", 1, true) ~= nil, true)
+  Z.pills[1].frame._scripts.OnClick(Z.pills[1].frame)
+  h.eq(L.view.period, "today")
+  h.eq(names(), { "Fast", "Mid", false }) -- Slow is a session of 3 days ago
+  h.eq(Z.n, 2)
+  h.eq(frame.header.row5._h, ZR.blockHeight(2))
+  h.eq(L.view.scope:find("Period: Today.", 1, true) ~= nil, true)
+  Z.pills[4].frame._scripts.OnClick(Z.pills[4].frame)
+  h.eq(L.view.period, "all"); h.eq(L.view.scope:find("Period:", 1, true), nil)
+  h.eq(Z.n, 3)
+
+  -- a low window: fewer rows (3 -> 2 -> 1 -> 0), the list keeps statGridListRows rows
+  local S = T.sizes
+  local seen = {}
+  for height = 600, 330, -2 do
+    frame:SetSize(380, height)
+    L.refresh()
+    seen[Z.n] = true
+    local listRows = (height - 24 - W.baseHeaderHeight() - ZR.pillsHeight() - ZR.blockHeight(Z.n) + ZR.pillsHeight()
+      - ns.UI.Summary.tableLayout(L.view).height) / S.rowHeight
+    if height >= S.minHeight then h.eq(listRows >= S.statGridListRows, true, "height " .. height) end
+    h.eq(frame.header.row5._h, ZR.blockHeight(Z.n))
+  end
+  h.eq(seen[3] and seen[2] and seen[1] and seen[0], true)
+  frame:SetSize(380, 600)
+  L.refresh()
+  h.eq(Z.n, 3)
+
+  -- Sessions and Mobs: no pills, no ranking, no extra row, no Zones period button
+  L.setSubtab("sessions")
+  h.eq(Z.holder:IsShown(), false); h.eq(frame.header.row5:IsShown(), false)
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", 0))
+  h.eq(P.button:IsShown(), false)
+  L.setSubtab("mobs")
+  h.eq(Z.holder:IsShown(), false); h.eq(P.button:IsShown(), false)
+  L.setSubtab("zones")
+  h.eq(Z.holder:IsShown(), true); h.eq(Z.n, 3)
+
+  -- compact mode takes the block away with the rest of the full layout
+  slash(ctx, "compact")
+  h.eq(frame.header.row5:IsShown(), false)
+  slash(ctx, "compact")
+  h.eq(frame.header.row5:IsShown(), true)
+
+  -- back to Modern at once: the native button with the saved period, nothing left over
+  Z.pills[3].frame._scripts.OnClick(Z.pills[3].frame)
+  ns.Options.pick(ns.db, "skin", "modern")
+  L.refresh()
+  h.eq(Z.holder:IsShown(), false); h.eq(frame.header.row5:IsShown(), false)
+  h.eq(P.button:IsShown(), true); h.eq(P.button:GetText(), "30 days")
+  h.eq(#L.view.ranking, 0)
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", 0))
+  h.eq(L.view.period, "30")
+  P.set("7")
+  h.eq(L.view.period, "7"); h.eq(P.button:GetText(), "7 days")
+  -- and to Graphite again
+  ns.Options.pick(ns.db, "skin", "graphite")
+  frame:SetSize(380, 600)
+  L.refresh()
+  h.eq(Z.holder:IsShown(), true); h.eq(P.button:IsShown(), false)
+  h.eq(Z.pills[2].chosen, true)
+  h.eq(Z.n, 3)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the Zones period is saved per profile, the Daily farm and Mobs ignore it", function()
+  local ctx = zoneWorld()
+  local ns = ctx.ns
+  local L, P = ns.UI.Ledger, ns.UI.ZonePeriod
+  L.setTab("history")
+  L.setSubtab("zones")
+  local before = L.view.dailyFarm
+  P.set("today")
+  h.eq(ns.db.settings.zonePeriod, "today")
+  h.eq(#L.view.rows, 3) -- Fast, Mid, Short: today's session only
+  -- the farm pick is the same as with all time (it reads all of History)
+  h.eq(type(L.view.dailyFarm), type(before))
+  if before then h.eq(L.view.dailyFarm.best.zone, before.best.zone) end
+  L.setSubtab("mobs")
+  L.refresh()
+  h.eq(L.view.kind, "mobs")
+  -- another profile has its own period; the first keeps its
+  ns.Profiles.create(ns.db, "Other", nil)
+  ns.Profiles.activate(ns.db, ns.chardb, "Other")
+  h.eq(P.current(ns.db), "all")
+  P.set("30")
+  ns.Profiles.activate(ns.db, ns.chardb, "Default")
+  h.eq(P.current(ns.db), "today")
+  -- a copy of a profile takes its period along; a reset puts it back to all time
+  ns.Profiles.create(ns.db, "Copy", ns.db.settings)
+  ns.Profiles.activate(ns.db, ns.chardb, "Copy")
+  h.eq(P.current(ns.db), "today")
+  ns.Profiles.reset(ns.db)
+  h.eq(P.current(ns.db), "all")
   h.eq(ctx.errors, {})
 end)

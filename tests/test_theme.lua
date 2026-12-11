@@ -259,8 +259,9 @@ end)
 
 h.test("Theme.style starts as Modern; setStyle validates", function()
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false })
-  h.eq(T.SKIN_FLAGS, { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip" })
+    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
+    zoneRanking = false })
+  h.eq(T.SKIN_FLAGS, { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" })
   for _, flag in ipairs(T.SKIN_FLAGS) do
     h.eq(T.setStyle(flag, "yes"), false); h.eq(T.style[flag], false)
     h.eq(T.setStyle(flag, true), true); h.eq(T.style[flag], true)

@@ -269,10 +269,15 @@ local function zoneScope()
 end
 
 -- Zones and Mobs: the scope on the view, and in the header count when they
--- add up every character (so their totals differ from Sessions').
+-- add up every character (so their totals differ from Sessions'). `period`
+-- (Zones, "today" / "7" / "30"; nil = all time) is named in the scope.
 local L_ALL_CHARS = L[", all chars"]
-local function withScope(view)
+local L_SCOPE_PERIOD = L["Period: %s."]
+local function withScope(view, period)
   view.scope = zoneScope()
+  if period and period ~= "all" and ns.UI.ZonePeriod then
+    view.scope = view.scope .. " " .. string.format(L_SCOPE_PERIOD, ns.UI.ZonePeriod.label(period))
+  end
   if view.headerInfo and ns.Util.setting("accountZones", true) then
     view.headerInfo = view.headerInfo .. L_ALL_CHARS
   end
@@ -358,7 +363,17 @@ Tabs.define({
         if type(ledger.zoneOpen) ~= "table" then ledger.zoneOpen = {} end
         local entries = zoneEntries(ctx)
         zoneItemIDs = itemIDsOf(entries, ctx.opts.historyKey)
-        return withScope(ns.View.buildZones(entries, ctx.opts, ledger.zoneOpen))
+        -- Only Zones reads the period and the ranking (Mobs and the Daily farm
+        -- add up all of History); the ranking is skin Graphite's.
+        local opts = ctx.opts
+        local period = ns.UI.ZonePeriod and ns.UI.ZonePeriod.current(ns.db) or nil
+        opts.zonePeriod = period
+        opts.zoneRanking = ns.Theme ~= nil and ns.Theme.style.zoneRanking == true
+        opts.rankMinSeconds = ns.Util.setting("dailyFarmMinutes", 20) * 60
+        local ok, view = pcall(ns.View.buildZones, entries, opts, ledger.zoneOpen)
+        opts.zonePeriod, opts.zoneRanking, opts.rankMinSeconds = nil, nil, nil
+        if not ok then error(view, 0) end
+        return withScope(view, period)
       end,
       -- Item info arrives in bursts (hundreds at login): look the item up in
       -- the IDs of the last build instead of gathering every History again.

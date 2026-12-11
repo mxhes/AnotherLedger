@@ -26,7 +26,8 @@ Fonts.GROUPS = {
       "statSub", "statBar", "statBarBold", "compactStatLabel", "compactStatValue", "compactBar" },
     sizes = { "footerRowHeight", "footerNoteHeight", "topRowHeight", "topCardHeight", "topCardIcon",
       "statLabelHeight", "statValueHeight", "statValueSmallHeight", "statSubHeight", "statBarHeight",
-      "compactStripLabelHeight", "compactStripValueHeight", "compactBarHeight", "compactColMin" } },
+      "compactStripLabelHeight", "compactStripValueHeight", "compactBarHeight", "compactColMin",
+      "rankLine1Height", "rankChipHeight" } },
   { option = "fontSizeTitles", nominal = 16, fonts = { "topHeader" }, sizes = { "topHeaderHeight" } },
 }
 

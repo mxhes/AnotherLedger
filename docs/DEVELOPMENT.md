@@ -62,13 +62,14 @@ only inside functions.
 | `UI/Window.lua` | the frame: header rows, list area, footer, compact area, sizes per layout |
 | `UI/Rows.lua`, `UI/Header.lua`, `UI/Summary.lua`, `UI/FilterBar.lua` | list rows, header buttons and clock, footer table and Top finds, filter bar |
 | `UI/StatGrid.lua` | the Graphite stat tiles and the status bar (widgets) |
+| `UI/ZoneRanking.lua` | the Graphite Zones period pills and ranking rows (header row 5; widgets and the pure fit rule) |
 | `UI/Tabs.lua` | tab registry and tab buttons |
 | `UI/DailyFarm.lua`, `UI/Compact.lua` | the Daily strip; the compact layout's body |
 | `UI/OptionsPanel.lua` | the options panel and the page in the game's options window |
 | `UI/Minimap.lua`, `UI/Broker.lua` | own minimap button; LibDataBroker source and LibDBIcon button |
 | `UI/ItemTooltip.lua` | drop chances in the game's item tooltips (hooked at login) |
 | `UI/ScanButton.lua` | the AnotherLedger scan button on the auction house window |
-| `UI/RowSwitch.lua` | switches at the right end of the sub-tab row: the Trade tab's 7 days / 30 days / All (`UI.TradePeriod`, db.tradePeriod) and History > Mobs' All / Mobs / Nodes (`UI.MobKind`, db.mobKind) |
+| `UI/RowSwitch.lua` | switches at the right end of the sub-tab row: the Trade tab's 7 days / 30 days / All (`UI.TradePeriod`, db.tradePeriod), History > Mobs' All / Mobs / Nodes (`UI.MobKind`, db.mobKind) and History > Zones' Today / 7 days / 30 days / All time (`UI.ZonePeriod`, `db.settings.zonePeriod`, saved with the profile) |
 | `UI/Export.lua` | the copy box (CSV, `/way` line) |
 | `UI/Ledger.lua` | controller: builds the view of the shown tab and feeds the parts |
 | `Core.lua` | events: login, loot capture, bank scan, redraw requests, session goals, zone sessions, rate samples; `Core.events` is the event table every Core file adds to; `Core.refreshUI` / `requestRefresh` / `dataChanged` for the other Core files |
@@ -247,7 +248,7 @@ Each of these is one call in one place; the UI never names them.
   never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
   Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
   Graphite skin also sets the skin-only flags `Theme.SKIN_FLAGS`
-  (`headerBar`, `filledTags`, `topCards`, `statTiles`, `compactStrip`; `Theme.style` holds them, a skin
+  (`headerBar`, `filledTags`, `topCards`, `statTiles`, `compactStrip`, `zoneRanking`; `Theme.style` holds them, a skin
   names the ones it has): properties of the skin, not parts (no option, not
   in `Options.SKIN_PARTS`, no "(edited)"). The `skin` option's `apply` writes
   all of them on every pick and at login (before the part options; a flag the
@@ -260,7 +261,8 @@ Each of these is one call in one place; the UI never names them.
   filled chips (see "Source tags"). `topCards`: `UI/Summary.lua` draws the
   Top finds as cards (see "Top finds cards"). `statTiles`: the Session tab's
   footer shows stat tiles and a status bar (see "Stat tiles"). `compactStrip`:
-  the compact body is the stat strip, chip drops and footer bar (see "Compact"). `Summary.attach` registers a
+  the compact body is the stat strip, chip drops and footer bar (see "Compact"). `zoneRanking`:
+  History > Zones gets period pills and ranking rows (see "Zones period and ranking"). `Summary.attach` registers a
   `Widgets.onSkin` hook that, when `Summary.skinKey()` changed, runs
   `Fonts.applySizes` (the window minimum follows `requiredWindowHeight`) and
   `Ledger.relayout` (rows measure their tags again, cards are placed again).
@@ -523,7 +525,8 @@ Each of these is one call in one place; the UI never names them.
   `Ledger.tick` redraws it again. Valuations are kept least recently used
   first (`MAX_VALUATIONS`), so the shown one survives while the next is made.
   Valuing all of History with TSM in one frame raised "script ran too long".
-  Only an opened place or mob sorts
+  The Zones period (see "Zones period and ranking") keeps one more set of sums
+  per period next to these (`cache.periods`). Only an opened place or mob sorts
   its rows (`collect(items, opts, unsorted)`). `lua tests/bench_zones.lua
   [sessions]` times the views over a made-up History (not part of the run).
 - **History prices**: an entry keeps the unit prices its totals were made of
@@ -866,6 +869,54 @@ Each of these is one call in one place; the UI never names them.
   cached over `History.version`, the day and the options it reads; the
   running session's Total rate counts too (`StatTiles.footer`). Letter
   spacing of the capital labels is not possible in the client's fonts.
+- **Zones period and ranking** (`ViewZones.lua`, `UI/RowSwitch.lua`,
+  `UI/ZoneRanking.lua`). *Period*: `UI.ZonePeriod` (a `RowSwitch` with
+  `profile = true`: its choice lives in `db.settings.zonePeriod`) says Today / 7 days /
+  30 days / All time (default All time). `UI/Tabs.lua`'s Zones build passes it as
+  `opts.zonePeriod`; only `View.buildZones` reads it (`View.zoneSince(period, now,
+  dateFn)` -> `{ key, day }`, nil for all time), Mobs, the Daily farm (which has
+  its own `dailyFarm` call with no period), the Sessions list and the CSV export
+  keep all of History. A saved entry counts when `dateFn("%Y-%m-%d", startedAt)` is
+  on or after `day` (`View.inZoneSince`); the running session (`live`) always
+  counts. `day` is counted from the middle of today (`now - seconds since
+  midnight + 12 h - (days - 1) * 86400`), so a day of 23 or 25 hours moves
+  nothing; the key (`"7:2026-12-05"`) changes with the day, not the second.
+  *Cache key*: the all-time sums (`cache.zones`, shared with Mobs and the Daily
+  farm) are untouched; each period has its own sums in `cache.periods[key]`
+  (the saved entries of the period added up once per History key, three kept,
+  least recently used first; dropped with the History key). The valuations
+  (budgeted by `opts.expired`) are tracked under their own kind
+  `"zones|<key>"` in `readySums`, so a finished all-time valuation never
+  counts as a finished week. `aggregateZones` also counts, per zone, the
+  entries that have recorded time in it (`sessions`).
+  *Pills* (skin Graphite, `Theme.style.zoneRanking`): `UI/ZoneRanking.lua` is a
+  Ledger part drawing into `header.row5`, a header row under the sub-tabs whose
+  height is `Window.setZoneBlock(height)` (`Window.headerHeight(subtab, farm,
+  mode, zones)` adds it; the list area below follows by anchoring; compact mode
+  and every other sub-tab have none). The four pills (`Theme.sizes.pill*`, fill
+  `buttonFill`, edge `buttonEdge`; the chosen one: edge `goldLine`, text `gold`,
+  fill `Theme.pillFill()` = `panelTint` mixed `skinScales.pillMix` with `gold`)
+  call `ZonePeriod.set`; the `ZonePeriod` button on the sub-tab row hides
+  while the flag is set (`RowSwitch` `hidden`). Every other skin keeps the
+  button. The note "by gold/h" sits right of the pills when it fits.
+  *Ranking rows*: `opts.zoneRanking` (set by the Zones tab from the flag) makes
+  `View.buildZones` rank the zone rows by their gold per hour: zones with
+  at least `opts.rankMinSeconds` (the Daily farm's "min. time" option) of
+  recorded time and a rate above 0, ties by longer time then name, at most
+  `View.RANK_MAX` (3), as `view.ranking` (`View.rankZones`: rank, `rateText`,
+  `fraction` of #1, `vsPercent`, time, items looted = the quantities of the
+  zone's listed item rows (so the filter and the ignore list apply), sessions,
+  the top item = the highest `bestTotal` per item over its subzones, and the
+  zone row's `hint`). The texts are `View.rankingSessions` / `rankingDetail`.
+  A row (`Theme.sizes.rank*`, 48 px at the default font size; its first line,
+  chip and the rows' fonts follow the totals text size) shows the hover tooltip
+  of its zone row and `Ledger.showZone(zoneKey)` on a click (toggles the zone
+  like its list row, scrolls it to the top). *Fit rule*: the list under the block
+  keeps `Theme.sizes.statGridListRows` (3) rows: `ZoneRanking.rowsFit(window,
+  header, footer, top, extraTop, available)` shows as many of the 3 rows as
+  `floor(free / (rowHeight + rankGap))` allows, 3 -> 2 -> 1 -> 0, decided by the
+  window height (`frame:OnSizeChanged` redraws), not by what is laid out. The
+  pill row (28 px) always stays.
 - **Snap to grid** (`snapToGrid`): `Window.endDrag` runs the pure
   `Window.snapToGrid` with the Edit Mode grid spacing (lines through the screen
   center and every spacing from it, in UIParent units, converted to the
@@ -1042,7 +1093,10 @@ Each of these is one call in one place; the UI never names them.
   for the option Destroy values), `scan` (AnotherLedger scan: `[realm key] = {
   lastFull, items = { [itemKey] = packed } }`, see AnotherLedger scan), `trade`
   (Trade tab: `[realm key] = { log, totals, posts, pending, mails }`, see
-  Trade section) and `tradePeriod` (`"7"`, `"30"` or `"all"`).
+  Trade section) and `tradePeriod` (`"7"`, `"30"` or `"all"`). The Zones period
+  is not here: `zonePeriod` (`"today"`, `"7"`, `"30"` or `"all"`) is a key of the
+  profile's `settings` (default in `DB.defaults.settings`, no option in the
+  panel), so every profile keeps its own.
 - `AnotherLedgerCharDB` (character): the session (items, gold, places with time,
   positions, recent drops, the goals already announced and the rate samples)
   and the bank scan, `profile` (the name of the profile it uses) and `scanAt`

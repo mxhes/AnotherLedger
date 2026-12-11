@@ -117,9 +117,11 @@ local function fallbackZone(e)
   return View.UNKNOWN_ZONE
 end
 
--- { [zone] = { [sub] = slot } } and the quest items map of all entries.
+-- { [zone] = { [sub] = slot } }, the quest items map of all entries and how
+-- many entries have time in each zone ({ [zone] = n }, the Zones ranking's
+-- "N sessions").
 local function aggregateZones(entries, isQuest)
-  local zones, quest = {}, {}
+  local zones, quest, sessions = {}, {}, {}
   local function slot(zone, sub)
     local z = zones[zone]
     if not z then z = {}; zones[zone] = z end
@@ -139,11 +141,15 @@ local function aggregateZones(entries, isQuest)
       local placed, placedGold, placedQuest = {}, 0, 0
       if type(e.zones) == "table" then
         for zone, z in pairs(e.zones) do
+          local timed = false
           if type(z) == "table" and type(z.subs) == "table" then
             for sub, src in pairs(z.subs) do
               if type(src) == "table" then
                 local s = slot(zone, sub)
-                if num(src.time) and src.time > 0 then s.time = s.time + src.time end
+                if num(src.time) and src.time > 0 then
+                  s.time = s.time + src.time
+                  timed = true
+                end
                 addPos(s.pos, src.pos)
                 if num(src.gold) and src.gold > 0 then
                   s.gold = s.gold + src.gold
@@ -166,6 +172,7 @@ local function aggregateZones(entries, isQuest)
               end
             end
           end
+          if timed then sessions[zone] = (sessions[zone] or 0) + 1 end
         end
       end
       -- Loot without a place (old sessions, or looted before places were kept).
@@ -187,7 +194,7 @@ local function aggregateZones(entries, isQuest)
       end
     end
   end
-  return zones, quest
+  return zones, quest, sessions
 end
 
 -- Short forms of the instance difficulties (English and German names; the
@@ -282,8 +289,16 @@ end
 -- the whole History in one frame: `done` notes which valuations are complete
 -- ([valueKey] = { zones = true, mobs = true }) and `settled` the last complete
 -- one per view, which is shown (old prices) while the next one is made.
-local cache = { history = false, zones = false, quest = false, mobs = false, sums = {}, nSums = 0,
-  used = {}, clock = 0, done = {}, settled = {} }
+--
+-- The Zones period (Today / 7 days / 30 days: opts.zonePeriod) adds up fewer
+-- saved entries, so each period keeps its own sums in `periods` ({ [key] = {
+-- zones, quest, sessions, at } }, at most MAX_PERIODS, dropped with the saved
+-- History's key). Its valuations are tracked under their own kind
+-- ("zones|<key>") so they are made within the time budget like the others, and
+-- Mobs and the Daily farm never see them (they always read all of History).
+local cache = { history = false, zones = false, quest = false, sessions = false, mobs = false,
+  periods = {}, nPeriods = 0, sums = {}, nSums = 0, used = {}, clock = 0, done = {}, settled = {} }
+local MAX_PERIODS = 3
 -- Zones, Mobs and the Daily farm, each with the valuation that is shown and
 -- the one being made, plus one spare. The least recently used one goes first.
 local MAX_VALUATIONS = 6
@@ -292,7 +307,8 @@ local function cacheOn(opts)
   local hk, vk = opts.historyKey, opts.valueKey
   if type(hk) ~= "string" or type(vk) ~= "string" then return false end
   if cache.history ~= hk then
-    cache.history, cache.zones, cache.quest, cache.mobs = hk, false, false, false
+    cache.history, cache.zones, cache.quest, cache.sessions, cache.mobs = hk, false, false, false, false
+    cache.periods, cache.nPeriods = {}, 0
     cache.sums, cache.nSums, cache.used, cache.done, cache.settled = {}, 0, {}, {}, {}
   end
   return true
@@ -366,15 +382,87 @@ local function mergeSlot(base, add)
   return s
 end
 
--- aggregateZones over `entries`, through the cache when opts allow it.
-local function zonesOf(entries, opts)
-  if not cacheOn(opts) then return aggregateZones(entries, opts.isQuest) end
-  local saved, live = splitLive(entries)
-  if not cache.zones then cache.zones, cache.quest = aggregateZones(saved, opts.isQuest) end
-  if #live == 0 then return cache.zones, cache.quest end
-  local lz, lq = aggregateZones(live, opts.isQuest)
+-- ---------------------------------------------------------------------------
+-- Zones period (the Today / 7 days / 30 days / All time switch of History >
+-- Zones): only the saved sessions that started in it are added up; the running
+-- session always counts. Days are calendar days of the client's date
+-- (`dateFn`, os.date-like), compared as "%Y-%m-%d" texts, so a day with 23 or
+-- 25 hours (daylight saving) is still one day.
+
+View.ZONE_PERIODS = { "today", "7", "30", "all" }
+View.ZONE_PERIOD_DEFAULT = "all"
+local PERIOD_DAYS = { today = 1, ["7"] = 7, ["30"] = 30 }
+local HALF_DAY, FULL_DAY = 43200, 86400
+
+-- Pure. The cut of `period` seen at `now`: { key, day } (the first day that
+-- counts as "%Y-%m-%d"; `key` names the period and that day, "7:2026-12-05",
+-- and changes when the day does), or nil for all time and for anything without
+-- a clock or date function. Counted from the middle of today, so an hour more
+-- or less in a day never moves the date.
+function View.zoneSince(period, now, dateFn)
+  local days = PERIOD_DAYS[period]
+  if not days or not num(now) or type(dateFn) ~= "function" then return nil end
+  local t = dateFn("*t", now)
+  if type(t) ~= "table" then return nil end
+  local sinceMidnight = (num(t.hour) and t.hour or 0) * 3600 + (num(t.min) and t.min or 0) * 60
+    + (num(t.sec) and t.sec or 0)
+  local day = dateFn("%Y-%m-%d", now - sinceMidnight + HALF_DAY - (days - 1) * FULL_DAY)
+  return { key = period .. ":" .. day, day = day, dateFn = dateFn }
+end
+
+-- Pure. Whether History entry `e` counts in `since` (View.zoneSince; nil = all
+-- time): the running session always, a saved one when it started on or after
+-- the first day.
+function View.inZoneSince(since, e)
+  if not since or type(e) ~= "table" or e.live then return true end
+  if not num(e.startedAt) then return false end
+  return since.dateFn("%Y-%m-%d", e.startedAt) >= since.day
+end
+
+local function periodKind(since)
+  return since and ("zones|" .. since.key) or "zones"
+end
+
+local function pickEntries(entries, since)
+  local out = {}
+  for _, e in ipairs(entries) do
+    if View.inZoneSince(since, e) then out[#out + 1] = e end
+  end
+  return out
+end
+
+-- The sums of the saved entries in `since`, kept per period key (the least
+-- recently used one goes when there are more than MAX_PERIODS; its valuations
+-- are forgotten with it).
+local function periodSums(saved, opts, since)
+  local p = cache.periods[since.key]
+  if not p then
+    if cache.nPeriods >= MAX_PERIODS then
+      local oldest
+      for key, q in pairs(cache.periods) do
+        if not oldest or q.at < cache.periods[oldest].at then oldest = key end
+      end
+      cache.periods[oldest], cache.nPeriods = nil, cache.nPeriods - 1
+      local kind = "zones|" .. oldest
+      cache.settled[kind] = nil
+      for _, done in pairs(cache.done) do done[kind] = nil end
+    end
+    local zones, quest, sessions = aggregateZones(pickEntries(saved, since), opts.isQuest)
+    p = { zones = zones, quest = quest, sessions = sessions, at = 0 }
+    cache.periods[since.key], cache.nPeriods = p, cache.nPeriods + 1
+  end
+  cache.clock = cache.clock + 1
+  p.at = cache.clock
+  return p
+end
+
+-- The saved sums with the running session's places laid over them as copies
+-- (the saved ones stay).
+local function withLive(baseZones, baseQuest, baseSessions, live, opts)
+  if #live == 0 then return baseZones, baseQuest, baseSessions end
+  local lz, lq, ls = aggregateZones(live, opts.isQuest)
   local zones = {}
-  for zone, subs in pairs(cache.zones) do
+  for zone, subs in pairs(baseZones) do
     local copy = {}
     for sub, s in pairs(subs) do copy[sub] = s end
     zones[zone] = copy
@@ -387,12 +475,35 @@ local function zonesOf(entries, opts)
       z[sub] = z[sub] and mergeSlot(z[sub], s) or s
     end
   end
-  local quest = cache.quest
+  local quest = baseQuest
   if next(lq) then
-    quest = copyItems(cache.quest)
+    quest = copyItems(baseQuest)
     addItems(quest, lq)
   end
-  return zones, quest
+  local sessions = baseSessions
+  if next(ls) then
+    sessions = {}
+    for zone, n in pairs(baseSessions) do sessions[zone] = n end
+    for zone, n in pairs(ls) do sessions[zone] = (sessions[zone] or 0) + n end
+  end
+  return zones, quest, sessions
+end
+
+-- aggregateZones over `entries`, through the cache when opts allow it. Without
+-- `since` all of History (shared by Zones, Mobs and the Daily farm); with it
+-- (View.zoneSince, History > Zones only) the period's entries. Returns zones,
+-- quest items, sessions per zone.
+local function zonesOf(entries, opts, since)
+  if not cacheOn(opts) then
+    return aggregateZones(since and pickEntries(entries, since) or entries, opts.isQuest)
+  end
+  local saved, live = splitLive(entries)
+  if not since then
+    if not cache.zones then cache.zones, cache.quest, cache.sessions = aggregateZones(saved, opts.isQuest) end
+    return withLive(cache.zones, cache.quest, cache.sessions, live, opts)
+  end
+  local p = periodSums(saved, opts, since)
+  return withLive(p.zones, p.quest, p.sessions, live, opts)
 end
 
 local L_VALUING = L["Valuing your History..."]
@@ -427,8 +538,8 @@ local function readySums(kind, opts, warm)
 end
 
 -- Values the saved places not valued yet, until opts.expired() answers true.
-local function warmZones(entries, opts, sums)
-  for _, subs in pairs((zonesOf(entries, opts))) do
+local function warmZones(entries, opts, sums, since)
+  for _, subs in pairs((zonesOf(entries, opts, since))) do
     for _, s in pairs(subs) do
       if not s.fresh and not sums[s] then
         if opts.expired() then return false end
@@ -437,6 +548,85 @@ local function warmZones(entries, opts, sums)
     end
   end
   return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Zone ranking (skin Graphite, opts.zoneRanking): the best zones by average
+-- gold per hour, above the list. A zone ranks with at least
+-- opts.rankMinSeconds of recorded time (the Daily farm's minimum). View.rankZones
+-- gets the candidates { zone, zp (the row's figures), row, lists (the item
+-- rows of its subzones) } and the sessions per zone; it returns up to
+-- View.RANK_MAX entries (best first):
+--   { rank, zoneKey, name (as the row shows it), perHour, rateText, fraction
+--     (of #1's rate, 0..1), vsPercent (how far below #1, whole percent; nil for
+--     #1), time, items (quantities looted), sessions, topName / topQuality
+--     (the item worth most, nil when nothing is priced), hint (the zone row's
+--     tooltip) }
+
+View.RANK_MAX = 3
+local MINUS = "\226\136\146" -- U+2212
+local DOT = "\194\183 "
+local L_VS_FIRST = L["%d%% vs #1"]
+local L_TOP = L["top: "]
+
+function View.rankZones(ranked, sessions)
+  table.sort(ranked, function(a, b)
+    if a.zp.perHour ~= b.zp.perHour then return a.zp.perHour > b.zp.perHour end
+    if a.zp.time ~= b.zp.time then return a.zp.time > b.zp.time end
+    return a.zone < b.zone
+  end)
+  local out, best = {}, nil
+  for i = 1, math.min(#ranked, View.RANK_MAX) do
+    local c, zp = ranked[i], ranked[i].zp
+    best = best or zp.perHour
+    -- Quantities and the item worth most of the zone's subzones (an item
+    -- looted in two subzones counts once, with both values).
+    local qty, byKey, top = 0, {}, nil
+    for _, rows in ipairs(c.lists) do
+      for _, r in ipairs(rows) do
+        if num(r.quantity) then qty = qty + r.quantity end
+        local t = byKey[r.key]
+        if not t then
+          t = { name = r.name, quality = r.quality, value = 0 }
+          byKey[r.key] = t
+        end
+        t.value = t.value + (r.bestTotal or 0)
+      end
+    end
+    for _, t in pairs(byKey) do
+      if t.value > 0 and (not top or t.value > top.value
+        or (t.value == top.value and tostring(t.name) < tostring(top.name))) then
+        top = t
+      end
+    end
+    local fraction = math.min(1, zp.perHour / best)
+    out[i] = {
+      rank = i, zoneKey = c.zone, name = View.shortPlace(placeLabel(c.zone)),
+      perHour = zp.perHour, rateText = ns.Money.format(ns.Money.roundRate(zp.perHour)) .. L_PER_HOUR,
+      fraction = fraction, vsPercent = i > 1 and math.floor((1 - fraction) * 100 + 0.5) or nil,
+      time = zp.time, items = qty, sessions = sessions and sessions[c.zone] or 0,
+      topName = top and top.name or nil, topQuality = top and top.quality or nil, hint = c.row.hint,
+    }
+  end
+  return out
+end
+
+-- Pure. "(dot) 5 sessions": the first line's note.
+function View.rankingSessions(r)
+  return DOT .. ns.History.sessionCount(r.sessions)
+end
+
+-- Pure. The third line: "-21% vs #1 (dot) 6h 12m (dot) 241 items (dot) top: Name"
+-- (no vs part for #1). `topHex` ("rrggbb") colors the item's name.
+function View.rankingDetail(r, topHex)
+  local parts = {}
+  if r.vsPercent then parts[#parts + 1] = MINUS .. string.format(L_VS_FIRST, r.vsPercent) end
+  parts[#parts + 1] = ns.History.duration(r.time)
+  parts[#parts + 1] = ns.History.itemCount(r.items)
+  if r.topName then
+    parts[#parts + 1] = L_TOP .. (topHex and ("|cff" .. topHex .. r.topName .. "|r") or r.topName)
+  end
+  return detailText(parts)
 end
 
 -- `entries` = History entries plus, optionally, the running session as
@@ -453,9 +643,12 @@ function View.buildZones(entries, opts, open)
   local sort = placeSort(opts.sort)
   local pick = type(opts.dailyPick) == "table" and opts.dailyPick or NO_LOOKUP
   local unpricedNames = {}
-  local zones, quest = zonesOf(entries, opts)
-  local sums, pending = readySums("zones", opts, function(s) return warmZones(entries, opts, s) end)
+  local since = View.zoneSince(opts.zonePeriod, opts.now, opts.dateFn)
+  local zones, quest, zoneSessions = zonesOf(entries, opts, since)
+  local sums, pending = readySums(periodKind(since), opts, function(s) return warmZones(entries, opts, s, since) end)
   if pending and not sums then zones, quest = {}, {} end
+  local ranked = opts.zoneRanking == true and {} or nil
+  local rankMin = num(opts.rankMinSeconds) and opts.rankMinSeconds or 0
   local totals = { vendor = 0, ah = 0, best = 0, unpriced = 0, filtered = View.isFiltered(opts.filter) }
   local goldSum, timeSum = 0, 0
   -- The listed places with recorded time: the footer's rates divide only
@@ -466,7 +659,7 @@ function View.buildZones(entries, opts, open)
   for zone, subs in pairs(zones) do
     local zp = { key = "z:" .. zone, zoneKey = zone, time = 0, gold = 0, value = 0, vendor = 0, ah = 0,
       count = 0, timedValue = 0 }
-    local subRows, subItems = {}, {}
+    local subRows, subItems, subLists = {}, {}, {}
     for sub, s in pairs(subs) do
       -- The opened subzone stays listed when the filter hides all its items
       -- (the Daily farm click opens it).
@@ -484,6 +677,7 @@ function View.buildZones(entries, opts, open)
           sub == View.NO_TIME_SUB)
         if pick.zone == zone and pick.sub == sub then subRows[#subRows].daily = true end
         if isOpen then subItems[subRows[#subRows]] = items end
+        subLists[#subLists + 1] = items
         zp.gold, zp.value = zp.gold + shownGold, zp.value + sp.value
         zp.vendor, zp.ah, zp.count = zp.vendor + t.vendor, zp.ah + t.ah, zp.count + #items
         if sp.time > 0 then zp.timedValue = zp.timedValue + sp.value end
@@ -506,6 +700,11 @@ function View.buildZones(entries, opts, open)
       local isOpen = open.zone == zone
       local row = placeRow(zp, placeLabel(zone), isOpen, "", L_CLICK_SUBZONES, zone == View.UNKNOWN_ZONE)
       if pick.zone == zone then row.daily = true end
+      -- The ranking (skin Graphite): zones with at least the Daily farm's
+      -- minimum time, by the gold per hour of their row.
+      if ranked and zone ~= View.UNKNOWN_ZONE and zp.perHour and zp.perHour > 0 and zp.time >= rankMin then
+        ranked[#ranked + 1] = { zone = zone, zp = zp, row = row, lists = subLists }
+      end
       table.sort(subRows, sort)
       row.children, row.childItems = subRows, subItems
       zoneRows[#zoneRows + 1] = row
@@ -537,7 +736,9 @@ function View.buildZones(entries, opts, open)
 
   local view = { rows = rows, top = {}, totals = totals, kind = "zones", history = true,
     empty = View.emptyText(rows, opts.filter, L_NO_HISTORY),
-    headerInfo = #zoneRows > 0 and ns.History.placeCount(#zoneRows) or nil }
+    headerInfo = #zoneRows > 0 and ns.History.placeCount(#zoneRows) or nil,
+    period = since and opts.zonePeriod or View.ZONE_PERIOD_DEFAULT,
+    ranking = ranked and View.rankZones(ranked, zoneSessions) or {} }
   if totals.unpriced > 0 then totals.unpricedNames = unpricedNames end
   if pending then
     view.pending = true

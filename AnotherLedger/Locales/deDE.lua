@@ -700,4 +700,11 @@ ns.Locale.register("deDE", {
 
   -- Compact stat strip (skin Graphite)
   ["15 min"] = "15 Min",
+
+  -- Zones period and ranking rows (skin Graphite)
+  ["All time"] = "Gesamt",
+  ["Period: %s."] = "Zeitraum: %s.",
+  ["by gold/h"] = "nach Gold/h",
+  ["%d%% vs #1"] = "%d%% ggü. #1",
+  ["top: "] = "Top: ",
 })

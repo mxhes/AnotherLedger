@@ -7,20 +7,35 @@ ns.UI = ns.UI or {}
 --   TradePeriod: the Trade tab's Items period (7 days, 30 days, All), db.tradePeriod.
 --   MobKind:     History > Mobs lists mobs and nodes, only mobs or only
 --                nodes (All, Mobs, Nodes), db.mobKind.
--- Both sit at the same spot; never more than one is shown.
+--   ZonePeriod:  History > Zones adds up the saved sessions of Today, 7 days,
+--                30 days or All time, saved with the profile
+--                (db.settings.zonePeriod). Skin Graphite draws it as pills
+--                above the list instead (UI/ZoneRanking.lua), so this button
+--                hides there.
+-- They sit at the same spot; never more than one is shown.
 local RowSwitch = {}
 ns.UI.RowSwitch = RowSwitch
 
 local L = ns.L
 
--- spec = { field (ns.db key), default, order = { value, ... },
---   labels = { [value] = text }, kind (the view.kind it shows on), width (Theme.sizes key) }
+-- spec = { field (ns.db key, or a key of ns.db.settings with `profile`), default,
+--   order = { value, ... }, labels = { [value] = text }, kind (the view.kind it
+--   shows on), width (Theme.sizes key), profile (saved in the profile's
+--   settings), hidden (optional function: true while another control takes over) }
 function RowSwitch.new(spec)
   local S = { DEFAULT = spec.default }
 
+  -- The table the choice is saved in.
+  local function store(db)
+    if type(db) ~= "table" then return nil end
+    if spec.profile then return type(db.settings) == "table" and db.settings or nil end
+    return db
+  end
+
   -- Pure. The saved choice, a known one or the default.
   function S.current(db)
-    local v = type(db) == "table" and db[spec.field] or nil
+    local t = store(db)
+    local v = t and t[spec.field] or nil
     return spec.labels[v] and v or S.DEFAULT
   end
 
@@ -35,8 +50,9 @@ function RowSwitch.new(spec)
   end
 
   function S.set(v)
-    if not (spec.labels[v] and type(ns.db) == "table") then return end
-    ns.db[spec.field] = v
+    local t = spec.labels[v] and store(ns.db)
+    if not t then return end
+    t[spec.field] = v
     if ns.UI.Ledger and ns.UI.Ledger.refresh then ns.UI.Ledger.refresh() end
   end
 
@@ -55,6 +71,7 @@ function RowSwitch.new(spec)
     local b = S.button
     if not b then return end
     local shown = type(view) == "table" and view.kind == spec.kind
+      and not (spec.hidden and spec.hidden())
     b:SetShown(shown)
     if shown then b:SetText(S.label(S.current(ns.db))) end
   end
@@ -87,6 +104,16 @@ ns.UI.MobKind = RowSwitch.new({
   kind = "mobs", width = "tradePeriodWidth",
 })
 
--- Both switches (Ledger.init attaches them, Ledger.measureHeader keeps room
--- for the wider one).
-RowSwitch.all = { ns.UI.TradePeriod, ns.UI.MobKind }
+-- The Zones period: Today / 7 days / 30 days / All time. The pills of skin
+-- Graphite (Theme.style.zoneRanking) replace the button.
+local L_TODAY, L_ALL_TIME = L["Today"], L["All time"]
+ns.UI.ZonePeriod = RowSwitch.new({
+  field = "zonePeriod", default = "all", order = { "today", "7", "30", "all" }, profile = true,
+  labels = { today = L_TODAY, ["7"] = L["7 days"], ["30"] = L["30 days"], all = L_ALL_TIME },
+  kind = "zones", width = "tradePeriodWidth",
+  hidden = function() return ns.Theme.style.zoneRanking == true end,
+})
+
+-- The switches (Ledger.init attaches them, Ledger.measureHeader keeps room
+-- for the widest).
+RowSwitch.all = { ns.UI.TradePeriod, ns.UI.MobKind, ns.UI.ZonePeriod }

@@ -469,6 +469,27 @@ Theme.sizes = {
   statGoalBarGap = 3,
   statBarPad = 8,
   statBarGap = 12,
+  -- Zones period pills and ranking rows (skin Graphite, Theme.style.zoneRanking;
+  -- History > Zones). A pill: height inside the 28 px sub-tab row, padding left
+  -- and right of its label, the gap between pills. A ranking row: padding left
+  -- and right, above and below, the height of its first line (name and rate;
+  -- scales with the totals font like the chip's height), the bar under it and
+  -- its gap above and below (the third line is statSubHeight high), the gap
+  -- between rows (and under the last), the rank chip's padding and the gap
+  -- between the name, the sessions note and the rate. UI/ZoneRanking.rowHeight
+  -- adds them up (48 px by default).
+  pillHeight = 24,
+  pillPad = 10,
+  pillGap = 4,
+  rankPadX = 8,
+  rankPadY = 4,
+  rankLine1Height = 17,
+  rankBar = 4,
+  rankBarGap = 3,
+  rankGap = 4,
+  rankChipPad = 6,
+  rankChipHeight = 15,
+  rankTextGap = 6,
   dividerHeight = 2,
   -- Estimated average glyph widths in FRIZQT (px) of the 12 pt summary font and
   -- the 10 pt marker font; Summary.tableWorstWidth() budgets with them.
@@ -721,7 +742,8 @@ Theme.skins = {
   -- title strip sits on a bar (`headerBar`, a property of the skin only).
   { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
     tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite",
-    headerBar = true, filledTags = true, topCards = true, statTiles = true, compactStrip = true },
+    headerBar = true, filledTags = true, topCards = true, statTiles = true, compactStrip = true,
+    zoneRanking = true },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -758,6 +780,9 @@ Theme.skinScales = {
   blizzardTabSelected = 0.35,
   -- Filled source chip: the tag color this far over the panel color.
   chipMix = 0.2,
+  -- The chosen period pill (Zones, skin Graphite): the gold this far over the
+  -- panel color.
+  pillMix = 0.15,
 }
 
 -- The Blizzard skin's game art (border, buttons and tabs "blizzard"). Every
@@ -805,9 +830,10 @@ Theme.blizzard = {
 -- The active picks; the options write them with Theme.setStyle.
 -- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
 -- the skin's own fields (Graphite has all of them), not by a part.
-Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip" }
+Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" }
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-  headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false }
+  headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
+  zoneRanking = false }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).
@@ -932,6 +958,14 @@ end
 -- chipMix over the panel color, opaque.
 function Theme.chipFill(color)
   local m = Theme.mix(Theme.colors.panelTint, color, Theme.skinScales.chipMix)
+  m[4] = 1
+  return m
+end
+
+-- Pure. Fill of the chosen period pill (skin Graphite): the gold mixed
+-- pillMix over the panel color, opaque (a dark gold).
+function Theme.pillFill()
+  local m = Theme.mix(Theme.colors.panelTint, Theme.colors.gold, Theme.skinScales.pillMix)
   m[4] = 1
   return m
 end
