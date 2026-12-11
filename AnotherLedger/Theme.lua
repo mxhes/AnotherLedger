@@ -38,7 +38,7 @@ Theme.textures = {
   skinDotted = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Dotted",
   -- Backdrop edge strip of the Rounded border (1 unit line, rounded corners).
   skinRounded = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Rounded",
-  -- Rounded boxes (Widgets.roundedBox; Graphite chips, cards, tiles, pills,
+  -- Rounded boxes (Widgets.roundedBox; chips, cards, tiles, pills,
   -- ranking rows): a 16 x 16 white rounded square per corner radius in screen
   -- pixels (roundFill<R> filled, roundLine<R> its 1 px outline), cut into nine
   -- pieces and tinted. Radii: Widgets.ROUND_FILL_RADII / ROUND_LINE_RADII.
@@ -55,29 +55,23 @@ Theme.fonts = {
   number = "GameFontHighlight",
   small = "GameFontHighlightSmall",
   rowSmall = "GameFontHighlightSmall", -- second and third line of a list row
-  -- Source tag (Vendor / Auction / Destroy): the row's small size in a narrow
-  -- typeface (Theme.fontFiles), so the spelled-out words fit.
-  sourceTag = "GameFontHighlightSmall",
-  -- Filled source chip (skin Graphite, Theme.style.filledTags): 10 px, the
-  -- semibold of Inter (pinned in Theme.fontFiles), set in capitals.
+  -- Filled source chip (Vendor / Auction / Destroy; every skin): the row's
+  -- small size, set in capitals. Bold font (Theme.boldFonts).
   chipTag = "GameFontHighlightSmall",
-  -- Name and value of a Top finds card (skin Graphite, Theme.style.topCards):
-  -- the totals font's size in semibold.
+  -- Name and value of a Top finds card: the totals font's size, bold.
   topCardBold = "GameFontHighlight",
-  -- Stat tiles and the footer bar of the Session tab (skin Graphite,
-  -- Theme.style.statTiles): label, value (big and, in the one-row layout,
-  -- small) and sub-line of a tile, and the bar's text. The px sizes are in
-  -- Theme.fontPx (the game font only lends its file); the labels and values
-  -- are semibold (Theme.fontFiles).
+  -- Stat tiles and the footer bar of the Session tab: label, value (big and,
+  -- in the one-row layout, small) and sub-line of a tile, and the bar's text.
+  -- The px sizes are in Theme.fontPx (the game font only lends its file); the
+  -- labels and values are bold (Theme.boldFonts).
   statLabel = "GameFontHighlightSmall",
   statValue = "GameFontHighlight",
   statValueSmall = "GameFontHighlight",
   statSub = "GameFontHighlightSmall",
   statBar = "GameFontHighlight",
   statBarBold = "GameFontHighlight",
-  -- Compact stat strip and footer bar (skin Graphite, Theme.style.compactStrip):
-  -- the strip's label (10 px) and value (16 px, semibold) and the bar's text
-  -- (11 px).
+  -- Compact stat strip and footer bar: the strip's label (10 px) and value
+  -- (16 px, bold) and the bar's text (11 px).
   compactStatLabel = "GameFontHighlightSmall",
   compactStatValue = "GameFontHighlight",
   compactBar = "GameFontHighlightSmall",
@@ -86,32 +80,34 @@ Theme.fonts = {
   summary = "GameFontHighlight",
   summaryMarker = "GameFontHighlightSmall",
   topHeader = "GameFontHighlightLarge",
-  -- Compact mode: the gold per hour (large) and the session total.
-  -- Large (about 16 px), not Huge: with coin icons a Huge rate pushed the
-  -- session total out of the window.
-  compactBig = "GameFontNormalLarge",
-  compactMid = "GameFontHighlight",
   tab = "GameFontHighlight", -- tab labels, white (dimmed through colors.tabText)
-  topRow = "GameFontHighlight",
+  topRow = "GameFontHighlight", -- the quantity on a Top finds card
   button = "GameFontHighlightSmall", -- white; the disabled state stays gray
   buttonHighlight = "GameFontHighlightSmall",
   buttonDisabled = "GameFontDisableSmall",
   file = "Fonts\\FRIZQT__.TTF",
 }
 
--- Font objects pinned to one typeface whatever the "fontFace" option says
--- (the game's own file when the client refuses it), and the addon's own
--- fonts (Media/Fonts; Inter is the Modern skin's font).
+-- The addon's own fonts (Media/Fonts; Inter is the Modern and Graphite
+-- skins' font).
 Theme.fontFiles = {
-  sourceTag = "Fonts\\ARIALN.TTF",
   inter = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-Regular.ttf",
   interSemiBold = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-SemiBold.ttf",
 }
--- The Graphite chips and cards are semibold whatever the typeface says.
-Theme.fontFiles.chipTag = Theme.fontFiles.interSemiBold
-Theme.fontFiles.topCardBold = Theme.fontFiles.interSemiBold
-for _, key in ipairs({ "statLabel", "statValue", "statValueSmall", "statBarBold", "compactStatLabel", "compactStatValue" }) do
-  Theme.fontFiles[key] = Theme.fontFiles.interSemiBold
+-- The bold font objects (chips, cards, stat tiles, the compact strip, the
+-- ranking rows). They follow the option "fontFace" like every font; only
+-- with Inter they take its semibold (Theme.boldFace).
+Theme.boldFonts = {}
+for _, key in ipairs({ "chipTag", "topCardBold", "statLabel", "statValue", "statValueSmall", "statBarBold",
+    "compactStatLabel", "compactStatValue" }) do
+  Theme.boldFonts[key] = true
+end
+-- Pure. The typeface of a bold font object when the option "fontFace" is
+-- `chosen` ("default" or a file): Inter's semibold for Inter, else the chosen
+-- face itself (the game font of the object for "default").
+function Theme.boldFace(chosen)
+  if chosen == Theme.fontFiles.inter then return Theme.fontFiles.interSemiBold end
+  return chosen
 end
 -- Font objects with a px size of their own (the game font of the same key
 -- gives only the file); scaled by their group's size option (UI/Fonts.lua).
@@ -166,6 +162,10 @@ Theme.colors = {
   tagDe = { 0.70, 0.70, 0.70, 1 },
   -- Bronze dark buttons (Widgets.buttonColors) and input boxes.
   buttonFill = { 0.10, 0.07, 0.04, 0.95 },
+  -- Fill of the raised surfaces: stat tiles, Top finds cards, ranking rows,
+  -- the idle period pills, the header bar and the status / footer bars. A
+  -- little lighter than the panel so they read raised.
+  surface = { 0.21, 0.14, 0.085, 1 },
   buttonEdge = { 0.55, 0.42, 0.24, 1 },
   buttonEdgeHover = { 1.00, 0.82, 0.20, 1 },
   buttonText = { 1, 1, 1, 1 },
@@ -229,7 +229,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "e6c35c", best = "ffd100", dailyFarm = "ffd100",
     gold = "e6c35c", goldLine = "c9a24a", divider = "c9a24a", rowSeparator = "c9a24a",
     flashNormal = "ffe699", flashStrong = "ffcc59",
-    panelTint = "15120f", panelBorder = "8c6a3a", hint = "9d9d9d", columnTitle = "9d9d9d",
+    panelTint = "15120f", surface = "2b241c", panelBorder = "8c6a3a", hint = "9d9d9d", columnTitle = "9d9d9d",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "eddeb8", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "8a2b12", buttonEdge = "c9a24a", buttonEdgeHover = "ffd100", buttonText = "ffffff",
@@ -242,7 +242,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "ffd100", dailyFarm = "ffd100",
     gold = "ffd100", goldLine = "5b8fd9", divider = "5b8fd9", rowSeparator = "7fa6e0",
     flashNormal = "99c2ff", flashStrong = "66a3ff",
-    panelTint = "081a2e", panelBorder = "3d5a80", hint = "9aa8bd", columnTitle = "9aa8bd",
+    panelTint = "081a2e", surface = "102c4a", panelBorder = "3d5a80", hint = "9aa8bd", columnTitle = "9aa8bd",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e0e6f0", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "0d2440", buttonEdge = "3d5a80", buttonEdgeHover = "82c5ff", buttonText = "ffffff",
@@ -257,7 +257,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "e6ba66", dailyFarm = "e6ba66",
     gold = "e6ba66", goldLine = "5f6f99", divider = "2e3650", rowSeparator = "2e3650",
     flashNormal = "80d1ff", flashStrong = "4db8ff",
-    panelTint = "1c2234", panelBorder = "3a4566", hint = "9aa8bd", columnTitle = "9aa8bd",
+    panelTint = "1c2234", surface = "262d44", panelBorder = "3a4566", hint = "9aa8bd", columnTitle = "9aa8bd",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e0e6f0", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "232a40", buttonEdge = "2e3650", buttonEdgeHover = "80d1ff", buttonText = "ffffff",
@@ -270,7 +270,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "f0b429", dailyFarm = "f0b429",
     gold = "f0b429", goldLine = "dbb431", divider = "dbb431", rowSeparator = "8fa3a8",
     flashNormal = "f0c75e", flashStrong = "f0b429",
-    panelTint = "192428", panelBorder = "3a4a50", hint = "9aa5a8", columnTitle = "9aa5a8",
+    panelTint = "192428", surface = "26363b", panelBorder = "3a4a50", hint = "9aa5a8", columnTitle = "9aa5a8",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e6e6e6", tagAh = "6cc4f0", tagDe = "b3b3b3",
     buttonFill = "0a1519", buttonEdge = "3a4a50", buttonEdgeHover = "f0b429", buttonText = "ffffff",
@@ -283,7 +283,7 @@ Theme.presets = {
     ink = "ececec", stale = "ff8a4a", sectionTitle = "ececec", best = "f2b632", dailyFarm = "f2b632",
     gold = "f2b632", goldLine = "f2b632", divider = "2e3036", rowSeparator = "2e3036",
     flashNormal = "f2c96b", flashStrong = "f2b632",
-    panelTint = "17181b", panelBorder = "3a3d44", hint = "9aa0aa", columnTitle = "9aa0aa",
+    panelTint = "17181b", surface = "202227", panelBorder = "3a3d44", hint = "9aa0aa", columnTitle = "9aa0aa",
     marketGood = "5fd35f", marketOk = "f2c14e", marketBad = "ff8a80",
     tagVendor = "f2c14e", tagAh = "8cc4ff", tagDe = "ff9b8f",
     buttonFill = "202227", buttonEdge = "3a3d44", buttonEdgeHover = "f2b632", buttonText = "ececec",
@@ -310,19 +310,14 @@ Theme.durations = {
   flashStrong = 2.2,
 }
 
--- Opacity of regions tinted with a theme color whose own alpha is opaque.
-Theme.alphas = {
-  -- Frame of the source tags (Vendor / Auction / Destroy), in the tag's color.
-  sourceTagEdge = 0.8,
-}
-
 Theme.sizes = {
   minWidth = 350,
-  -- Window chrome 2 * 12 + header 84 (filters, buttons, tabs) + Top finds (3 rows) 88
-  -- + 4 list rows (4 * 30) + footer 72 = 388 (tests/test_summary.lua recomputes it).
-  minHeight = 388,
+  -- Window chrome 2 * 12 + header 84 (filters, buttons, tabs) + Top finds (3
+  -- cards) 114 + 4 list rows (4 * 30) + footer 72 = 414 (tests/test_summary.lua
+  -- recomputes it).
+  minHeight = 414,
   minListRows = 4,
-  -- The Session tab's two-row stat tiles (skin Graphite) need the list to keep
+  -- The Session tab's two-row stat tiles need the list to keep
   -- this many rows; a shorter window shows one row of small tiles instead
   -- (Summary.tileMode).
   statGridListRows = 3,
@@ -346,19 +341,16 @@ Theme.sizes = {
   compactWidth = 260,
   compactHeight = 210,
   compactMinWidth = 240, -- title, clock, mode, gear and close in one row
-  compactMinHeight = 190, -- >= UI.Compact.requiredHeight() (186)
+  compactMinHeight = 190, -- >= UI.Compact.requiredHeight() (the four-drop strip)
   compactRowHeight = 16,
   -- Gold per hour graph in tooltips: height of the tallest bar and the
   -- width all bars share (each bar 2 to 10 px).
   graphHeight = 36,
   graphWidth = 180,
-  compactDropsTop = 46, -- first drop row under the rate, total and divider
-  compactGap = 4,
   -- The session goal's progress: a bar of this height over the divider under
   -- the rate (color `gold`), as long as the share of the goal reached.
   compactGoalBarHeight = 3,
-  -- Compact stat strip and footer bar (skin Graphite, Theme.style.compactStrip):
-  -- padding above and below the strip's text, its label and value line heights,
+  -- Compact stat strip and footer bar: padding above and below the strip's text, its label and value line heights,
   -- the gap between columns and the narrowest a column may be (so three fit the
   -- 240 px minimum), the drop rows' height with their gap under the divider, and
   -- the footer bar's height, side padding and the gap between its two texts.
@@ -407,8 +399,9 @@ Theme.sizes = {
   tabEdge = 12,
   tabGlowHeight = 12,
   tabUnderline = 2, -- the selected tab's underline (tabs "pills", "underline")
-  -- Header bar (skin Graphite): a strip behind the title row, from the window's
-  -- inner edge (headerBarInset, inside the border) to headerBarPad below the
+  -- Header bar: a strip behind the title row, from the window's inner edge
+  -- (Theme.headerBarInset: inside the border, which differs per border;
+  -- headerBarInset here is the Rounded border's) to headerBarPad below the
   -- row; the rule (headerBarRule high) is drawn along its bottom, so it sits
   -- under the row and moves nothing.
   headerBarInset = 4,
@@ -434,41 +427,39 @@ Theme.sizes = {
   -- right of a right-aligned amount (rows, compact, footer).
   outlineOverhangPx = { OUTLINE = 2, THICKOUTLINE = 5 },
   textOverhang = 0,
-  -- Source tags with an outline: the client centers the text a little too far
+  -- Source chips with an outline: the client centers the text a little too far
   -- left (screen px to move it right) and the outline needs more room above
-  -- and below (screen px added to rowTagPadY). Copied by Fonts.applySizes to
+  -- and below (screen px added to chipPadY). Copied by Fonts.applySizes to
   -- tagTextShift / tagPadExtra.
   outlineTagShiftPx = { OUTLINE = 2, THICKOUTLINE = 3 },
   outlineTagPadPx = { OUTLINE = 1, THICKOUTLINE = 1 },
   tagTextShift = 0,
   tagPadExtra = 0,
   topHeaderHeight = 22,
-  topRowHeight = 20,
-  -- Top finds cards (skin Graphite, Theme.style.topCards) replace the 20 px
-  -- lines: card height, gap between cards, item icon with its quality edge,
-  -- padding left of the icon, gap between the card's parts.
+  -- Top finds cards: card height, gap between
+  -- cards, item icon with its quality edge, padding left of the icon, gap
+  -- between the card's parts.
   topCardHeight = 26,
   topCardGap = 4,
   topCardIcon = 20,
   topCardIconEdge = 2,
   topCardPad = 4,
   topCardTextGap = 6,
-  -- Filled source chip (skin Graphite, Theme.style.filledTags): padding left
-  -- and right of the text, screen pixels above and below it, height of the
+  -- Filled source chip: padding left and right of the text, screen pixels above and below it, height of the
   -- capitals as a share of the font size (Inter), to center them on whole pixels.
   chipPad = 6,
   chipPadY = 2,
   chipCapRatio = 0.73,
-  -- Corner radii in screen pixels of the rounded Graphite surfaces (the
-  -- design's 3 px at a 15 px chip): the source chip, the pill of the period
-  -- switch, and the Top finds cards, stat tiles and zone ranking rows. Only
-  -- 3, 4 and 6 have a texture (Theme.textures.round*); a box clamps its
-  -- radius to half its height.
+  -- Corner radii in screen pixels (the design's 3 px at a 15 px chip): the
+  -- source chip (always), the pill of the period switch and the rank chip, and
+  -- the Top finds cards, stat tiles and zone ranking rows; the last two kinds
+  -- are square with the Bevel, Thin and Blizzard borders
+  -- (Theme.surfaceRadius). Only 3, 4 and 6 have a texture
+  -- (Theme.textures.round*); a box clamps its radius to half its height.
   chipRadius = 3,
   pillRadius = 4,
   cardRadius = 6,
-  -- Stat tiles (skin Graphite, Theme.style.statTiles; Session tab): the line
-  -- heights of the label, the value (big, or small in the one-row layout)
+  -- Stat tiles (Session tab): the line heights of the label, the value (big, or small in the one-row layout)
   -- and the sub-line, and the footer bar's height; they scale with the totals
   -- font (UI/Fonts.lua). The rest is fixed: padding inside a tile, gap between
   -- tiles (two rows / one row of four), the goal bar and its gap above, the
@@ -486,8 +477,7 @@ Theme.sizes = {
   statGoalBarGap = 3,
   statBarPad = 8,
   statBarGap = 12,
-  -- Zones period pills and ranking rows (skin Graphite, Theme.style.zoneRanking;
-  -- History > Zones). A pill: height inside the 28 px sub-tab row, padding left
+  -- Zones period pills and ranking rows (History > Zones). A pill: height inside the 28 px sub-tab row, padding left
   -- and right of its label, the gap between pills. A ranking row: padding left
   -- and right, above and below, the height of its first line (name and rate;
   -- scales with the totals font like the chip's height), the bar under it and
@@ -550,18 +540,11 @@ Theme.sizes = {
   rowQtyW = 36,
   rowLabelGap = 2,
   rowVendorColW = 84,
-  -- Source tag after the value (Vendor / AH / DE): fallback width with its
-  -- frame, inner padding left / right; screen pixels above / below the text
-  -- (Rows.sourceBoxPixels); height of the tag's letters as a share of the
-  -- font size (Arial Narrow capitals with their soft top row, measured in the
-  -- client), to center them on whole pixels; fallback height while the font
-  -- size is unknown; frame thickness (rounded to whole screen pixels).
+  -- Source chip after the value (Vendor / AH / DE): fallback width while the
+  -- font cannot be measured, fallback height while the font size is unknown;
+  -- rowTagW: fallback width of the age tag.
   rowSourceW = 52,
-  rowTagPad = 3,
-  rowTagPadY = 1,
-  rowTagCapRatio = 0.77,
   rowTagHeight = 12,
-  rowTagEdge = 1,
   rowTagW = 36,
   -- Padding added around each measured string width.
   rowMeasurePad = 2,
@@ -747,8 +730,11 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Skins (options "skin", "skinBorder", ...): the shape of the window border,
--- the buttons and the lines, and the Sunken list box. The window background
--- is flat (textured backgrounds are planned: tools/render_skins.py).
+-- the buttons, the lines and the tabs, and the Sunken list box. Every skin
+-- draws the same layout (source chips, Top finds cards, stat tiles, the
+-- compact strip, the Zones pills and ranking rows, the header bar); a skin
+-- changes only its look. The window background is flat (textured
+-- backgrounds are planned: tools/render_skins.py).
 -- They never change colors: every style is tinted with Theme.colors.
 
 -- The choices of each part, in option order.
@@ -767,12 +753,9 @@ Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
     font = Theme.fontFiles.inter, preset = "polaris" },
-  -- Graphite: charcoal and gold; tabs are labels with an underline, and the
-  -- title strip sits on a bar (`headerBar`, a property of the skin only).
+  -- Graphite: charcoal and gold; tabs are labels with an underline.
   { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
-    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite",
-    headerBar = true, filledTags = true, topCards = true, statTiles = true, compactStrip = true,
-    zoneRanking = true },
+    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite" },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -809,8 +792,7 @@ Theme.skinScales = {
   blizzardTabSelected = 0.35,
   -- Filled source chip: the tag color this far over the panel color.
   chipMix = 0.2,
-  -- The chosen period pill (Zones, skin Graphite): the gold this far over the
-  -- panel color.
+  -- The chosen period pill (Zones): the gold this far over the panel color.
   pillMix = 0.15,
 }
 
@@ -857,15 +839,9 @@ Theme.blizzard = {
 }
 
 -- The active picks; the options write them with Theme.setStyle.
--- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
--- the skin's own fields (Graphite has all of them), not by a part.
-Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" }
--- The starting values only: Options.applyAll sets every pick (the skin's
--- flags too) at login, before any window is drawn, so a new profile shows
--- Graphite from the first frame (the defaults live in DB.defaults).
-Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-  headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
-  zoneRanking = false }
+-- The starting values only: Options.applyAll sets every pick at login, before
+-- any window is drawn (the defaults live in DB.defaults).
+Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills" }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).
@@ -881,9 +857,7 @@ end
 
 -- Stores one pick; false (nothing stored) for an unknown part or value.
 function Theme.setStyle(part, value)
-  local flag = part == "listBox"
-  for _, f in ipairs(Theme.SKIN_FLAGS) do if f == part then flag = true end end
-  if flag then
+  if part == "listBox" then
     if type(value) ~= "boolean" then return false end
     Theme.style[part] = value
     return true
@@ -944,6 +918,46 @@ function Theme.edgeRects(border)
   return {}
 end
 
+-- Borders with square corners: the surfaces drawn inside them (cards, tiles,
+-- ranking rows, pills) are square too.
+Theme.squareBorders = { bevel = true, thin = true, blizzard = true }
+
+-- Pure. The own corner radius in screen pixels of a surface `kind` ("chip",
+-- "pill", "card"), whatever the border; the texture a box of that kind uses.
+function Theme.radiusOf(kind)
+  local S = Theme.sizes
+  if kind == "chip" then return S.chipRadius end
+  if kind == "pill" then return S.pillRadius end
+  return S.cardRadius
+end
+
+-- Pure. The corner radius in screen pixels of a rounded surface of `kind` in
+-- the current border (Theme.style.border): "chip" (the source chips) is always
+-- rounded; "pill" (the period pills and the rank chip) and "card" (Top finds
+-- cards, stat tiles, ranking rows) are rounded with the Rounded and Round
+-- borders and 0 (square) with Bevel, Thin and Blizzard.
+function Theme.surfaceRadius(kind)
+  if kind ~= "chip" and Theme.squareBorders[Theme.style.border] then return 0 end
+  return Theme.radiusOf(kind)
+end
+
+-- Pure. How far inside the window's edge (px) the header bar starts for
+-- `border`: past the lines of Thin (2) and Bevel (5), past the Round tooltip
+-- edge's fill inset, inside the Rounded corners, and (the frame art not
+-- shown) the Blizzard stone's fill inset.
+function Theme.headerBarInset(border)
+  local S = Theme.sizes
+  if border == "round" then return S.backdropInset end
+  if border == "blizzard" then return S.blizzardFillInset end
+  local rects = Theme.edgeRects(border)
+  if #rects > 0 then
+    local deepest = 0
+    for _, r in ipairs(rects) do deepest = math.max(deepest, r.inset) end
+    return deepest + 1
+  end
+  return S.headerBarInset
+end
+
 -- Pure. How much more room the window frame of `border` takes above the
 -- header: the Blizzard frame's title bar in the full layout (the compact
 -- dialog frame's plate sits on its edge instead).
@@ -986,7 +1000,7 @@ function Theme.sourceColor(source)
   return key and Theme.colors[key] or nil
 end
 
--- Pure. Fill of a filled source chip (skin Graphite): the tag color mixed
+-- Pure. Fill of a filled source chip: the tag color mixed
 -- chipMix over the panel color, opaque.
 function Theme.chipFill(color)
   local m = Theme.mix(Theme.colors.panelTint, color, Theme.skinScales.chipMix)
@@ -994,7 +1008,7 @@ function Theme.chipFill(color)
   return m
 end
 
--- Pure. Fill of the chosen period pill (skin Graphite): the gold mixed
+-- Pure. Fill of the chosen period pill: the gold mixed
 -- pillMix over the panel color, opaque (a dark gold).
 function Theme.pillFill()
   local m = Theme.mix(Theme.colors.panelTint, Theme.colors.gold, Theme.skinScales.pillMix)

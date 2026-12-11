@@ -48,6 +48,8 @@ local COLOR_OPTIONS = {
     { "panelTint" } },
   { "colorBorder", L["Window border"], L["Edge of the window and the options."], { "panelBorder" } },
   { "colorButtons", L["Button background"], L["Fill of the buttons."], { "buttonFill" } },
+  { "colorSurface", L["Surface"], L["Fill of the stat tiles, Top finds cards, zone ranking rows, period pills, the header bar and the bars at the bottom. The source chips have colors of their own."],
+    { "surface" } },
 }
 Options.COLOR_OPTIONS = COLOR_OPTIONS
 Options.colorTargets = {}
@@ -214,7 +216,7 @@ end
 Options.define({
   key = "skin", category = "look", section = "skin", type = "dropdown", label = L["Skin"],
   aliases = ns.Theme.removedSkins, -- a saved Gilded skin reads as Classic
-  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
+  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
   choices = function()
     local out = {}
     for _, s in ipairs(ns.Theme.skins) do out[#out + 1] = { value = s.id, label = SKIN_LABELS[s.id] or s.label } end
@@ -226,16 +228,7 @@ Options.define({
     if ns.db and Options.skinEdited(ns.db.settings) then text = text .. L[" (edited)"] end
     return text
   end,
-  -- The skin-only flags (Theme.SKIN_FLAGS: header bar, filled source tags,
-  -- Top finds cards) are properties of the skin (Graphite), not parts: set
-  -- on every apply (a pick and a login), so a reload keeps them and another
-  -- skin takes them away. Options.applyAll runs this before the part options.
-  apply = function(v)
-    local T = ns.Theme
-    local skin = T.skin(v) or {}
-    for _, flag in ipairs(T.SKIN_FLAGS) do T.setStyle(flag, skin[flag] == true) end
-    applySkin()
-  end,
+  apply = function() applySkin() end,
   -- Modern also brings its font and color preset (as if picked by hand, so
   -- the single colors follow the preset).
   picked = function(db, v)

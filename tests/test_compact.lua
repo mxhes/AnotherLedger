@@ -6,18 +6,6 @@ local S = T.sizes
 local DASH = "\226\128\148"
 local G = 10000
 
-local function strip(on) T.setStyle("compactStrip", on) end
-
-h.test("Theme: compactStrip is a skin-only flag, on in Graphite only", function()
-  h.eq(T.style.compactStrip, false)
-  h.eq(T.skin("graphite").compactStrip, true)
-  for _, id in ipairs({ "modern", "blizzard", "classic", "forge", "slate" }) do h.eq(T.skin(id).compactStrip, nil, id) end
-  h.eq(T.setStyle("compactStrip", true), true)
-  h.eq(T.style.compactStrip, true)
-  h.eq(T.setStyle("compactStrip", "yes"), false)
-  strip(false)
-end)
-
 h.test("Compact.stripCells: gold per hour, total and the last 15 minutes in capitals", function()
   local cells = C.stripCells({ total = 456 * G, perHour = 380 * G, recent = 120 * G })
   h.eq({ cells[1].key, cells[2].key, cells[3].key }, { "rate", "total", "recent" })
@@ -27,7 +15,7 @@ h.test("Compact.stripCells: gold per hour, total and the last 15 minutes in capi
   h.eq(cells[1].value.rounded, ns.Money.roundRate(380 * G))
   h.eq(cells[2].value.copper, 456 * G)
   h.eq(cells[3].value.copper, 120 * G)
-  -- the rate is rounded to whole copper like Compact.rateText
+  -- the rate is rounded to whole copper
   h.eq(C.stripCells({ total = 5, perHour = 5000.4 })[1].value.copper, 5000)
 end)
 
@@ -70,13 +58,10 @@ h.test("Compact.goalText: Goal n% for the gold goal, else the minutes goal; Goal
   h.eq(C.goalText({ goalSeconds = 600, elapsed = 6000 }), "Goal reached")
 end)
 
-h.test("Compact.hint: the goal target shows in Graphite only", function()
+h.test("Compact.hint: the goal with its target (the strip has no '/ 500g')", function()
   local c = { elapsed = 100, total = 380 * G, items = 380 * G, gold = 0, goal = { value = 380 * G, goal = 500 * G } }
-  local plain = ns.Tooltip.text(C.hint(c))
-  local with = ns.Tooltip.text(C.hint(c, true))
-  h.eq(plain:find("76%%") ~= nil, true)
-  h.eq(plain:find(ns.Money.format(500 * G), 1, true), nil)
-  h.eq(with:find("76%% of " .. ns.Money.format(500 * G):gsub("%p", "%%%0")) ~= nil, true)
+  local text = ns.Tooltip.text(C.hint(c))
+  h.eq(text:find("76%% of " .. ns.Money.format(500 * G):gsub("%p", "%%%0")) ~= nil, true)
 end)
 
 h.test("Compact.fit: three columns in the default window, at the minimum width, with four drops", function()
@@ -136,18 +121,12 @@ h.test("Compact.fit: too low for the columns gives the one-line strip, never few
   h.eq(C.fit(nil, nil, nil).cols, 0)
 end)
 
-h.test("Compact.requiredHeight: Graphite never lowers the minimum, the bar and rows are counted", function()
-  strip(false)
-  local classic = C.requiredHeight(4)
-  h.eq(classic, 186)
-  strip(true)
+h.test("Compact.requiredHeight: the bar and rows are counted; four drops are the compact minimum", function()
   h.eq(C.requiredHeight(4), S.compactMinHeight) -- the compact minimum, 190
-  h.eq(C.requiredHeight(4) >= classic, true)
   for drops = 0, 4 do
     local need = 2 * (S.padding + 4) + S.headerRowHeight + S.padding / 2 + C.lineHeight() + 1 + S.compactDropsGap
       + math.max(drops, 1) * S.compactChipRowHeight + S.compactBarHeight
     h.eq(C.requiredHeight(drops) >= need, true, tostring(drops))
   end
-  strip(false)
   h.eq(C.requiredHeight(0) < C.requiredHeight(4), true)
 end)

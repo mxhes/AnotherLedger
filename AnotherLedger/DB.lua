@@ -124,7 +124,7 @@ DB.defaults = {
     fontSizeTitles = 16,
     -- Colors ("rrggbb", Options COLOR_OPTIONS): text, titles / totals, hints,
     -- the Vendor / Auction / Destroy sources, tooltip labels, window background
-    -- and border, button fill. They match Theme.colors.
+    -- and border, button fill and surface fill (tiles, cards, bars). They match Theme.colors.
     -- Skin (Theme.skins) and its parts; new profiles start on Graphite with
     -- its font and the Graphite colors (profiles saved before keep what they
     -- have, Modern and Polaris included: DB.applyDefaults only fills missing
@@ -148,6 +148,7 @@ DB.defaults = {
     colorBackground = "1c2234",
     colorBorder = "3a4566",
     colorButtons = "232a40",
+    colorSurface = "262d44",
   },
   -- Account-wide options (Options.define `account = true`): { [key] = value }.
   account = {},

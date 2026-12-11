@@ -329,7 +329,10 @@ end
 -- A rounded box filling `parent`: radius `radius` screen pixels (nearest of
 -- the available textures; clamped to half the box's height / width), the
 -- fill on `layer` and, with `edgeLayer`, a 1 px outline on that layer above
--- it. Returns the box:
+-- it. `radius` may also be a kind of Theme.surfaceRadius ("chip", "pill",
+-- "card"): the box then follows the border (square with Bevel, Thin and
+-- Blizzard: a plain fill and four 1 px lines) and takes a new shape on every
+-- skin change (Widgets.reshape). Returns the box:
 --   :SetColor(color, alpha, fixed)   fill color (a theme color table, recolored
 --                                    live; `fixed` = a computed color: not)
 --   :SetEdgeColor(color, alpha)      outline color (needs edgeLayer)
@@ -337,19 +340,36 @@ end
 --   :Layout(w, h)                    sizes the corners again (w, h = the
 --                                    parent's size, or read from the parent);
 --                                    runs on its own when the parent resizes
+--   :SetRadius(px)                   another corner radius (0 = square)
 -- .fill and .edge are the piece tables ("tl" ... "br"; the outline has no
 -- "c"). Whole-pixel corners stay crisp when the parent sits on whole pixels
 -- (Widgets.snapPoint).
+local shaped = setmetatable({}, { __mode = "k" }) -- boxes of a kind: [box] = true
+
 function Widgets.roundedBox(parent, layer, radius, edgeLayer)
   local T = ns.Theme
-  local fillR = Widgets.roundRadius(radius, Widgets.ROUND_FILL_RADII)
-  local box = setmetatable({ parent = parent, radius = radius, shown = true, key = false }, RoundedBox)
+  local kind = type(radius) == "string" and radius or nil
+  -- The textures are those of the kind's own radius; a square border only
+  -- hides the corners.
+  local nominal = kind and T.radiusOf(kind) or radius
+  local fillR = Widgets.roundRadius(nominal, Widgets.ROUND_FILL_RADII)
+  local box = setmetatable({ parent = parent, radius = kind and T.surfaceRadius(kind) or radius, kind = kind,
+    shown = true, key = false, square = false }, RoundedBox)
   box.fill = roundPieces(parent, layer, 0, T.textures["roundFill" .. fillR], fillR, true)
-  box.edge = false
+  box.edge, box.lines = false, false
   if edgeLayer then
-    local lineR = Widgets.roundRadius(radius, Widgets.ROUND_LINE_RADII)
+    local lineR = Widgets.roundRadius(nominal, Widgets.ROUND_LINE_RADII)
     box.edge = roundPieces(parent, edgeLayer, 1, T.textures["roundLine" .. lineR], lineR, false)
+    -- The square outline: four 1 px lines, shown instead of the round pieces.
+    box.lines = {}
+    for _, name in ipairs({ "t", "b", "l", "r" }) do
+      local tex = parent:CreateTexture(nil, edgeLayer)
+      if tex.SetDrawLayer then tex:SetDrawLayer(edgeLayer, 1) end
+      tex:SetTexture(T.textures.rowHighlight)
+      box.lines[name] = tex
+    end
   end
+  if kind then shaped[box] = true end
   box:Layout()
   if type(parent.HookScript) == "function" then
     parent:HookScript("OnSizeChanged", function(_, w, h) box:Layout(w, h) end)
@@ -357,16 +377,63 @@ function Widgets.roundedBox(parent, layer, radius, edgeLayer)
   return box
 end
 
+-- Shows the pieces that belong to the shape (round: the nine and eight
+-- pieces; square: the middle and the four lines), all hidden while the box is.
+function RoundedBox:ApplyShown()
+  local on, square = self.shown, self.square
+  for name, tex in pairs(self.fill) do tex:SetShown(on and (not square or name == "c")) end
+  if self.edge then
+    for _, tex in pairs(self.edge) do tex:SetShown(on and not square) end
+  end
+  if self.lines then
+    for _, tex in pairs(self.lines) do tex:SetShown(on and square) end
+  end
+end
+
+-- The four lines of a square outline, `px` units thick.
+local function placeLines(parent, lines, px)
+  local function put(name, p1, x1, y1, p2, x2, y2, w, h)
+    local tex = lines[name]
+    tex:ClearAllPoints()
+    tex:SetPoint(p1, parent, p1, x1, y1)
+    tex:SetPoint(p2, parent, p2, x2, y2)
+    if w then tex:SetWidth(w) end
+    if h then tex:SetHeight(h) end
+  end
+  put("t", "TOPLEFT", 0, 0, "TOPRIGHT", 0, 0, nil, px)
+  put("b", "BOTTOMLEFT", 0, 0, "BOTTOMRIGHT", 0, 0, nil, px)
+  put("l", "TOPLEFT", 0, -px, "BOTTOMLEFT", 0, px, px, nil)
+  put("r", "TOPRIGHT", 0, -px, "BOTTOMRIGHT", 0, px, px, nil)
+end
+
 function RoundedBox:Layout(w, h)
   local parent = self.parent
   if w == nil and parent.GetWidth then w, h = parent:GetWidth(), parent:GetHeight() end
   local p = Widgets.pixelSize(parent)
+  local square = self.radius <= 0
   local g = Widgets.roundGeometry(w, h, self.radius, p)
-  local key = g.px .. ":" .. g.size
+  local key = g.px .. ":" .. g.size .. (square and ":square" or "")
   if key == self.key then return end
   self.key = key
+  self.square = square
   placePieces(parent, self.fill, g.size)
   if self.edge then placePieces(parent, self.edge, g.size) end
+  if square and self.lines then placeLines(parent, self.lines, Widgets.pixels(parent, 1)) end
+  self:ApplyShown()
+end
+
+-- Another corner radius in screen pixels (0: square).
+function RoundedBox:SetRadius(radius)
+  radius = math.max(0, tonumber(radius) or 0)
+  if radius == self.radius then return end
+  self.radius, self.key = radius, false
+  self:Layout()
+end
+
+-- The boxes made for a kind take the shape of the current border
+-- (Theme.surfaceRadius); runs on every skin change.
+function Widgets.reshape()
+  for box in pairs(shaped) do box:SetRadius(ns.Theme.surfaceRadius(box.kind)) end
 end
 
 local function paintPieces(pieces, color, alpha, fixed)
@@ -382,14 +449,12 @@ end
 
 function RoundedBox:SetEdgeColor(color, alpha, fixed)
   if self.edge then paintPieces(self.edge, color, alpha, fixed) end
+  if self.lines then paintPieces(self.lines, color, alpha, fixed) end
 end
 
 function RoundedBox:SetShown(shown)
   self.shown = shown and true or false
-  for _, tex in pairs(self.fill) do tex:SetShown(self.shown) end
-  if self.edge then
-    for _, tex in pairs(self.edge) do tex:SetShown(self.shown) end
-  end
+  self:ApplyShown()
 end
 
 function RoundedBox:Show() self:SetShown(true) end
@@ -1272,6 +1337,7 @@ function Widgets.applySkin()
       styleRule(region)
     end
   end
+  Widgets.reshape()
   for _, fn in ipairs(skinHooks) do fn() end
   local Window = ns.UI.Window
   if Window and Window.applyLook then Window.applyLook() end

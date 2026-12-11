@@ -551,7 +551,7 @@ local function warmZones(entries, opts, sums, since)
 end
 
 -- ---------------------------------------------------------------------------
--- Zone ranking (skin Graphite, opts.zoneRanking): the best zones by average
+-- Zone ranking (opts.zoneRanking, set by the Zones tab): the best zones by average
 -- gold per hour, above the list. A zone ranks with at least
 -- opts.rankMinSeconds of recorded time (the Daily farm's minimum). View.rankZones
 -- gets the candidates { zone, zp (the row's figures), row, lists (the item

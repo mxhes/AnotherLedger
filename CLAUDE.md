@@ -63,7 +63,7 @@ Docs:
 | profiles | `Profiles.lua` |
 | options window / minimap | `Options.lua`, `UI/OptionsPanel.lua`, `UI/Minimap.lua` |
 | colors, color presets, skins | `OptionsLook.lua`, `Theme.lua` |
-| Graphite skin: tiles, chips, cards, header / status bar | `Theme.SKIN_FLAGS`, `StatTiles.lua`, `UI/StatGrid.lua`, `UI/Summary.lua`, `UI/Rows.lua` |
-| Zones period (all skins), Graphite pills and ranking rows | `View.zoneSince` / `View.rankZones` (`ViewZones.lua`), `UI/RowSwitch.lua` (`ZonePeriod`), `UI/ZoneRanking.lua`, `Window.setZoneBlock` |
+| the one layout of every skin: tiles, chips, cards, header / status bar, Surface color, corners | `Theme.surfaceRadius` / `Theme.headerBarInset`, `StatTiles.lua`, `UI/StatGrid.lua`, `UI/Summary.lua`, `UI/Rows.lua` |
+| Zones period, pills and ranking rows (all skins) | `View.zoneSince` / `View.rankZones` (`ViewZones.lua`), `UI/RowSwitch.lua` (`ZonePeriod`), `UI/ZoneRanking.lua`, `Window.setZoneBlock` |
 | data broker / LibDBIcon | `UI/Broker.lua`, `embeds.xml`, `.pkgmeta` |
 | CI / packaging / release | `.github/workflows/ci.yml`, `.pkgmeta`, `docs/CHECKLIST.md` (release steps) |

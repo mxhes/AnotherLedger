@@ -370,6 +370,8 @@ ns.Locale.register("deDE", {
   ["Background of the window and the options. Opacity and Brightness still apply to the window."] = "Hintergrund des Fensters und der Optionen. Deckkraft und Helligkeit gelten weiter für das Fenster.",
   ["Edge of the window and the options."] = "Rand des Fensters und der Optionen.",
   ["Fill of the buttons."] = "Füllung der Knöpfe.",
+  ["Surface"] = "Fläche",
+  ["Fill of the stat tiles, Top finds cards, zone ranking rows, period pills, the header bar and the bars at the bottom. The source chips have colors of their own."] = "Füllung der Kacheln, der Karten der besten Funde, der Gebiets-Rangzeilen, der Zeitraum-Schalter, der Kopfleiste und der Leisten unten. Die Quellen-Chips haben eigene Farben.",
   ["Sets every color back to the chosen color preset."] = "Setzt alle Farben auf die gewählte Farbvorlage zurück.",
   ["Click: pick a color. Right-click: default."] = "Klick: Farbe wählen. Rechtsklick: Standard.",
 
@@ -599,7 +601,6 @@ ns.Locale.register("deDE", {
   ["Drop chance: %s (%d of %d)"] = "Dropchance: %s (%d von %d)",
   ["Hide worthless"] = "Wertloses ausblenden",
   ["Hides items nothing pays for (no vendor, auction or destroy value, shown with a dash) from the lists and the compact drops. They stay recorded."] = "Blendet Gegenstände, für die nichts zahlt (kein Händler-, Auktions- oder Zerstörwert, mit Strich gezeigt), in den Listen und der kompakten Beute aus. Erfasst bleiben sie.",
-  ["Last 15 min: "] = "Letzte 15 Min.: ",
   ["Last 15 minutes: "] = "Letzte 15 Minuten: ",
   ["No auction price addon found: items count at their vendor price. Scan the auction house with /al scan, or install TSM or Auctionator."] = "Kein Auktionspreis-Addon gefunden: Gegenstände zählen zum Händlerpreis. Scanne das Auktionshaus mit /al scan oder installiere TSM oder Auctionator.",
   ["Scan done: %s items priced (%.1f s)."] = "Scan fertig: %s Gegenstände mit Preis (%.1f s).",
@@ -707,7 +708,7 @@ ns.Locale.register("deDE", {
   ["Buttons"] = "Knöpfe",
   ["Lines"] = "Linien",
   ["Sunken list"] = "Vertiefte Liste",
-  ["Sets the border, buttons, lines, tabs and list box at once. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."] = "Setzt Rahmen, Knöpfe, Linien, Tabs und Listenkasten auf einmal. Modern, Graphit und Blizzard setzen dazu ihre Schrift und Farben, die anderen behalten deine. Einzelne Teile kannst du danach ändern.",
+  ["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."] = "Setzt Rahmen, Knöpfe, Linien, Tabs und Listenkasten auf einmal. Jeder Skin zeigt dasselbe Layout, er ändert nur das Aussehen. Modern, Graphit und Blizzard setzen dazu ihre Schrift und Farben, die anderen behalten deine. Einzelne Teile kannst du danach ändern.",
   ["Modern"] = "Modern",
   ["Rounded"] = "Abgerundet",
   ["Zebra"] = "Zebra",
@@ -721,7 +722,7 @@ ns.Locale.register("deDE", {
   ["Lines between the rows, under the tabs and above Top finds. Zebra shades every other row instead of lines between them."] = "Linien zwischen den Zeilen, unter den Tabs und über Beste Funde. Zebra tönt jede zweite Zeile, statt Linien dazwischen zu ziehen.",
   ["Draws a darker sunken box behind the list rows."] = "Zeichnet einen dunkleren, vertieften Kasten hinter die Listenzeilen.",
 
-  -- Stat tiles and footer bar (skin Graphite, Session tab)
+  -- Stat tiles and footer bar (Session tab)
   ["Goal"] = "Ziel",
   ["Loot"] = "Beute",
   ["Running"] = "Läuft",
@@ -730,10 +731,10 @@ ns.Locale.register("deDE", {
   ["Zone: "] = "Gebiet: ",
   ["Best today: "] = "Bestwert heute: ",
 
-  -- Compact stat strip (skin Graphite)
+  -- Compact stat strip
   ["15 min"] = "15 Min",
 
-  -- Zones period and ranking rows (skin Graphite)
+  -- Zones period and ranking rows
   ["All time"] = "Gesamt",
   ["Period: %s."] = "Zeitraum: %s.",
   ["by gold/h"] = "nach Gold/h",

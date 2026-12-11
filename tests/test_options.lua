@@ -21,7 +21,7 @@ h.test("Options: the built-in options are registered in panel order", function()
     "exportHistory", "clearHistory", "historyLimit", "tradeLogDays", "mobDataDays",
     "skin", "skinBorder", "skinButtons", "skinLines", "skinListBox", "skinTabs",
     "colorPreset", "colorText", "colorTitles", "colorHints", "colorVendor", "colorAuction", "colorDestroy", "colorTipLabels",
-    "colorBackground", "colorBorder", "colorButtons", "resetColors", "deleteColorPreset" })
+    "colorBackground", "colorBorder", "colorButtons", "colorSurface", "resetColors", "deleteColorPreset" })
   -- every option but a button has its default in DB.defaults.settings
   for _, s in ipairs(O.list()) do
     if s.type ~= "button" and not s.get then h.eq(ns.DB.defaults.settings[s.key] ~= nil, true, s.key) end

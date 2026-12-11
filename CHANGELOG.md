@@ -5,13 +5,11 @@
 - New Graphite skin and color preset: charcoal with a gold accent, and the
   default for new profiles. Existing profiles keep their skin; pick Graphite
   under Skin.
-- Graphite: Vendor, Auction and Destroy tags are filled chips, and Top finds
-  are slim cards with the item icon.
-- Graphite: the Session tab shows four stat tiles and a status bar instead of
-  the footer table.
-- Graphite: the compact window gets a stat strip and a bottom bar.
-- History > Zones: filter by period (Today, 7 days, 30 days, All time); with
-  Graphite also a ranking of your best zones by gold per hour.
+- Every skin has the new layout: chips, Top finds cards, Session tiles, compact
+  strip, a bar behind the title.
+- New color Surface for the tiles, cards, ranking rows, pills and bars.
+- History > Zones: filter by period (Today, 7 days, 30 days, All time) with
+  pills, and a ranking of your best zones by gold per hour.
 - New Underline tab shape (labels with a line under the chosen one).
 - Options: clearer pages and sections (new page Gold & value, Price sources and
   Loot list), one setting per row, switches and dropdown arrows, red delete

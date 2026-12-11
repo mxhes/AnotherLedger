@@ -414,17 +414,14 @@ h.test("ranking fit: 3 rows, then 2, 1 and 0 as the window gets lower", function
   h.eq(S.minHeight - (fixed + fit(S.minHeight) * 52) >= 0, true)
 end)
 
-h.test("ranking: it shows on Zones in skin Graphite only", function()
+h.test("ranking: it shows on Zones in every skin", function()
   local Z = ns.UI.ZoneRanking
-  h.eq(Z.shows({ kind = "zones" }), false)
-  T.setStyle("zoneRanking", true)
   h.eq(Z.shows({ kind = "zones" }), true)
   h.eq(Z.shows({ kind = "mobs" }), false)
   h.eq(Z.shows(nil), false)
-  T.setStyle("zoneRanking", false)
 end)
 
-h.test("Zones period switch: saved with the profile, validated, hidden where the pills take over", function()
+h.test("Zones period switch: saved with the profile and validated; the pills are its only control", function()
   local P = ns.UI.ZonePeriod
   h.eq(P.current(nil), "all")
   h.eq(P.current({ settings = { zonePeriod = "7" } }), "7")
@@ -432,4 +429,7 @@ h.test("Zones period switch: saved with the profile, validated, hidden where the
   h.eq(P.current({ zonePeriod = "7" }), "all") -- not the account table
   h.eq(P.label("today"), "Today"); h.eq(P.label("all"), "All time"); h.eq(P.label("nonsense"), "All time")
   h.eq(P.labels(), { "Today", "7 days", "30 days", "All time" })
+  -- no button: the sub-tab row's switches are the Trade and Mobs ones
+  h.eq(#ns.UI.RowSwitch.all, 2)
+  for _, switch in ipairs(ns.UI.RowSwitch.all) do h.eq(switch ~= P, true) end
 end)

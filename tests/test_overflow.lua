@@ -2,7 +2,8 @@ local h = ...
 
 -- Text overflow in every language (English and each Locales/*.lua): the texts
 -- that sit in a fixed space are estimated with Theme's average glyph widths
--- (charPx for 12 pt, smallCharPx for the 10 pt button font) and checked
+-- (charPx for 12 pt, smallCharPx for the 10 pt button font; both are Friz
+-- Quadrata's widths, wider than Inter's, so every typeface fits) and checked
 -- against that space. The client measures the real widths (buttons fit their
 -- labels, Ledger.measureHeader raises the window's minimum); this test keeps
 -- every language inside the default window and the fixed columns.
@@ -140,9 +141,8 @@ local function checkLocale(loc, problems)
   local labels = {}
   for i, key in ipairs(UI.Tabs.KEYS) do labels[i] = UI.Tabs.label(key) end
   rows.tabs = UI.Tabs.rowNeed(tabWidths(labels))
-  local period = math.max(fit(S.tradePeriodWidth, UI.TradePeriod.labels()), fit(S.tradePeriodWidth, UI.MobKind.labels()),
-    fit(S.tradePeriodWidth, UI.ZonePeriod.labels()))
-  -- The Zones period pills (skin Graphite) in one row, the labels in the 12 pt tab font.
+  local period = math.max(fit(S.tradePeriodWidth, UI.TradePeriod.labels()), fit(S.tradePeriodWidth, UI.MobKind.labels()))
+  -- The Zones period pills (every skin) in one row, the labels in the 12 pt tab font.
   local pillTexts = {}
   for i, label in ipairs(UI.ZonePeriod.labels()) do pillTexts[i] = est(label, big) end
   rows["zone pills"] = UI.ZoneRanking.pillsNeed(pillTexts)
@@ -173,7 +173,7 @@ local function checkLocale(loc, problems)
   if glyphs(L["Value"]) > 15 then fail(problems, loc, "column title", L["Value"], est(L["Value"], SUMMARY), 15 * SUMMARY) end
   if glyphs(L["per hour"]) > 14 then fail(problems, loc, "column title", L["per hour"], est(L["per hour"], SUMMARY), 14 * SUMMARY) end
 
-  -- Stat tiles (skin Graphite, Session tab) at the minimum width: the labels in
+  -- Stat tiles (Session tab) at the minimum width: the labels in
   -- capitals (about a quarter wider than lower case) inside the small tile of
   -- the one-row layout, the sub-lines inside a tile of the two-row layout, and
   -- the status bar keeps room for a zone name beside "Zone:" and "Best today:".
@@ -192,7 +192,7 @@ local function checkLocale(loc, problems)
     + S.statBarPad + 2 + S.gripSize + S.statBarGap
   if inner - bar < 70 then fail(problems, loc, "status bar", L["Best today: "], bar, inner - 70) end
 
-  -- Compact stat strip and footer bar (skin Graphite) at the minimum width:
+  -- Compact stat strip and footer bar at the minimum width:
   -- all three columns fit (the fit rule keeps three), each label in capitals
   -- and an amount of five digits inside a column, and the bar keeps room for
   -- the Daily farm line or the zone beside the goal text and the resize grip.

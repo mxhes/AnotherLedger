@@ -24,7 +24,7 @@ h.test("Theme has required keys", function()
   end
   for _, k in ipairs({ "minWidth", "minHeight", "rowHeight", "iconSize", "scrollbarWidth",
     "scrollThumbHeight", "padding", "headerHeight", "headerRowHeight", "footerHeight",
-    "buttonHeight", "buttonGap", "timerWidth", "topHeaderHeight", "topRowHeight", "gripSize",
+    "buttonHeight", "buttonGap", "timerWidth", "topHeaderHeight", "topCardHeight", "gripSize",
     "gripInset", "dividerHeight", "footerRowHeight", "footerNoteHeight",
     "minListRows", "summaryCharPx", "markerCharPx", "backdropTile", "backdropEdge", "backdropInset" }) do
     h.eq(type(T.sizes[k]), "number", "sizes." .. k)
@@ -40,13 +40,13 @@ h.test("Theme has required keys", function()
   end
   h.eq(T.sizes.footerHeight, 72)
   h.eq(T.sizes.topHeaderHeight, 22)
-  h.eq(T.sizes.topRowHeight, 20)
+  h.eq(T.sizes.topCardHeight, 26)
   h.eq(T.sizes.rowHeight, 30)
   h.eq(T.sizes.iconSize, 20)
   h.eq(T.sizes.iconSize < T.sizes.rowHeight, true)
   h.eq(T.sizes.headerHeight, 3 * T.sizes.headerRowHeight)
   h.eq(T.sizes.minWidth, 350)
-  h.eq(T.sizes.minHeight, 388)
+  h.eq(T.sizes.minHeight, 414)
 end)
 
 for _, onParchment in ipairs({ true, false }) do -- the second argument is ignored now
@@ -155,6 +155,12 @@ h.test("button text and section titles are white", function()
   h.eq(T.fonts.topHeader, "GameFontHighlightLarge")
 end)
 
+local function hexContrast(a, b)
+  local r1, g1, b1 = T.hexToRGB(a)
+  local r2, g2, b2 = T.hexToRGB(b)
+  return T.contrast(r1, g1, b1, r2, g2, b2)
+end
+
 -- Color presets (Theme.presets): snapshot of today's look before any preset runs.
 local BEFORE = {}
 for k, c in pairs(T.colors) do BEFORE[k] = T.colorToHex(c) end
@@ -176,18 +182,66 @@ h.test("every preset sets every color", function()
   h.eq(table.concat(ids, ","), "anotherledger,blizzard,midnight,polaris,tsm,graphite")
 end)
 
+h.test("every preset has a surface, lighter than its panel and readable", function()
+  local want = { anotherledger = "362416", blizzard = "2b241c", midnight = "102c4a", polaris = "262d44",
+    tsm = "26363b", graphite = "202227" }
+  local function lum(hex)
+    local r, g, b = T.hexToRGB(hex)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  end
+  for _, p in ipairs(T.presets) do
+    local c = p.colors
+    h.eq(c.surface, want[p.id], p.id)
+    -- raised, never sunken: lighter than the window panel
+    h.eq(lum(c.surface) > lum(c.panelTint), true, p.id .. " surface vs panel")
+    -- the texts on the tiles, cards and bars
+    h.eq(hexContrast(c.ink, c.surface) >= 7, true, p.id .. " ink on surface")
+    h.eq(hexContrast(c.hint, c.surface) >= 4.5, true, p.id .. " hint on surface")
+    h.eq(hexContrast(c.gold, c.surface) >= 4.5, true, p.id .. " gold on surface")
+  end
+  -- Blizzard's surface is a warm brown, not red
+  local r, g, b = T.hexToRGB(T.preset("blizzard").colors.surface)
+  h.eq(r < 1.3 * g and r < 1.5 * b + 0.05, true)
+end)
+
+h.test("Theme.surfaceRadius: chips are always rounded; pills and cards follow the border", function()
+  local saved = T.style.border
+  local S = T.sizes
+  for _, border in ipairs({ "rounded", "round" }) do
+    T.style.border = border
+    h.eq(T.surfaceRadius("chip"), S.chipRadius, border)
+    h.eq(T.surfaceRadius("pill"), S.pillRadius, border)
+    h.eq(T.surfaceRadius("card"), S.cardRadius, border)
+  end
+  for _, border in ipairs({ "bevel", "thin", "blizzard" }) do
+    T.style.border = border
+    h.eq(T.surfaceRadius("chip"), S.chipRadius, border)
+    h.eq(T.surfaceRadius("pill"), 0, border)
+    h.eq(T.surfaceRadius("card"), 0, border)
+  end
+  T.style.border = saved
+  -- the nominal radius (the texture a box of the kind uses) does not depend on the border
+  h.eq(T.radiusOf("chip"), S.chipRadius); h.eq(T.radiusOf("pill"), S.pillRadius); h.eq(T.radiusOf("card"), S.cardRadius)
+end)
+
+h.test("Theme.headerBarInset: the bar sits inside the border's edge", function()
+  local S = T.sizes
+  h.eq(T.headerBarInset("round"), S.backdropInset)
+  h.eq(T.headerBarInset("blizzard"), S.blizzardFillInset)
+  h.eq(T.headerBarInset("rounded"), S.headerBarInset)
+  h.eq(T.headerBarInset("bevel"), 5) -- the deepest edge line, plus one
+  h.eq(T.headerBarInset("thin"), 2)
+  for _, border in ipairs({ "rounded", "round", "bevel", "thin", "blizzard" }) do
+    h.eq(T.headerBarInset(border) >= 2, true, border)
+  end
+end)
+
 h.test("anotherledger preset is today's look", function()
   local p = T.preset("anotherledger")
   for key, hex in pairs(BEFORE) do
     if not T.FIXED_COLORS[key] then h.eq(p.colors[key], hex, key) end
   end
 end)
-
-local function hexContrast(a, b)
-  local r1, g1, b1 = T.hexToRGB(a)
-  local r2, g2, b2 = T.hexToRGB(b)
-  return T.contrast(r1, g1, b1, r2, g2, b2)
-end
 
 h.test("presets are readable on their own panel", function()
   for _, p in ipairs(T.presets) do
@@ -247,31 +301,25 @@ h.test("Theme.skins: every skin names a valid choice for each part", function()
   h.eq(ids, { "modern", "graphite", "blizzard", "classic", "forge", "slate" })
   h.eq(T.skin("modern").font, T.fontFiles.inter); h.eq(T.skin("modern").preset, "polaris")
   h.eq(T.skin("graphite").preset, "graphite"); h.eq(T.skin("graphite").font, T.fontFiles.inter)
-  h.eq(T.skin("graphite").tabs, "underline"); h.eq(T.skin("graphite").headerBar, true)
-  h.eq(T.skin("modern").headerBar, nil)
-  for _, flag in ipairs(T.SKIN_FLAGS) do
-    h.eq(T.skin("graphite")[flag], true, flag)
-    for _, id in ipairs({ "modern", "blizzard", "classic", "forge", "slate" }) do h.eq(T.skin(id)[flag], nil, id .. flag) end
+  h.eq(T.skin("graphite").tabs, "underline")
+  -- a skin is its parts, font and preset only: no layout flags
+  h.eq(T.SKIN_FLAGS, nil)
+  for _, s in ipairs(T.skins) do
+    for _, flag in ipairs({ "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" }) do
+      h.eq(s[flag], nil, s.id .. flag)
+    end
   end
   h.eq(T.preset("polaris") ~= nil, true)
   h.eq(T.skin("forge").border, "bevel"); h.eq(T.skin("nope"), nil)
 end)
 
 h.test("Theme.style starts as Modern; setStyle validates", function()
-  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
-    zoneRanking = false })
-  h.eq(T.SKIN_FLAGS, { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" })
-  for _, flag in ipairs(T.SKIN_FLAGS) do
-    h.eq(T.setStyle(flag, "yes"), false); h.eq(T.style[flag], false)
-    h.eq(T.setStyle(flag, true), true); h.eq(T.style[flag], true)
-    h.eq(T.setStyle(flag, false), true); h.eq(T.style[flag], false)
-  end
+  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills" })
   h.eq(T.setStyle("tabs", "folder"), true); h.eq(T.setStyle("tabs", "round"), false); T.setStyle("tabs", "pills")
   h.eq(T.setStyle("tabs", "underline"), true); T.setStyle("tabs", "pills")
-  h.eq(T.setStyle("headerBar", "yes"), false); h.eq(T.style.headerBar, false)
-  h.eq(T.setStyle("headerBar", true), true); h.eq(T.style.headerBar, true)
-  h.eq(T.setStyle("headerBar", false), true); h.eq(T.style.headerBar, false)
+  -- the layout flags are gone: nothing to set
+  h.eq(T.setStyle("headerBar", true), false); h.eq(T.style.headerBar, nil)
+  h.eq(T.setStyle("topCards", true), false); h.eq(T.style.topCards, nil)
   h.eq(T.setStyle("border", "bevel"), true); h.eq(T.style.border, "bevel")
   h.eq(T.setStyle("border", "wavy"), false); h.eq(T.style.border, "bevel")
   h.eq(T.setStyle("listBox", "yes"), false); h.eq(T.setStyle("listBox", true), true)

@@ -189,6 +189,26 @@ h.test("encode turns an own color preset into its base and its colors", function
   ns.db = nil
 end)
 
+h.test("the Surface color is portable like the other colors", function()
+  local line = P.encode({ colorPreset = "midnight", colorSurface = "123456" })
+  h.eq(line, "LP1:colorPreset=midnight;colorSurface=123456;skin=graphite")
+  local back = P.decode(line)
+  h.eq(back.colorSurface, "123456")
+  -- the preset's own value is not written
+  h.eq(P.encode({ colorPreset = "midnight", colorSurface = ns.Theme.preset("midnight").colors.surface }),
+    "LP1:colorPreset=midnight;skin=graphite")
+end)
+
+h.test("an own color preset saved without a Surface falls back to its base preset's", function()
+  ns.db = { settings = {}, colorPresets = {
+    { name = "Old", base = "midnight", colors = { colorText = "123456" } },
+  } }
+  h.eq(O.presetColor("user:Old", "colorSurface"), ns.Theme.preset("midnight").colors.surface)
+  h.eq(O.presetColor("midnight", "colorSurface"), "102c4a")
+  h.eq(O.presetColor("graphite", "colorSurface"), "202227")
+  ns.db = nil
+end)
+
 h.test("round trip", function()
   local s = { colorPreset = "tsm", colorText = "ff0000", tsmSource = "max(DBMarket;x=1%)",
     alpha = 0.35, goalGold = 987654321, coinIcons = false, fontOutline = "THICKOUTLINE" }

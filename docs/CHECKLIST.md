@@ -28,7 +28,7 @@ and remove both once it is confirmed.
 - [ ] **Graphite as the default** (`DB.defaults.settings.skin`, `Profiles`
   encode / decode): a fresh install (delete `AnotherLedgerDB`, or New profile /
   Reset profile) starts in Graphite on the first login without a /reload, with
-  every Graphite part: header bar, filled chips, Top finds cards, stat tiles
+  the same layout as every skin: header bar, filled chips, Top finds cards, stat tiles
   and status bar, the compact strip, Zones pills and ranking, Underline tabs,
   Inter and the Graphite colors. An existing profile that was Modern (or any
   other skin) stays as it was after the update; Copy profile keeps the skin.
@@ -40,16 +40,44 @@ and remove both once it is confirmed.
   out, and switching it back on counts it again (also for a session already in
   History). Not run in the client yet.
 
-- [ ] **Graphite skin** (Skin > Graphite, not the default yet): a `buttonFill`
-  bar sits behind the title row with a 2 px gold rule under it, in the full
-  and the compact layout; the title and the buttons (gear, close, mode) draw
-  over it and nothing moves or overlaps; the rule and fill follow the color
-  preset, single colors, Opacity and Brightness; switching to Modern or
-  Blizzard removes the bar at once, and after /reload with Graphite it is
-  there. The bar's square corners stay inside the rounded window corners, and
-  with Border changed to Round / Bevel / Thin it does not cover the edge. The
-  rule sits in the top 2 px of the filter row: no filter covers it. Not run in
-  the client yet.
+- [ ] **One layout in every skin** (Graphite, Modern, Blizzard, Classic,
+  Forge, Slate; Session tab, the compact window and History > Zones in each,
+  full and compact): the same layout everywhere (filled chips, Top finds
+  cards, stat tiles and status bar, compact strip and footer bar, period pills
+  and ranking rows), only the border, buttons, lines, tabs, font and colors
+  differ; tiles, cards, pills, ranking rows and the rank chip are filled with
+  the Surface color; the chips are rounded in all six; the cards, tiles,
+  pills, ranking rows and the rank chip are rounded with Rounded and Round and
+  square with Bevel, Thin and Blizzard (changing **Border** re-shapes them at
+  once, also on History > Zones); the minimum height is 414 (190 compact) in
+  every skin and four list rows still show; no skin loses a figure the table,
+  the old compact body or the plain Top finds lines had. Not run in the client
+  yet.
+- [ ] **Header bar in every skin**: a `surface` bar sits behind the title row
+  with a 2 px gold rule under it, in the full and the compact layout; the
+  title and the buttons draw over it and nothing moves or overlaps; the bar
+  stays inside the edge of every Border (Rounded and Round: inside the
+  rounded edge; Bevel: clear of the carved edge, 5 px in; Thin: 2 px in;
+  Blizzard with the game's frame: no bar, the title plate shows) and does not
+  cover it; it follows the color preset, single colors, Opacity and
+  Brightness and re-anchors when the Border changes; after /reload it is there.
+  The rule sits in the top 2 px of the filter row: no filter covers it. Not
+  run in the client yet.
+- [ ] **Surface color in each preset** (Color preset: AnotherLedger, Blizzard,
+  Midnight, Polaris, TSM-style, Graphite): the stat tiles, cards, ranking
+  rows, inactive pills, header bar and the status / footer bars are a little
+  lighter than the window in the preset's hue (Blizzard warm brown, not red),
+  the text and hints on them are readable; **Surface** in Colors changes them
+  live and Reset colors / a preset pick restores them; an own preset saved
+  before the option exists shows its base preset's Surface. Not run in the
+  client yet.
+- [ ] **Fonts in the new layout** (Font: Friz Quadrata, Inter, WoW default; in
+  English and German): chips, tile labels and values, card names and values, the
+  compact strip and the ranking rows use the chosen face (with Inter its
+  semibold, otherwise the face itself); nothing is clipped or overlaps in the
+  tiles at the minimum width (350), the strip at the minimum compact size and
+  the ranking rows, and the chips still line up; changing the face is live.
+  Not run in the client yet.
 - [ ] **Underline tabs** (Tabs > Underline, also part of Graphite): labels only,
   no fill when idle, hovered or chosen; the chosen tab has a 2 px gold
   underline, one thin line runs under the whole tab row, and hovering lights
@@ -58,7 +86,7 @@ and remove both once it is confirmed.
 - [ ] **Graphite color preset**: text, hints, the three source tags (Vendor
   yellow, Auction blue, Destroy red) and the gold accent are readable on the
   window and on the buttons; the tooltips look right. Not run in the client yet.
-- [ ] **Graphite source chips** (Skin > Graphite): in the list, the compact
+- [ ] **Source chips** (every skin): in the list, the compact
   drops and the Top finds cards the Vendor / Auction / Destroy tags are filled
   chips (the tag color at 20% over the window color) with the text in the tag
   color, in capitals, semibold, without a frame; all three the same width
@@ -70,24 +98,22 @@ and remove both once it is confirmed.
   chips grow with the list text size; Hide Vendor tags keeps the room of the
   vendor chip; the age tag (2h) and the ? mark stay after the chip; the
   minimum window width still fits a row (the chips are wider than the framed
-  tags), also in German. Switching to Modern and back changes the tags at
-  once and nothing stays half-drawn. Not run in the client yet.
-- [ ] **Graphite Top finds cards** (Skin > Graphite): 26 px cards (they grow
+  tags), also in German. Switching skins changes the font at once and
+  nothing stays half-drawn. Not run in the client yet.
+- [ ] **Top finds cards** (every skin): 26 px cards (they grow
   with the Totals text size, nothing clipped at the largest size), 4 px apart,
-  `buttonFill`, no gold edge and no lines; icon with a quality-colored edge,
+  `surface`, no gold edge and no lines; icon with a quality-colored edge,
   name in quality color (semibold), `x3` in the hint color right after it,
   value in gold at the right with the chip behind it; a long name is cut with
   "..." before the quantity; the amounts line up across the cards, also with
   coin icons; the chip clears the resize grip. With Item icons off the cards
   show no icon and the text moves left. Tooltip on hover, Shift-click links
   into chat, Ctrl-click tries on. The window at the default size (380x520) and
-  at the minimum size (the minimum height is 414 while the cards are on,
-  because the full Top finds block is 26 px taller than the lines): four list
-  rows still show, nothing overlaps. Show Top finds off collapses the block.
-  Live skin switching: the other skins show the plain lines again. Not run in
-  the client yet.
+  at the minimum size (the minimum height is 414,
+  because the full Top finds block is 26 px taller than the old lines): four list
+  rows still show, nothing overlaps. Show Top finds off collapses the block. Not run in the client yet.
 
-- [ ] **Graphite rounded surfaces** (Skin > Graphite; new textures
+- [ ] **Rounded surfaces** (every skin; new textures
   `Media/Skins/Round3/4/6.tga` and `RoundLine4/6.tga`: restart the game once,
   /reload is not enough for new files): source chips (3 px radius), Top finds
   cards, stat tiles and zone ranking rows (6 px, tiles and rows with a 1 px
@@ -100,11 +126,12 @@ and remove both once it is confirmed.
   options, the tag colors and Opacity / Brightness as before; the hovered
   pill and the first ranking row (gold outline) change at once. Row chips in
   the scrolling list stay equally round while scrolling. The header bar, the
-  status bar and the compact strip / footer stay square. Switching to Modern
-  and back leaves nothing rounded in the other skins (outlined square tags,
-  plain lines). Not run in the client yet.
+  status bar and the compact strip / footer stay square. With Bevel, Thin and
+  Blizzard the cards, tiles, pills and rows are square with a 1 px outline
+  (no gaps at the corners) and the chips stay rounded. Not run in the client
+  yet.
 
-- [ ] **Graphite stat tiles and status bar** (Skin > Graphite, Session tab): the
+- [ ] **Stat tiles and status bar** (every skin, Session tab): the
   footer table is replaced by four tiles. At the default size (380x520, also
   with the Daily farm row showing) two rows: Gold/h (gold, the Total rate;
   items/h and raw gold/h under it), Session (the clock; Running with a green
@@ -127,15 +154,14 @@ and remove both once it is confirmed.
   scales the tiles and the bar (nothing clipped at the largest size). Start /
   Stop and the city pause change the Session tile at once. The History,
   Bags / Bank and Trade tabs keep the table and have no bottom bar. The
-  bottom bar (under Top finds, `buttonFill` with a line on top) shows
+  bottom bar (under Top finds, `surface` with a line on top) shows
   "Zone:" with the zone you are in (it updates within a few seconds of
   changing zone, and when stopped at the next redraw) and "Best today:" with
   the best gold per hour among today's saved sessions and the running one (a
   dash before any session has a rate); the right end clears the resize grip;
-  a long zone name is cut. Switching skins back and forth leaves nothing
-  behind (the table returns, the bar is gone). Not run in the client yet.
+  a long zone name is cut. Not run in the client yet.
 
-- [ ] **Graphite compact layout** (Skin > Graphite, compact window): under the
+- [ ] **Compact layout** (every skin, compact window): under the
   header three columns, label over value: GOLD/H (gold), TOTAL, 15 MIN (an em
   dash before the session is 15 minutes old and while nothing is earned), a thin
   line under them, and the goal bar (Session goal gold, then minutes) along it.
@@ -165,24 +191,23 @@ and remove both once it is confirmed.
   clear of the resize grip; a long farm line or zone is cut, not overlapped.
   Hover the strip: the breakdown with the goal's target (76% of 500g), also over
   the bar's right end when the strip is hidden; dragging by the strip, the
-  drops and the bar moves the window. Switching Modern <-> Graphite and
+  drops and the bar moves the window. Switching skins and
   compact <-> full, and changing a color preset, leave nothing behind and
   recolor at once. Not run in the client yet.
 
-- [ ] **Zones period** (History > Zones, every skin; Modern first): the button
-  at the right end of the sub-tab row says All time; the menu lists Today,
-  7 days, 30 days, All time with the current one marked. Picking one redraws the
+- [ ] **Zones period** (History > Zones, every skin): the pills above the list
+  say Today, 7 days, 30 days, All time with the current one marked. Picking one redraws the
   list, the footer and the header count for only the sessions that started in
   it (a session saved yesterday is out of Today, in 7 days; the running session
   is always in), the footer hover says "Period: ...". It stays after /reload and
   is per profile (another profile starts on All time). The Daily farm strip,
   History > Mobs and Sessions do not change with it. With a large History
   switching the period does not freeze the client (it says "Valuing your
-  History..." for a moment, then fills in). The button fits in German
-  (Heute, 7 Tage, 30 Tage, Gesamt) and the sub-tab strip beside it is not
+  History..." for a moment, then fills in). The pills fit in German
+  (Heute, 7 Tage, 30 Tage, Gesamt) and the sub-tab strip above them is not
   squeezed. Not run in the client yet.
 
-- [ ] **Graphite zone ranking** (Skin > Graphite, History > Zones): under the
+- [ ] **Zone ranking** (every skin, History > Zones): under the
   sub-tabs a row of four pills (24 px, Today / 7 days / 30 days / All time;
   the chosen one has the gold edge and gold text on a dark gold fill, the
   others the button fill, the edge lights on hover) with "by gold/h" at the
@@ -197,10 +222,10 @@ and remove both once it is confirmed.
   second click closes it. Rows are only zones with the Daily farm's minimum
   time; with fewer than three you see fewer, with none just the pills. Pills
   switch the period and the ranking follows (sessions count, items, top item).
-  Resize slowly from tall to the minimum height (414 on Graphite): 3 -> 2 -> 1
+  Resize slowly from tall to the minimum height (414): 3 -> 2 -> 1
   -> 0 rows and the list always keeps three rows; the pills stay. Larger Totals
   text size grows the rows and still fits; English and German; Coin icons /
-  Large amounts do not overflow the rate. Switching Modern <-> Graphite (also
+  Large amounts do not overflow the rate. Switching skins (also
   while on Zones), changing a color preset or color, compact <-> full and
   another sub-tab leave nothing behind and recolor at once. Not run in the
   client yet.

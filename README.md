@@ -126,7 +126,7 @@ clock is stopped).
   sold on the auction house (soulbound, also gear bound by equipping it) and
   items nothing pays for are never marked or counted there.
 - **Top finds**: the three most valuable finds of the session.
-- **Graphite compact window**: with the Graphite skin the compact window (see "Compact" above) shows a strip of three columns
+- **Compact strip**: the compact window (see "Compact" above) shows a strip of three columns
   under the title: **Gold/h**, **Total** and **15 min** (the last quarter hour's rate; a dash until the session is that
   old), each a small label over a large value. The goal bar runs along the line under the strip. The last drops follow,
   the same item lines with filled source chips and a thin line between them, without the "Last drops" title (the reason
@@ -136,9 +136,8 @@ clock is stopped).
   over the right end of the bottom bar). When the window is too small the strip shrinks before the drops do:
   the third column first (in a narrow window), then the strip becomes one line (a low or narrow window): the gold per
   hour, **Total** and the total side by side; the 15 minute rate is then in the hover breakdown. The drops and the bar
-  always stay. At the default size you see the three columns; at the smallest size with four drops, the one line. The
-  other skins keep the compact window as it was.
-- **Graphite zone ranking**: with the Graphite skin History > Zones shows, under the period pills, up to
+  always stay. At the default size you see the three columns; at the smallest size with four drops, the one line.
+- **Zone ranking**: History > Zones shows, under the period pills, up to
   three full-width rows for the zones with the best average gold per hour (the same figure as the list's gold per
   hour, with your counting options): a **#1** chip (gold; **#2** and **#3** grey), the zone, how many sessions
   it has (`5 sessions`) and its rate on the right, a bar relative to the best zone, and under it, for #2 and #3,
@@ -147,8 +146,8 @@ clock is stopped).
   with fewer than three such zones you see fewer rows, with none no rows. Hover a row for the zone's tooltip;
   click it to open the zone in the list below (click again to close it). The list keeps everything it had
   (subzones, items, sorts, Daily farm star, footer). In a low window the ranking shows two rows, one or none, so
-  the list always keeps room for at least three rows. The other skins show the period as a button and no ranking.
-- **Graphite Session tab**: with the Graphite skin the Session tab shows four tiles in place of the table (the other tabs
+  the list always keeps room for at least three rows.
+- **Session tiles**: the Session tab shows four tiles in place of the table (the other tabs
   keep it): **Gold/h** is the Total rate in gold, with the items per hour and the raw gold per hour under it (only the
   items when Raw gold has no row of its own); **Session** is the clock, with Running, Paused (stopped), Resting or
   Traveling under it; **Total** is the Total value (items plus raw gold as your options count them), with the items
@@ -227,15 +226,13 @@ items.
   the tooltip has the full name). Hover the footer to see which items have no
   auction price yet (`2 without AH price (marked ?)`); it also says why: no
   price addon and no scan yet, or your price sources don't know those items.
-  The button at the right of the sub-tabs picks the **period**: **Today**,
+  A row of four pills above the list picks the **period**: **Today**,
   **7 days**, **30 days** or **All time** (the default; each profile keeps its
   own). Only the saved sessions that started in it are added up (days are
   calendar days), the running session always counts, and the list, the
-  footer and the Graphite ranking follow; the footer's hover names the period.
+  footer and the ranking follow; the footer's hover names the period.
   The Daily farm, Mobs and Sessions always read all of your History.
-  With the Graphite skin the period is a row of four pills above the list
-  instead of the button, and under them the three best zones are ranked
-  (see "Graphite zone ranking").
+  Under the pills the three best zones are ranked (see "Zone ranking").
 - **History > Mobs**: what each kind of mob and gathering node gave you, over
   the same sessions as Zones: how often you looted it, the value of its loot
   plus its gold, and the value per corpse or node looted. Gathering nodes say
@@ -404,14 +401,17 @@ History asks first.
 | Price sources | Sources: AH price source, TSM price, Scan price, Scan reminder. Freshness: Price refresh, Old price after. TSM sale info: TSM sale info, Sells well / okay from, High / Medium volume from |
 | Loot list | Rows: Item icons, Price per unit, Hide Vendor tags, Hide worthless, Currencies, Top finds, Scroll to new loot, Sort at login. Money: Large amounts, Coin icons. Item tooltips: Drop chance in tooltips, Price trend in tooltips. Item lists: Ignored items, Kept items, Watched items |
 | History | Daily farm: Daily farm, Min. time, My level. Zones: All characters. Keep: History kept, Trade log kept, Mob data kept. Export: Export History. Delete: Clear History |
-| Appearance | Skin: Skin, Border, Buttons, Lines, Tabs, Sunken list. Fonts: Font, Font outline, Font shadow, List text, Totals text, Section titles. Colors: Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Reset colors, Delete color preset |
+| Appearance | Skin: Skin, Border, Buttons, Lines, Tabs, Sunken list. Fonts: Font, Font outline, Font shadow, List text, Totals text, Section titles. Colors: Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Surface, Reset colors, Delete color preset |
 | Profiles | Active profile: Profile. Create: New, Copy. Share: Export, Import. Manage: Rename, Reset profile, Delete profile |
 
 The tooltip of a shortened name shows its full one (When AFK is "Pause when
 AFK").
 
-**Skin** changes the shape of the window at once: its border, buttons,
-lines and tabs, and whether the list sits in a darker sunken box.
+**Skin** changes the look of the window at once: its border, buttons,
+lines and tabs, and whether the list sits in a darker sunken box. Every skin
+has the same layout (the source chips, Top finds cards, Session tiles, compact
+strip, Zones pills and ranking, and the bar behind the title row); a skin
+changes only how it looks.
 
 | Skin | Border | Buttons | Lines | Tabs | Sunken list |
 | --- | --- | --- | --- | --- | --- |
@@ -437,14 +437,14 @@ tabs. The compact window wears the Game Menu's frame with the title on a
 plate. Picking Blizzard also sets the **Friz Quadrata** font and the
 **Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
-**Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines, tabs that are
-labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
-Vendor, Auction and Destroy tags are small filled chips in capitals with rounded corners, and Top finds are slim rounded cards with the item's icon
-(without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
-very bottom (see "Graphite Session tab" below), and the compact window gets a stat strip and a bottom bar (see "Graphite
-compact window"). History > Zones gets period pills and a ranking of the best zones (see "Graphite zone ranking"). The
-other skins keep the framed tags, the plain Top finds lines, the table, the compact window and the Zones list as it was.
-Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
+**Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines and tabs that are
+labels with a gold line under the chosen one. In every skin the Vendor, Auction and Destroy tags are small filled chips in
+capitals with rounded corners, Top finds are slim cards with the item's icon (without **Item icons** the cards show no
+icon), the Session tab has four stat tiles and a bar at the very bottom (see "Session tiles"), the compact window a stat
+strip and a bottom bar (see "Compact strip") and History > Zones period pills and a ranking (see "Zone ranking"). The
+cards, tiles, pills and ranking rows are rounded with the Rounded and Round borders and square with Bevel, Thin and
+Blizzard; the tags are always rounded. The bar behind the title row is in every skin except Blizzard, where the game's
+own title bar takes its place. Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After
 updating the addon, restart the game once (not just /reload) so it finds the
@@ -459,7 +459,10 @@ gold-orange accent and **Graphite** (the default of new profiles) is neutral cha
 three clearly different Vendor, Auction and Destroy colors. Item
 quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
-**Button background** sets their color. After a preset you can
+**Button background** sets their color. **Surface** sets the fill of the stat
+tiles, the Top finds cards, the zone ranking rows, the inactive period pills,
+the bar behind the title row and the bars at the bottom (the source chips have
+colors of their own). After a preset you can
 still change single colors; the preset then shows "(edited)".
 
 **Your own presets**: the last entry of **Color preset**, **Save as

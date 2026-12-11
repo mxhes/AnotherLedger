@@ -19,7 +19,7 @@ h.test("DB.defaults shape", function()
     skinListBox = true, skinTabs = "underline",
     colorPreset = "graphite", colorText = "ffffff", colorTitles = "e6ba66", colorHints = "9aa8bd", colorVendor = "e0e6f0",
     colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e", colorBackground = "1c2234",
-    colorBorder = "3a4566", colorButtons = "232a40" })
+    colorBorder = "3a4566", colorButtons = "232a40", colorSurface = "262d44" })
   h.eq(d.window, { point = "CENTER", x = 0, y = 0, width = 420, height = 440, hidden = false,
     compact = { width = 260, height = 210 } })
   h.eq(d.mode, "full")

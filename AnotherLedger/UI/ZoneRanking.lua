@@ -4,14 +4,14 @@ local L = ns.L
 
 ns.UI = ns.UI or {}
 
--- History > Zones in skin Graphite (Theme.style.zoneRanking): under the
--- sub-tabs, in header row 5 (Window.setZoneBlock), the period as a row of
+-- History > Zones (every skin): under the sub-tabs, in header row 5
+-- (Window.setZoneBlock), the period as a row of
 -- filter pills (Today / 7 days / 30 days / All time) and, under them, up to
 -- three full-width ranking rows: rank chip, zone, sessions and average gold
 -- per hour; a bar relative to #1; and a line with the time farmed, the items
 -- looted and the item worth most. What they say comes from View.buildZones
--- (view.ranking, ViewZones.lua); the other skins draw the period as a button
--- (UI/RowSwitch.lua) and no ranking. Client-only widgets: every WoW global is
+-- (view.ranking, ViewZones.lua). The period itself (db.settings.zonePeriod) is
+-- UI/RowSwitch.lua's ZonePeriod. Client-only widgets: every WoW global is
 -- touched inside functions only; the sizes and the fit rule are pure.
 -- UNVERIFIED (check in client): the whole look and fit of the pills and rows
 -- and the hover / click on a row (docs/CHECKLIST.md).
@@ -68,9 +68,9 @@ function ZoneRanking.rowsFit(window, header, footer, top, extraTop, available)
   return math.max(0, math.min(n, available))
 end
 
--- Pure. Whether the block shows for `view`: skin Graphite on History > Zones.
+-- Pure. Whether the block shows for `view`: History > Zones.
 function ZoneRanking.shows(view)
-  return ns.Theme.style.zoneRanking == true and type(view) == "table" and view.kind == "zones"
+  return type(view) == "table" and view.kind == "zones"
 end
 
 -- Pure. The hex of an item quality's color.
@@ -104,9 +104,10 @@ local function newPill(parent, value)
   local b = CreateFrame("Button", nil, parent)
   b:RegisterForClicks("LeftButtonUp")
   local p = { frame = b, value = value, hover = false }
-  -- Rounded fill with a 1 px outline (Widgets.roundedBox).
-  p.box = W.roundedBox(b, "BACKGROUND", T.sizes.pillRadius, "BORDER")
-  p.box:SetColor(T.colors.buttonFill)
+  -- Fill with a 1 px outline (Widgets.roundedBox: rounded, or square with
+  -- the Bevel, Thin and Blizzard borders).
+  p.box = W.roundedBox(b, "BACKGROUND", "pill", "BORDER")
+  p.box:SetColor(T.colors.surface)
   p.box:SetEdgeColor(T.colors.buttonEdge)
   p.text = W.text(b, T.fonts.tab, T.colors.ink, "CENTER")
   p.text:SetPoint("LEFT", b, "LEFT", 0, 0)
@@ -118,12 +119,12 @@ local function newPill(parent, value)
 end
 
 -- Colors of a pill: the chosen one has the gold edge and text on a dark gold
--- fill; the others the button fill and edge, the edge lit under the mouse.
+-- fill; the others the surface fill and the button edge, lit under the mouse.
 function ZoneRanking.paintPill(p)
   local T, W = ns.Theme, ns.UI.Widgets
   local c = T.colors
   local chosen = p.chosen == true
-  p.box:SetColor(chosen and T.pillFill() or c.buttonFill)
+  p.box:SetColor(chosen and T.pillFill() or c.surface)
   p.box:SetEdgeColor(chosen and c.goldLine or (p.hover and c.buttonEdgeHover or c.buttonEdge))
   W.setTextColor(p.text, chosen and c.gold or c.ink)
 end
@@ -135,11 +136,11 @@ local function newRow(parent)
   local f = CreateFrame("Button", nil, parent)
   f:RegisterForClicks("LeftButtonUp")
   local r = { frame = f, entry = false, key = false }
-  r.box = W.roundedBox(f, "BACKGROUND", T.sizes.cardRadius, "BORDER")
-  r.box:SetColor(T.colors.buttonFill)
+  r.box = W.roundedBox(f, "BACKGROUND", "card", "BORDER")
+  r.box:SetColor(T.colors.surface)
   r.box:SetEdgeColor(T.colors.buttonEdge)
   r.chip = CreateFrame("Frame", nil, f)
-  r.chipFill = W.roundedBox(r.chip, "ARTWORK", T.sizes.pillRadius)
+  r.chipFill = W.roundedBox(r.chip, "ARTWORK", "pill")
   r.chipFill:SetColor(T.colors.buttonEdge)
   r.chipText = W.text(r.chip, T.fonts.statLabel, T.colors.ink, "CENTER")
   r.chipText:SetPoint("CENTER", r.chip, "CENTER", 0, 0)
@@ -172,7 +173,7 @@ local function fillRow(r, entry, y, width, parent)
   f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -y)
   f:SetSize(width, ZoneRanking.rowHeight())
   r.box:Layout(width, ZoneRanking.rowHeight())
-  r.box:SetColor(c.buttonFill)
+  r.box:SetColor(c.surface)
   r.box:SetEdgeColor(first and c.goldLine or c.buttonEdge)
 
   -- Line 1: chip, name, sessions note, rate.
@@ -236,7 +237,7 @@ end
 function ZoneRanking.attach(row)
   if ZoneRanking.instance or not row then return ZoneRanking.instance end
   local T, W, S = ns.Theme, ns.UI.Widgets, ns.Theme.sizes
-  local block = { view = false, skin = false, n = -1 }
+  local block = { view = false, n = -1 }
   local holder = CreateFrame("Frame", nil, row)
   holder:SetAllPoints(row)
   holder:Hide()
@@ -329,15 +330,6 @@ function ZoneRanking.attach(row)
       if block.view and ZoneRanking.shows(block.view) then block:Draw() end
     end)
   end
-  -- A skin change that takes the block away (or brings it): redraw once.
-  block.skin = ns.Theme.style.zoneRanking == true
-  W.onSkin(function()
-    local now = ns.Theme.style.zoneRanking == true
-    if now == block.skin then return end
-    block.skin = now
-    if ns.UI.Ledger and ns.UI.Ledger.refresh then ns.UI.Ledger.refresh() end
-  end)
-
   ZoneRanking.instance = block
   return block
 end

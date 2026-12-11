@@ -8,11 +8,11 @@ ns.UI = ns.UI or {}
 -- with the session total next to it, the last drops (name, the counted value
 -- and its source tag) and the Daily farm line. Draws view.compact
 -- (View.buildCompact); only while the window is in compact mode.
--- Skin Graphite (Theme.style.compactStrip) draws it as a strip of three
--- columns (gold per hour, total, the last 15 minutes) over the drops, with a
--- footer bar (the Daily farm line, else the zone, and the goal percent); when
--- the window is too small for the strip the strip goes first (the third
--- column by width, the whole strip by height), never the drops (Compact.fit).
+-- It is a strip of three columns (gold per hour, total, the last 15 minutes)
+-- over the drops, with a footer bar (the Daily farm line, else the zone, and
+-- the goal percent); when the window is too small for the strip the strip goes
+-- first (the third column by width, the whole strip by height), never the
+-- drops (Compact.fit). Every skin draws the same.
 -- Client-only; every WoW global is touched inside functions only. The texts,
 -- Compact.fit and the heights are pure.
 local Compact = {}
@@ -31,7 +31,6 @@ local L_GOLD_PER_HOUR = L["Gold per hour: "]
 local L_NO_RATE = L["Gold per hour shows after the first minute."]
 local L_BEST_FIND = L["Best find: "]
 local L_GOAL = L["Goal: "]
-local L_RECENT = L["Last 15 min: "]
 local L_RECENT_TIP = L["Last 15 minutes: "]
 local L_RATE_LABEL = L["Gold/h"]
 local L_TOTAL_LABEL = L["Total"]
@@ -66,16 +65,12 @@ function Compact.requiredHeight(drops)
   local S = ns.Theme.sizes
   local inset = S.padding + 4
   drops = Compact.slots(drops)
-  local classic = 2 * inset + S.headerRowHeight + S.padding / 2
-    + S.compactDropsTop + (drops + 1) * S.compactRowHeight + S.compactGap
-  if not Compact.stripSkin() then return classic end
-  -- Skin Graphite: the one-line strip, the drops (one row at least, for the
-  -- reason text) and the footer bar; the minimum never gets lower than the
-  -- other skins', and with four drops it is the compact minimum height.
+  -- The one-line strip, the drops (one row at least, for the reason text) and
+  -- the footer bar; with four drops it is the compact minimum height.
   local need = 2 * inset + S.headerRowHeight + S.padding / 2 + Compact.lineHeight() + 1 + S.compactDropsGap
     + math.max(drops, 1) * S.compactChipRowHeight + S.compactBarHeight
   if drops == MAX_DROPS then need = math.max(need, S.compactMinHeight) end
-  return math.max(classic, need)
+  return need
 end
 
 -- The compact window's resize minimum for the current drop count.
@@ -91,11 +86,6 @@ function Compact.slots(drops)
   return math.max(0, math.min(MAX_DROPS, math.floor(drops)))
 end
 
--- Skin Graphite's compact layout (Theme.style.compactStrip)?
-function Compact.stripSkin()
-  return ns.Theme.style.compactStrip == true
-end
-
 -- Pure. Height of the stat strip without its divider.
 function Compact.stripHeight()
   local S = ns.Theme.sizes
@@ -108,7 +98,7 @@ function Compact.lineHeight()
   return S.compactStripValueHeight + 2 * S.compactLinePad
 end
 
--- Pure. What the Graphite compact body shows in an area `width` x `height`
+-- Pure. What the compact body shows in an area `width` x `height`
 -- with `drops` drop rows (the option): { cols (3, 2, 1 = the one-line strip,
 -- or 0 = no strip), colW (a column's width), stripHeight, lineY (the divider's
 -- offset from the top: under the strip, else just under the goal bar), dropsTop
@@ -188,23 +178,6 @@ function Compact.goalText(c)
   return L_GOAL_WORD .. " " .. pct .. "%"
 end
 
--- Pure. The big number: gold per hour, or an em dash under a minute and
--- while nothing has earned money yet (a bare "0/h" reads like a broken count).
-function Compact.rateText(perHour, formatMoney)
-  if perHour == nil or perHour <= 0 then return DASH .. L_PER_HOUR end
-  return (formatMoney or ns.Money.formatColored)(math.floor(perHour + 0.5)) .. L_PER_HOUR
-end
-
--- Pure. The text right of the rate: "Session 312g", or "Session 312g / 500g"
--- with a session goal. `hint` wraps the quiet parts (a color code, or none).
-function Compact.totalText(c, formatMoney, hint)
-  formatMoney = formatMoney or ns.Money.formatColored
-  local open, close = hint or "", hint and "|r" or ""
-  local text = open .. L_SESSION .. close .. " " .. formatMoney(c.total or 0)
-  if c.goal then text = text .. open .. " / " .. close .. formatMoney(c.goal.goal) end
-  return text
-end
-
 -- Pure. The title over the drops: "Last drops", else why the list is empty;
 -- nil (no title) while the clock runs and the option "Compact: last drops" is 0.
 function Compact.titleText(c)
@@ -212,13 +185,6 @@ function Compact.titleText(c)
   if not c.running then return L_PAUSED end
   if c.dropLimit == 0 then return nil end
   return L_NO_DROPS
-end
-
--- Pure. The text right of the drops title: the gold per hour of the last 15
--- minutes ("Last 15 min: 120g/h"), nil before the session is that old.
-function Compact.recentText(c, formatMoney)
-  if not c.recent then return nil end
-  return L_RECENT .. (formatMoney or ns.Money.format)(ns.Money.roundRate(c.recent)) .. L_PER_HOUR
 end
 
 -- Pure. How much of the session goal is reached (0 to 1): the gold goal,
@@ -229,8 +195,8 @@ end
 
 -- Pure. The hover breakdown of the rate and total (ns.Tooltip): the clock,
 -- the items, the raw gold, the total, its rate and the last 15 minutes' rate,
--- the best find and the goal.
-function Compact.hint(c, target)
+-- the best find and the goal (with its target).
+function Compact.hint(c)
   local Tip = ns.Tooltip
   local tip = Tip.new(L_SESSION)
   Tip.pair(tip, L_TIME, ns.History.duration(c.elapsed or 0))
@@ -249,9 +215,8 @@ function Compact.hint(c, target)
   end
   if c.goal then
     local text = ns.View.goalPercent(c.goal) .. "%"
-    -- The Graphite strip has no "/ 500g" after the total: the target is here.
-    if target then text = text .. " " .. string.format(L_OF, ns.Money.format(c.goal.goal)) end
-    Tip.pair(tip, L_GOAL, text)
+    -- The strip has no "/ 500g" after the total: the target is here.
+    Tip.pair(tip, L_GOAL, text .. " " .. string.format(L_OF, ns.Money.format(c.goal.goal)))
   end
   ns.View.addRateGraph(tip, c.graph)
   return tip
@@ -262,8 +227,8 @@ end
 
 local part = {}
 
--- The layout drawn now: false before the first draw, "classic" or the key of
--- the Graphite layout (columns, width, drops top). Reset by a skin or size change.
+-- The layout drawn now: false before the first draw, else the key of the strip
+-- layout (columns, width, drops top). Reset by a skin or size change.
 Compact.layoutKey = false
 Compact.fitNow = false
 
@@ -280,23 +245,17 @@ function Compact.areaSize()
   return w, h
 end
 
--- The layout the area gets now: its key and, in skin Graphite, Compact.fit.
+-- The layout the area gets now: its key and Compact.fit.
 local function wantedLayout()
-  if not Compact.stripSkin() then return "classic", nil end
   local w, h = Compact.areaSize()
   local fit = Compact.fit(w, h, ns.Util.setting("compactDrops", MAX_DROPS))
   return table.concat({ "strip", fit.cols, math.floor(w), fit.dropsTop }, ":"), fit
 end
 
 -- Anchors the texts that follow an amount, keeping the overhang of an
--- outlined text free (Theme.sizes.textOverhang): the total right of the rate,
--- each drop's amount left of its tag.
+-- outlined text free (Theme.sizes.textOverhang): each drop's amount left of
+-- its chip.
 local function placeTexts()
-  local S = ns.Theme.sizes
-  local total, area = Compact.total, Compact.area
-  total:ClearAllPoints()
-  total:SetPoint("TOPRIGHT", area, "TOPRIGHT", -S.textOverhang, -3)
-  total:SetPoint("LEFT", Compact.perHour, "RIGHT", S.rowNameGap + S.textOverhang, 0)
   for _, w in ipairs(Compact.drops or {}) do
     w.amount:ClearAllPoints()
     w.amount:SetPoint("RIGHT", w.tag, "LEFT", -ns.UI.Rows.labelGap(), 0)
@@ -304,8 +263,8 @@ local function placeTexts()
 end
 
 -- Places the drop rows: `top` (offset of the first from the area's top), their
--- height, and the separator between rows (Graphite only).
-local function placeDrops(top, rowHeight, iconPad, separators)
+-- height, and the icon's padding in the row.
+local function placeDrops(top, rowHeight, iconPad)
   local S, W, area = ns.Theme.sizes, ns.UI.Widgets, Compact.area
   for i, w in ipairs(Compact.drops) do
     local y = -top - (i - 1) * rowHeight
@@ -314,53 +273,16 @@ local function placeDrops(top, rowHeight, iconPad, separators)
     w.frame:SetPoint("TOPLEFT", area, "TOPLEFT", 0, y)
     w.frame:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, y)
     w.icon:SetSize(rowHeight - iconPad, rowHeight - iconPad)
-    if separators then w.sep:SetHeight(W.pixels(w.frame, S.rowSeparator)) end
+    w.sep:SetHeight(W.pixels(w.frame, S.rowSeparator))
     W.showRule(w.sep, false)
   end
 end
 
--- The classic body (every skin but Graphite): the rate and total on top, the
--- drops title with the 15 minute rate, 16 px drop rows, the Daily farm line.
-local function layoutClassic()
-  local S, T = ns.Theme.sizes, ns.Theme
-  local area = Compact.area
-  Compact.bar:Hide()
-  for _, col in ipairs(Compact.stripCols) do
-    col.label:Hide()
-    col.cell:Hide()
-  end
-  Compact.perHour:Show()
-  Compact.total:Show()
-  Compact.recent:Show()
-  placeTexts()
-  Compact.hover:ClearAllPoints()
-  Compact.hover:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
-  Compact.hover:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, 0)
-  Compact.hover:SetHeight(26)
-  Compact.line:ClearAllPoints()
-  Compact.line:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -28)
-  Compact.line:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -28)
-  local title = Compact.dropsTitle
-  title:ClearAllPoints()
-  title:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -32)
-  title:SetPoint("RIGHT", Compact.recent, "LEFT", -S.rowNameGap, 0)
-  placeDrops(S.compactDropsTop, S.compactRowHeight, 2, false)
-  local farm = Compact.farm
-  farm:ClearAllPoints()
-  farm:SetHeight(S.compactRowHeight)
-  farm:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 0, 0)
-  farm:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0)
-  Compact.farmText:SetFontObject(T.fonts.small)
-end
-
--- Skin Graphite: the strip (when `fit.cols` > 0), its divider, the drop rows
--- with separators and the footer bar.
+-- The strip (when `fit.cols` > 0), its divider, the drop rows with
+-- separators and the footer bar.
 local function layoutStrip(fit)
   local S, T = ns.Theme.sizes, ns.Theme
   local area, bar = Compact.area, Compact.bar
-  Compact.perHour:Hide()
-  Compact.total:Hide()
-  Compact.recent:Hide()
   for i, col in ipairs(Compact.stripCols) do
     if fit.cols == 1 and i <= 2 then
       -- One line: the rate, "/h", "Total" and the total, side by side.
@@ -407,7 +329,7 @@ local function layoutStrip(fit)
   title:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -fit.dropsTop)
   title:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -fit.dropsTop)
   title:SetHeight(fit.rowHeight)
-  placeDrops(fit.dropsTop, fit.rowHeight, 4, true)
+  placeDrops(fit.dropsTop, fit.rowHeight, 4)
   placeTexts()
   -- The footer bar: the left text (the Daily farm button or the zone) up to
   -- the goal text; the right end keeps clear of the resize grip.
@@ -430,15 +352,15 @@ local function layoutStrip(fit)
   Compact.farmText:SetFontObject(T.fonts.compactBar)
 end
 
--- Lays the body out for the skin and the area's size, when either changed
--- since the last time. Returns Compact.fit's table in skin Graphite, else nil.
+-- Lays the body out for the area's size (and the fonts and sizes), when it
+-- changed since the last time. Returns Compact.fit's table.
 function Compact.applyLayout()
   local key, fit = wantedLayout()
   if key ~= Compact.layoutKey then
-    Compact.layoutKey, Compact.fitNow = key, fit or false
-    if fit then layoutStrip(fit) else layoutClassic() end
+    Compact.layoutKey, Compact.fitNow = key, fit
+    layoutStrip(fit)
   end
-  return Compact.fitNow or nil
+  return Compact.fitNow
 end
 
 -- Draws the strip's columns from view.compact `c` (Compact.stripCells): an
@@ -526,25 +448,19 @@ function part:Update(view)
   local T = ns.Theme
   local S = T.sizes
   local fit = Compact.applyLayout()
-  if fit then
-    drawStrip(c, fit)
-    drawBar(c, view, fit)
-  else
-    Compact.perHour:SetText(Compact.rateText(c.perHour))
-    Compact.total:SetText(Compact.totalText(c, nil, ns.Money.colorCode(T.colors.hint)))
-  end
+  drawStrip(c, fit)
+  drawBar(c, view, fit)
   Compact.view = c
   -- A shown breakdown follows the numbers.
   local W = ns.UI.Widgets
-  if Compact.hover and W.tooltipOwnedBy(Compact.hover) then W.showTextTooltip(Compact.hover, Compact.hint(c, fit ~= nil)) end
+  if Compact.hover and W.tooltipOwnedBy(Compact.hover) then W.showTextTooltip(Compact.hover, Compact.hint(c)) end
 
   local drops = c.drops or {}
   local title = Compact.titleText(c)
-  -- Graphite: the title row is only the reason the list is empty.
-  if fit and #drops > 0 then title = nil end
+  -- The title row is only the reason the list is empty.
+  if #drops > 0 then title = nil end
   Compact.dropsTitle:SetText(title or "")
   Compact.dropsTitle:SetShown(title ~= nil)
-  Compact.recent:SetText(fit and "" or Compact.recentText(c) or "")
   -- The goal bar: its share of the area's width (a resize catches up on the
   -- next redraw, at the latest the next clock tick).
   local frac = Compact.goalFraction(c)
@@ -575,14 +491,13 @@ function part:Update(view)
       w.name:SetPoint("RIGHT", w.amount, "LEFT", -S.rowNameGap, 0)
       ns.UI.Coins.set(w.amount, t.copper, t.amount)
       cells[#cells + 1] = w.amount
-      -- The same framed tag as the list rows (a filled chip in Graphite),
-      -- lined up with the widest one.
+      -- The same chip as the list rows, lined up with the widest one.
       ns.UI.Rows.setSourceTag(w.tag, t.source, ns.UI.Rows.widestSource)
       w.tag:SetAlpha(t.hideTag and 0 or 1)
-      -- On whole screen pixels, so its frame is equally thin on every side.
+      -- On whole screen pixels, so its corners are crisp.
       ns.UI.Widgets.snapPoint(w.tag, "RIGHT", w.frame, "RIGHT", 0, 0)
-      -- Graphite: a line between the rows.
-      ns.UI.Widgets.showRule(w.sep, fit ~= nil and i < count)
+      -- A line between the rows.
+      ns.UI.Widgets.showRule(w.sep, i < count)
       -- Hover: the item tooltip and its values, as on the full window's rows.
       local f = w.frame
       f.row = row
@@ -597,16 +512,6 @@ function part:Update(view)
   end
   -- The drops' values in shared coin columns.
   ns.UI.Coins.align(cells)
-
-  if not fit then
-    local farm = view.dailyFarm
-    if farm and ns.UI.DailyFarm then
-      Compact.farmText:SetText(ns.UI.DailyFarm.label(farm))
-      Compact.farm:Show()
-    else
-      Compact.farm:Hide()
-    end
-  end
 end
 
 -- The rate and total change with the clock (Ledger.tick rebuilds view.compact).
@@ -617,8 +522,6 @@ part.Tick = part.Update
 function part:Relayout()
   Compact.layoutKey = false
   placeTexts()
-  Compact.perHour:SetText("")
-  Compact.total:SetText("")
   for _, col in ipairs(Compact.stripCols) do ns.UI.Coins.clear(col.cell) end
   for _, w in ipairs(Compact.drops) do
     w.name:SetText("")
@@ -634,15 +537,7 @@ function Compact.attach(area)
   local S = T.sizes
   Compact.area = area
 
-  -- The rate never shrinks; the total takes what is left right of it.
-  local perHour = W.text(area, T.fonts.compactBig, T.colors.gold, "LEFT")
-  perHour:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
-  if perHour.SetWordWrap then perHour:SetWordWrap(false) end
-  local total = W.text(area, T.fonts.compactMid, T.colors.ink, "RIGHT")
-  if total.SetWordWrap then total:SetWordWrap(false) end
-  Compact.perHour, Compact.total = perHour, total
-
-  -- Hovering the rate and total shows the breakdown; it is still a drag handle.
+  -- Hovering the strip shows the breakdown; it is still a drag handle.
   local hover = CreateFrame("Frame", nil, area)
   hover:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
   hover:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, 0)
@@ -653,7 +548,7 @@ function Compact.attach(area)
   hover:SetScript("OnDragStop", function() ns.UI.Window.endDrag() end)
   hover:SetScript("OnEnter", function(self)
     if Compact.view then
-      W.showTextTooltip(self, Compact.hint(Compact.view, Compact.stripSkin()), "ANCHOR_BOTTOM")
+      W.showTextTooltip(self, Compact.hint(Compact.view), "ANCHOR_BOTTOM")
     end
   end)
   hover:SetScript("OnLeave", W.hideTooltip)
@@ -674,19 +569,11 @@ function Compact.attach(area)
 
   local title = W.text(area, T.fonts.small, T.colors.hint, "LEFT")
   title:SetPoint("TOPLEFT", area, "TOPLEFT", 0, -32)
+  title:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -32)
   title:SetText(L_LAST_DROPS)
   Compact.dropsTitle = title
 
-  -- The last 15 minutes' rate, right of the title.
-  local recent = W.text(area, T.fonts.small, T.colors.hint, "RIGHT")
-  recent:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, -32)
-  if recent.SetWordWrap then recent:SetWordWrap(false) end
-  Compact.recent = recent
-  -- A long title (Paused: ...) ends before the rate instead of under it.
-  title:SetPoint("RIGHT", recent, "LEFT", -S.rowNameGap, 0)
-  if title.SetWordWrap then title:SetWordWrap(false) end
-
-  -- The stat strip's three columns (skin Graphite): a label and an amount.
+  -- The stat strip's three columns: a label and an amount.
   Compact.stripCols = {}
   for i = 1, 3 do
     local label = W.text(area, T.fonts.compactStatLabel, T.colors.hint, "LEFT")
@@ -700,7 +587,7 @@ function Compact.attach(area)
   for i = 1, MAX_DROPS do
     local f = CreateFrame("Frame", nil, area)
     f:SetHeight(S.compactRowHeight)
-    local y = -S.compactDropsTop - (i - 1) * S.compactRowHeight
+    local y = -(i - 1) * S.compactRowHeight
     f:SetPoint("TOPLEFT", area, "TOPLEFT", 0, y)
     f:SetPoint("TOPRIGHT", area, "TOPRIGHT", 0, y)
     local tag = ns.UI.Rows.sourceTag(f)
@@ -716,7 +603,7 @@ function Compact.attach(area)
     name:SetPoint("LEFT", f, "LEFT", 0, 0)
     name:SetPoint("RIGHT", amount, "LEFT", -S.rowNameGap, 0)
     if name.SetWordWrap then name:SetWordWrap(false) end
-    -- Graphite: the line under the row (hidden under the last one).
+    -- The line under the row (hidden under the last one).
     local sep = W.rule(f, T.colors.rowSeparator, "BORDER")
     sep:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
     sep:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
@@ -738,14 +625,15 @@ function Compact.attach(area)
   end
   placeTexts()
 
-  -- The footer bar (skin Graphite): a fill with a divider on top, the zone and
-  -- the goal text. Made before the Daily farm button, which sits above it.
+  -- The footer bar: a fill (the surface color) with a divider on top, the zone
+  -- and the goal text. Made before the Daily farm button, which sits above it.
   local bar = CreateFrame("Frame", nil, area)
   bar:SetHeight(S.compactBarHeight)
   bar:SetPoint("BOTTOMLEFT", area, "BOTTOMLEFT", 0, 0)
   bar:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, 0)
-  local fill = W.line(bar, T.colors.buttonFill, "BACKGROUND")
+  local fill = W.line(bar, T.colors.surface, "BACKGROUND")
   fill:SetAllPoints(bar)
+  bar.fill = fill
   local top = W.line(bar, T.colors.divider, "BORDER")
   top:SetHeight(1)
   top:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
@@ -770,10 +658,9 @@ function Compact.attach(area)
   farm:Hide()
   Compact.farm, Compact.farmText = farm, farmText
 
-  -- A resize that changes the layout (columns, or the strip) draws again;
-  -- a skin change starts from the other layout.
+  -- A resize that changes the layout (columns, or the strip) draws again.
   area:HookScript("OnSizeChanged", function()
-    if not (Compact.view and Compact.layoutKey and Compact.stripSkin()) then return end
+    if not (Compact.view and Compact.layoutKey) then return end
     if wantedLayout() ~= Compact.layoutKey and ns.UI.Ledger and ns.UI.Ledger.refresh then ns.UI.Ledger.refresh() end
   end)
   W.onSkin(function() Compact.layoutKey = false end)

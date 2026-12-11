@@ -278,29 +278,21 @@ h.test("rects: two columns and two rows, or four small tiles in one row", functi
 end)
 
 -- ---------------------------------------------------------------------------
--- Summary: the tiles replace the table for the Session tab in Graphite only
+-- Summary: the tiles replace the table for the Session tab (every skin)
 
-h.test("Summary: the table stays unless skin Graphite shows the Session tab", function()
+h.test("Summary: the tiles show on the Session tab only; the other tabs keep the table", function()
   local S = ns.UI.Summary
   local v = view()
-  h.eq(S.useTiles(v), false)
-  h.eq(S.tableLayout(v).rows, { "items", "gold", "total" })
-  T.setStyle("statTiles", true)
-  local ok, err = pcall(function()
-    h.eq(S.useTiles(v), true)
-    h.eq(S.useTiles(view({ kind = "history" })), false)
-    h.eq(S.useTiles({ kind = "inventory", totals = {} }), false)
-    h.eq(S.useTiles(nil), false)
-    h.eq(S.tableLayout(view({ kind = "history" })).rows, { "items", "gold", "total" })
-    h.eq(S.tableLayout(view({ kind = "history" })).height, 72)
-  end)
-  T.setStyle("statTiles", false)
-  assert(ok, err)
+  h.eq(S.useTiles(v), true)
+  h.eq(S.useTiles(view({ kind = "history" })), false)
+  h.eq(S.useTiles({ kind = "inventory", totals = {} }), false)
+  h.eq(S.useTiles(nil), false)
+  h.eq(S.tableLayout(view({ kind = "history" })).rows, { "items", "gold", "total" })
+  h.eq(S.tableLayout(view({ kind = "history" })).height, 72)
 end)
 
 h.test("Summary: the tile layout keeps the notes line and the tooltip's rates", function()
   local S = ns.UI.Summary
-  T.setStyle("statTiles", true)
   local ok, err = pcall(function()
     S.window.height = false
     local l = S.tableLayout(view())
@@ -318,14 +310,12 @@ h.test("Summary: the tile layout keeps the notes line and the tooltip's rates", 
     local tip = S.tooltipLines(view({ totals = { best = 1, vendor = 1, ah = 2, unpriced = 1, unpricedNames = { "Ore x2" } } }))
     h.eq(#tip > 6, true)
   end)
-  T.setStyle("statTiles", false)
   S.window.height = false
   assert(ok, err)
 end)
 
 h.test("Summary: two rows of tiles while the window keeps three list rows, else one row", function()
   local S = ns.UI.Summary
-  T.setStyle("statTiles", true)
   local ok, err = pcall(function()
     local need = S.requiredWindowHeight("grid")
     h.eq(need, 2 * (T.sizes.padding + 4) + T.sizes.headerHeight + S.topBoxHeight(3) + 3 * T.sizes.rowHeight
@@ -347,34 +337,23 @@ h.test("Summary: two rows of tiles while the window keeps three list rows, else 
     S.window.height, S.window.header = ns.DB and 520 or 520, T.sizes.headerHeight + 20
     h.eq(S.tileMode(), "grid")
   end)
-  T.setStyle("statTiles", false)
   S.window.height, S.window.header = false, false
   assert(ok, err)
 end)
 
 h.test("Summary: the minimum height stays the table's with the tiles (one row and the bar are lower)", function()
   local S = ns.UI.Summary
-  local plain = S.requiredWindowHeight()
-  h.eq(plain, 388)
-  T.setStyle("topCards", true)
-  local withCards = S.requiredWindowHeight()
-  T.setStyle("statTiles", true)
-  local ok, err = pcall(function()
-    h.eq(S.requiredWindowHeight(), withCards) -- the tiles in one row + bar fit under the 72 px table
-    h.eq(ST.footerHeight("row") <= 72, true)
-  end)
-  T.setStyle("statTiles", false); T.setStyle("topCards", false)
-  assert(ok, err)
-  h.eq(S.requiredWindowHeight(), 388)
+  h.eq(S.requiredWindowHeight(), 414) -- 24 + 84 + 114 (three cards) + 4 * 30 + the 72 px table
+  h.eq(ST.footerHeight("row") <= 72, true) -- the tiles in one row + bar fit under the table
 end)
 
-h.test("Theme: the tile fonts have a px size, the labels and values are semibold", function()
+h.test("Theme: the tile fonts have a px size, the labels and values are bold fonts", function()
   for _, key in ipairs({ "statLabel", "statValue", "statValueSmall", "statSub", "statBar", "statBarBold" }) do
     h.eq(type(T.fonts[key]), "string", key)
     h.eq(type(T.fontPx[key]), "number", key)
   end
   h.eq(T.fontPx.statValue, 22); h.eq(T.fontPx.statLabel, 10); h.eq(T.fontPx.statSub, 11)
-  h.eq(T.fontFiles.statValue, T.fontFiles.interSemiBold)
-  h.eq(T.fontFiles.statBarBold, T.fontFiles.interSemiBold)
-  h.eq(T.fontFiles.statSub, nil) -- the sub-line follows the skin's font
+  h.eq(T.boldFonts.statValue, true)
+  h.eq(T.boldFonts.statBarBold, true)
+  h.eq(T.boldFonts.statSub, nil) -- the sub-line follows the font as it is
 end)

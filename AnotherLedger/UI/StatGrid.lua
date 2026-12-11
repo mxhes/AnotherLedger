@@ -2,8 +2,7 @@ local ADDON, ns = ...
 
 ns.UI = ns.UI or {}
 
--- The Session tab's stat tiles and footer bar in skin Graphite
--- (Theme.style.statTiles): four tiles in two rows (or, in a short window, one
+-- The Session tab's stat tiles and footer bar (every skin): four tiles in two rows (or, in a short window, one
 -- row of four small ones) in the footer, and the bar with the zone and the
 -- day's best gold per hour at the very bottom of the window. What they say
 -- comes from StatTiles.lua (pure); UI/Summary.lua owns this and decides when
@@ -68,9 +67,10 @@ end
 local function newTile(parent, index)
   local T, W = ns.Theme, ns.UI.Widgets
   local f = CreateFrame("Frame", nil, parent)
-  -- Rounded fill with the 1 px divider outline (Widgets.roundedBox).
-  local box = W.roundedBox(f, "BACKGROUND", T.sizes.cardRadius, "BORDER")
-  box:SetColor(T.colors.buttonFill)
+  -- Fill with the 1 px divider outline (Widgets.roundedBox: rounded or square
+  -- with the border).
+  local box = W.roundedBox(f, "BACKGROUND", "card", "BORDER")
+  box:SetColor(T.colors.surface)
   box:SetEdgeColor(T.colors.divider)
   local t = { frame = f, box = box, index = index, anchorKey = false, textFont = false, fitKey = false }
   t.label = W.text(f, T.fonts.statLabel, T.colors.hint, "LEFT")
@@ -177,7 +177,7 @@ end
 local function newBar(bar)
   local T, W, S = ns.Theme, ns.UI.Widgets, ns.Theme.sizes
   local b = { frame = bar }
-  local fill = W.line(bar, T.colors.buttonFill, "BACKGROUND")
+  local fill = W.line(bar, T.colors.surface, "BACKGROUND")
   fill:SetAllPoints(bar)
   local top = W.line(bar, T.colors.divider, "BORDER")
   top:SetHeight(1)

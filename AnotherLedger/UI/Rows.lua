@@ -217,7 +217,7 @@ end
 
 -- WORST-CASE geometry, used only for the window's minimum width: `measured` =
 -- {source, tag, amount, qtyWorst} real widths of the worst case strings (source:
--- the widest source tag with its frame; nil/0 fields use the Theme fallbacks).
+-- the widest source chip with its padding; nil/0 fields use the Theme fallbacks).
 -- The worst-case block is widest amount + gap + source tag + tag gap + age tag;
 -- `required` = rowNameMin + gap +
 -- blockW (the width of the row content that always fits). The rows themselves
@@ -240,7 +240,7 @@ end
 
 -- Adaptive right block for the rows currently rendered: the amount column, the
 -- source tag column right of it, then the age tag. Inputs are RAW measured
--- widths (no padding): sourceW = widest source tag (with its frame), amountMaxW
+-- widths (no padding): sourceW = widest source chip (with its padding), amountMaxW
 -- = widest amount among the rendered rows, tagMaxW = widest age tag (nil/0 = no
 -- rendered row shows a tag: no tag width and no tag gap). nil/0 widths use the
 -- Theme fallbacks. The block's right edge is always contentWidth (flush right);
@@ -281,50 +281,32 @@ function Rows.blockLayout(contentWidth, sourceW, amountMaxW, tagMaxW, noSource)
   }
 end
 
--- Width of a row's framed source tag box: the widest tag (`sourceW`, measured
--- with its frame) for every row, so the boxes line up and the texts sit
--- centered; before that is measured, the own text (`textW`) plus the frame.
--- `pad`: the padding left and right of the text (default rowTagPad; a filled
--- chip passes chipPad).
+-- Width of a row's source chip: the widest chip (`sourceW`, measured with its
+-- padding) for every row, so the chips line up and the texts sit centered;
+-- before that is measured, the own text (`textW`) plus the padding.
+-- `pad`: the padding left and right of the text (default chipPad).
 function Rows.sourceBoxWidth(sourceW, textW, pad)
   local S = ns.Theme.sizes
-  local own = (positive(textW) and textW or S.rowSourceW) + 2 * (pad or S.rowTagPad)
+  local own = (positive(textW) and textW or S.rowSourceW) + 2 * (pad or S.chipPad)
   if positive(sourceW) then return math.max(sourceW, own) end
   return own
 end
 
 local function round(v) return math.floor(v + 0.5) end
 
--- Geometry of a source tag box in whole screen pixels, for a tag font of
--- `fontPx` pixels: { height, textTop (the text line's offset from the box
--- top) }. The box is the font plus rowTagPadY (+ tagPadExtra with an
--- outline) px above and below, one pixel
--- taller when the letters (rowTagCapRatio of the font; the tags have no
--- descenders) would otherwise sit half a pixel off the middle. nil without a
--- font size.
-function Rows.sourceBoxPixels(fontPx)
-  if not positive(fontPx) then return nil end
-  local S = ns.Theme.sizes
-  local h = round(fontPx) + 2 * (S.rowTagPadY + (S.tagPadExtra or 0))
-  local letters = round(fontPx * S.rowTagCapRatio)
-  if (h - letters) % 2 == 1 then h = h + 1 end
-  return { height = h, textTop = round((h - fontPx) / 2) }
-end
-
--- Skin Graphite (Theme.style.filledTags): the source tags are filled chips
--- (no frame), their texts in capitals.
-function Rows.filled()
-  return ns.Theme.style.filledTags == true
-end
-
--- The text of a source tag: the label, in capitals on a filled chip.
+-- The text of a source chip: the label in capitals.
 function Rows.tagText(source)
   local text = SOURCE_TEXT[source]
-  if text and Rows.filled() then return ns.Util.upper(text) end
+  if text then return ns.Util.upper(text) end
   return text
 end
 
--- Rows.sourceBoxPixels for a filled chip (chipPadY, chipCapRatio).
+-- Geometry of a source chip in whole screen pixels, for a chip font of
+-- `fontPx` pixels: { height, textTop (the text line's offset from the chip
+-- top) }. The chip is the font plus chipPadY (+ tagPadExtra with an outline)
+-- px above and below, one pixel taller when the capitals (chipCapRatio of the
+-- font) would otherwise sit half a pixel off the middle. nil without a font
+-- size.
 function Rows.chipPixels(fontPx)
   if not positive(fontPx) then return nil end
   local S = ns.Theme.sizes
@@ -462,59 +444,24 @@ end
 
 local NONE = {}
 
--- Framed source tag (Vendor / Auction / Destroy) of the list rows, the
--- compact drops and the Top finds cards: four edges in the source color and
--- the text centered both ways (a filled chip in skin Graphite). Every size and offset is whole screen pixels, so once the box itself
--- is placed with Widgets.snapPoint every edge is equally thin. Shown with
--- Rows.setSourceTag.
+-- Source chip (Vendor / Auction / Destroy) of the list rows, the compact drops
+-- and the Top finds cards: a rounded fill (Widgets.roundedBox,
+-- Theme.sizes.chipRadius, in every skin) in the source color over the panel and
+-- the text centered both ways in capitals. Every size and offset is whole
+-- screen pixels, so once the box itself is placed with Widgets.snapPoint the
+-- corners are crisp. Shown with Rows.setSourceTag.
 function Rows.sourceTag(parent)
   local T, W = theme(), ns.UI.Widgets
   local box = CreateFrame("Frame", nil, parent)
-  box.edges = {}
-  -- The edges draw above the text, so a thick outline never hides them.
-  for i = 1, 4 do
-    local edge = W.line(box, T.colors.ink, "OVERLAY", T.alphas.sourceTagEdge)
-    if edge.SetDrawLayer then edge:SetDrawLayer("OVERLAY", 7) end
-    box.edges[i] = edge
-  end
-  box.edgePx, box.textTop = false, false
-  -- Filled chip (Rows.filled): the fill replaces the four edges; box.filled
-  -- is what the box shows now (false before the first setSourceTag).
-  -- A rounded box (Widgets.roundedBox, Theme.sizes.chipRadius), hidden until
-  -- the chip is used.
-  local fill = W.roundedBox(box, "BACKGROUND", T.sizes.chipRadius)
-  fill:Hide()
-  box.fill, box.filled = fill, false
-  local text = box:CreateFontString(nil, "OVERLAY", T.fonts.sourceTag)
+  box.textTop = false
+  local fill = W.roundedBox(box, "BACKGROUND", "chip")
+  box.fill = fill
+  local text = box:CreateFontString(nil, "OVERLAY", T.fonts.chipTag)
   text:SetJustifyH("CENTER")
   text:SetJustifyV("TOP")
   text:SetWordWrap(false)
   box.text = text
   return box
-end
-
--- Anchors the four edges again when their thickness changed.
-local function placeEdges(box, px)
-  if box.edgePx == px then return end
-  box.edgePx = px
-  local top, bottom, left, right = box.edges[1], box.edges[2], box.edges[3], box.edges[4]
-  top:ClearAllPoints()
-  top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
-  top:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
-  top:SetHeight(px)
-  bottom:ClearAllPoints()
-  bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0)
-  bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
-  bottom:SetHeight(px)
-  -- The sides run between the top and bottom edge, so no corner is drawn twice.
-  left:ClearAllPoints()
-  left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -px)
-  left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, px)
-  left:SetWidth(px)
-  right:ClearAllPoints()
-  right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -px)
-  right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, px)
-  right:SetWidth(px)
 end
 
 -- The natural width of a FontString's text, also when its box is narrower.
@@ -524,9 +471,9 @@ local function textWidth(fs)
   return fs:GetStringWidth()
 end
 
--- Shows the tag of `source` ("vendor" / "ah" / "de") in its color, as wide as
--- `widest` (the widest tag with its frame, so tags line up; nil = its own
--- width). Hidden (1 px wide) without a source.
+-- Shows the chip of `source` ("vendor" / "ah" / "de") in its color, as wide as
+-- `widest` (the widest chip, so chips line up; nil = its own width). Hidden
+-- (1 px wide) without a source.
 function Rows.setSourceTag(box, source, widest)
   local text = source and SOURCE_TEXT[source]
   if not text then
@@ -537,32 +484,17 @@ function Rows.setSourceTag(box, source, widest)
   local T, W = theme(), ns.UI.Widgets
   local S = T.sizes
   local c = T.colors[SOURCE_COLOR[source]] or T.colors.ink
-  local filled = Rows.filled()
-  if box.filled ~= filled then
-    box.filled = filled
-    box.text:SetFontObject(filled and T.fonts.chipTag or T.fonts.sourceTag)
-    box.fill:SetShown(filled)
-    for _, edge in ipairs(box.edges) do edge:SetShown(not filled) end
-    box.textTop = false
-  end
   box.text:SetText(Rows.tagText(source))
   W.setTextColor(box.text, c)
   -- p = one screen pixel in UI units (1 when unknown: then all in units).
   local p = W.pixelSize(box) or 1
-  if filled then
-    local fc = T.chipFill(c)
-    box.fill:SetColor(fc, 1, true)
-  else
-    for _, edge in ipairs(box.edges) do W.setLineColor(edge, c, T.alphas.sourceTagEdge) end
-    placeEdges(box, math.max(1, round(S.rowTagEdge / p)) * p)
-  end
+  box.fill:SetColor(T.chipFill(c), 1, true)
   local _, size = box.text:GetFont()
-  local g = (filled and Rows.chipPixels or Rows.sourceBoxPixels)(positive(size) and size / p or nil)
+  local g = Rows.chipPixels(positive(size) and size / p or nil)
   local height = g and g.height * p or S.rowTagHeight
-  local pad = filled and S.chipPad or nil
-  local width = math.ceil(Rows.sourceBoxWidth(widest, textWidth(box.text), pad) / p - 0.01) * p
+  local width = math.ceil(Rows.sourceBoxWidth(widest, textWidth(box.text), S.chipPad) / p - 0.01) * p
   box:SetSize(width, height)
-  if filled then box.fill:Layout(width, height) end
+  box.fill:Layout(width, height)
   -- The text line across the box at a whole pixel offset from its top, moved
   -- right by tagTextShift px with an outline (the client centers outlined
   -- text a little too far left).
@@ -627,10 +559,10 @@ local function layoutRow(f, block)
   f.market:SetWidth(math.max(1, c.nameW))
 
   -- Right block, top line: the counted value (right-aligned in its column),
-  -- its framed source tag, then the age tag or the "?" mark.
+  -- its source chip, then the age tag or the "?" mark.
   place(f.amount, f, "TOPLEFT", x0 + c.amountX, -inset)
   f.amount:SetWidth(math.max(1, c.amountW))
-  -- On whole screen pixels, so its frame is equally thin on every row.
+  -- On whole screen pixels, so its corners are crisp on every row.
   ns.UI.Widgets.snapPoint(f.srcBox, "LEFT", f.amount, "RIGHT", Rows.labelGap(), 0)
   f.tag:ClearAllPoints()
   f.tag:SetPoint("LEFT", f.srcBox, "RIGHT", c.tagGap > 0 and c.tagGap or S.rowTagGap, 0)
@@ -699,7 +631,7 @@ local function createRow(parent, owner)
   local amount = ns.UI.Coins.new(f, T.fonts.rowSmall, T.colors.ink)
   f.market = line2()
 
-  -- Framed source tag (Vendor / Auction / Destroy).
+  -- Source chip (Vendor / Auction / Destroy).
   f.srcBox = Rows.sourceTag(f)
 
   f.name, f.qty, f.amount, f.tag = name, qty, amount, tag
@@ -735,8 +667,8 @@ local function fillRow(f, row)
   ns.UI.Coins.set(f.amount, t.copper, t.amount)
   f.market:SetText(t.market or "")
   setColor(f.market, t.isDetail and T.colors.hint or T.colors.ink)
-  -- Source tag: framed, in its source color, as wide as the widest tag (the
-  -- boxes line up); hidden without a source.
+  -- Source chip: in its source color, as wide as the widest chip (the chips
+  -- line up); hidden without a source.
   Rows.setSourceTag(f.srcBox, t.source, ((f.owner and f.owner.measured) or NONE).source)
   f.srcBox:SetAlpha(t.hideTag and 0 or 1)
   -- A hidden vendor tag still keeps its column (the other rows' tags line up).
@@ -785,10 +717,7 @@ function Rows.attach(area, onMeasure)
   local qtyProbe = area:CreateFontString(nil, "OVERLAY", T.fonts.body)
   qtyProbe:SetAlpha(0)
   qtyProbe:SetWordWrap(false)
-  local srcProbe = area:CreateFontString(nil, "OVERLAY", T.fonts.sourceTag)
-  srcProbe:SetAlpha(0)
-  srcProbe:SetWordWrap(false)
-  -- The filled chips' font (skin Graphite).
+  -- The chips' font.
   local chipProbe = area:CreateFontString(nil, "OVERLAY", T.fonts.chipTag)
   chipProbe:SetAlpha(0)
   chipProbe:SetWordWrap(false)
@@ -813,13 +742,11 @@ function Rows.attach(area, onMeasure)
   -- Measures the real string widths; fields stay nil while the font is not
   -- ready (the layout then uses the Theme fallbacks and Render retries).
   function list:Measure()
-    -- The widest source tag with its frame (or chip padding), so the tags
-    -- line up: its text in the tag font, in capitals on a filled chip.
-    local filled = Rows.filled()
-    local srcW = widest(filled and chipProbe or srcProbe,
-      Rows.tagText("vendor"), Rows.tagText("ah"), Rows.tagText("de"))
+    -- The widest source chip with its padding, so the chips line up: its
+    -- text in the chip font, in capitals.
+    local srcW = widest(chipProbe, Rows.tagText("vendor"), Rows.tagText("ah"), Rows.tagText("de"))
     local m = {
-      source = srcW and srcW + 2 * (filled and T.sizes.chipPad or T.sizes.rowTagPad) or nil,
+      source = srcW and srcW + 2 * T.sizes.chipPad or nil,
       tag = width(SAMPLE_TAG),
       amount = width(ns.Money.format(SAMPLE_AMOUNT)),
       qtyWorst = width(SAMPLE_QTY, qtyProbe),

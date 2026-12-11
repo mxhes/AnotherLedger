@@ -121,19 +121,33 @@ function Window.paintLook(frame)
   end
 end
 
--- Header bar (skin Graphite, Theme.style.headerBar): colors of the strip behind
--- the title row (the button fill) and its rule (the gold line), with the
--- window's opacity and brightness. Runs from paintLook, so a color change
+-- Header bar (every skin but with the Blizzard frame art): colors of the strip
+-- behind the title row (the surface color) and its rule (the gold line), with
+-- the window's opacity and brightness. Runs from paintLook, so a color change
 -- recolors it.
 function Window.paintHeaderBar(frame)
   local bar = frame and frame.headerBar
   if type(bar) ~= "table" then return end
   local T = theme()
   local alpha, k = ns.Util.setting("alpha", 1), ns.Util.setting("brightness", 1)
-  local fill = Window.scaledColor(T.scaleColor(T.colors.buttonFill, k), alpha)
+  local fill = Window.scaledColor(T.scaleColor(T.colors.surface, k), alpha)
   bar.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
   local rule = Window.scaledColor(T.scaleColor(T.colors.goldLine, k), alpha)
   bar.rule:SetVertexColor(rule[1], rule[2], rule[3], rule[4])
+end
+
+-- The header bar's place: from the inner edge of the border (Theme.headerBarInset
+-- follows the border: past Thin's and Bevel's lines, the Round tooltip edge)
+-- to just under the title row.
+function Window.placeHeaderBar(frame)
+  local bar = frame and frame.headerBar
+  if type(bar) ~= "table" or not frame.header then return end
+  local T = theme()
+  local inset = T.headerBarInset(T.style.border)
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+  bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -inset)
+  bar:SetPoint("BOTTOM", frame.header.row1, "BOTTOM", 0, -T.sizes.headerBarPad)
 end
 
 -- Option "skinListBox": the sunken box shows behind the list in the full
@@ -456,16 +470,12 @@ local function build(db)
   listBox.edge = edge
   listBox:Hide()
 
-  -- Header bar (skin Graphite, Window.applyChrome): a strip behind the title
-  -- row with a rule along its bottom. A child at the window's own level, so
-  -- the header and its rows draw over it; hidden unless the skin asks for it.
+  -- Header bar (Window.applyChrome): a strip behind the title row with a rule
+  -- along its bottom. A child at the window's own level, so the header and its
+  -- rows draw over it; hidden over the Blizzard frame art.
   local headerBar = CreateFrame("Frame", nil, frame)
   headerBar:SetFrameLevel(frame:GetFrameLevel())
   headerBar:EnableMouse(false)
-  local barInset = T.sizes.headerBarInset
-  headerBar:SetPoint("TOPLEFT", frame, "TOPLEFT", barInset, -barInset)
-  headerBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -barInset, -barInset)
-  headerBar:SetPoint("BOTTOM", header.row1, "BOTTOM", 0, -T.sizes.headerBarPad)
   headerBar.fill = headerBar:CreateTexture(nil, "BACKGROUND")
   headerBar.fill:SetTexture(T.textures.rowHighlight)
   headerBar.fill:SetAllPoints(headerBar)
@@ -813,9 +823,11 @@ function Window.applyChrome()
     button:SetPoint("TOPLEFT", h.row1, "TOPLEFT", 0, 0)
     button:SetSize(S.titleButtonWidth, S.headerRowHeight)
   end
-  -- Header bar (skin Graphite): not over the Blizzard frame art.
+  -- Header bar: not over the Blizzard frame art (its own title plate); inside
+  -- the border's edge.
   if type(frame.headerBar) == "table" then
-    frame.headerBar:SetShown(T.style.headerBar == true and not art)
+    Window.placeHeaderBar(frame)
+    frame.headerBar:SetShown(not art)
     Window.paintHeaderBar(frame)
   end
   local Header = ns.UI.Header

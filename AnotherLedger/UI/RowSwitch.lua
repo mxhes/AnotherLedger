@@ -9,10 +9,10 @@ ns.UI = ns.UI or {}
 --                nodes (All, Mobs, Nodes), db.mobKind.
 --   ZonePeriod:  History > Zones adds up the saved sessions of Today, 7 days,
 --                30 days or All time, saved with the profile
---                (db.settings.zonePeriod). Skin Graphite draws it as pills
---                above the list instead (UI/ZoneRanking.lua), so this button
---                hides there.
--- They sit at the same spot; never more than one is shown.
+--                (db.settings.zonePeriod). It has no button: UI/ZoneRanking.lua
+--                draws the choice as pills above the list and only uses this
+--                object's current / label / set.
+-- The buttons sit at the same spot; never more than one is shown.
 local RowSwitch = {}
 ns.UI.RowSwitch = RowSwitch
 
@@ -21,7 +21,7 @@ local L = ns.L
 -- spec = { field (ns.db key, or a key of ns.db.settings with `profile`), default,
 --   order = { value, ... }, labels = { [value] = text }, kind (the view.kind it
 --   shows on), width (Theme.sizes key), profile (saved in the profile's
---   settings), hidden (optional function: true while another control takes over) }
+--   settings) }
 function RowSwitch.new(spec)
   local S = { DEFAULT = spec.default }
 
@@ -71,7 +71,6 @@ function RowSwitch.new(spec)
     local b = S.button
     if not b then return end
     local shown = type(view) == "table" and view.kind == spec.kind
-      and not (spec.hidden and spec.hidden())
     b:SetShown(shown)
     if shown then b:SetText(S.label(S.current(ns.db))) end
   end
@@ -104,16 +103,15 @@ ns.UI.MobKind = RowSwitch.new({
   kind = "mobs", width = "tradePeriodWidth",
 })
 
--- The Zones period: Today / 7 days / 30 days / All time. The pills of skin
--- Graphite (Theme.style.zoneRanking) replace the button.
+-- The Zones period: Today / 7 days / 30 days / All time, drawn as pills
+-- (UI/ZoneRanking.lua), so it is not one of `RowSwitch.all`.
 local L_TODAY, L_ALL_TIME = L["Today"], L["All time"]
 ns.UI.ZonePeriod = RowSwitch.new({
   field = "zonePeriod", default = "all", order = { "today", "7", "30", "all" }, profile = true,
   labels = { today = L_TODAY, ["7"] = L["7 days"], ["30"] = L["30 days"], all = L_ALL_TIME },
   kind = "zones", width = "tradePeriodWidth",
-  hidden = function() return ns.Theme.style.zoneRanking == true end,
 })
 
--- The switches (Ledger.init attaches them, Ledger.measureHeader keeps room
--- for the widest).
-RowSwitch.all = { ns.UI.TradePeriod, ns.UI.MobKind, ns.UI.ZonePeriod }
+-- The switches with a button (Ledger.init attaches them, Ledger.measureHeader
+-- keeps room for the widest).
+RowSwitch.all = { ns.UI.TradePeriod, ns.UI.MobKind }

@@ -364,11 +364,11 @@ Tabs.define({
         local entries = zoneEntries(ctx)
         zoneItemIDs = itemIDsOf(entries, ctx.opts.historyKey)
         -- Only Zones reads the period and the ranking (Mobs and the Daily farm
-        -- add up all of History); the ranking is skin Graphite's.
+        -- add up all of History).
         local opts = ctx.opts
         local period = ns.UI.ZonePeriod and ns.UI.ZonePeriod.current(ns.db) or nil
         opts.zonePeriod = period
-        opts.zoneRanking = ns.Theme ~= nil and ns.Theme.style.zoneRanking == true
+        opts.zoneRanking = true
         opts.rankMinSeconds = ns.Util.setting("dailyFarmMinutes", 20) * 60
         local ok, view = pcall(ns.View.buildZones, entries, opts, ledger.zoneOpen)
         opts.zonePeriod, opts.zoneRanking, opts.rankMinSeconds = nil, nil, nil

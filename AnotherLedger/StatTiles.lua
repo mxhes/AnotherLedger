@@ -3,8 +3,7 @@ local ADDON, ns = ...
 local L = ns.L
 local num = ns.Util.isNumber
 
--- The Session tab's stat tiles and footer bar in skin Graphite
--- (Theme.style.statTiles). Pure, like View.lua: this file decides what every
+-- The Session tab's stat tiles and footer bar (every skin). Pure, like View.lua: this file decides what every
 -- tile and the bar say and how high they are; UI/StatGrid.lua draws them and
 -- UI/Summary.lua swaps the footer value table for them.
 --
