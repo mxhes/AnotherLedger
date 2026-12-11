@@ -244,14 +244,23 @@ Each of these is one call in one place; the UI never names them.
   (`Tabs.underlineLook`) share that shape and base line (`flatTabs()`) but
   never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
   Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
-  Graphite skin also sets `Theme.style.headerBar`, a property of the skin, not
-  a part (no option, not in `Options.SKIN_PARTS`, no "(edited)"): the `skin`
-  option's `apply` writes it on every pick and at login (before the part
-  options), and `Window.applyChrome` shows `frame.headerBar`, a `buttonFill`
+  Graphite skin also sets the skin-only flags `Theme.SKIN_FLAGS`
+  (`headerBar`, `filledTags`, `topCards`; `Theme.style` holds them, a skin
+  names the ones it has): properties of the skin, not parts (no option, not
+  in `Options.SKIN_PARTS`, no "(edited)"). The `skin` option's `apply` writes
+  all of them on every pick and at login (before the part options; a flag the
+  skin does not name is false), then redraws. `headerBar`:
+  `Window.applyChrome` shows `frame.headerBar`, a `buttonFill`
   strip behind header row 1 with a `goldLine` rule
   (`Theme.sizes.headerBarInset` / `headerBarPad` / `headerBarRule`), unless
   the Blizzard frame art is used; `Window.paintHeaderBar` (from `paintLook`)
-  recolors it. Lines Zebra draws dividers like
+  recolors it. `filledTags`: `Rows.setSourceTag` draws the source tags as
+  filled chips (see "Source tags"). `topCards`: `UI/Summary.lua` draws the
+  Top finds as cards (see "Top finds cards"). `Summary.attach` registers a
+  `Widgets.onSkin` hook that, when `Summary.skinKey()` changed, runs
+  `Fonts.applySizes` (the window minimum follows `requiredWindowHeight`) and
+  `Ledger.relayout` (rows measure their tags again, cards are placed again).
+  Lines Zebra draws dividers like
   Plain and makes the list rows drop their separators for a stripe on every
   second row (`Rows.striped`, `skinScales.zebra`). The options `skinBorder` ... `skinListBox` (`Options.SKIN_PARTS`)
   write `Theme.style` through `Theme.setStyle` and call
@@ -678,7 +687,8 @@ Each of these is one call in one place; the UI never names them.
 - **Fonts**: `UI/Fonts.lua` makes the addon's own copies of the game fonts
   (`AnotherLedger<Key>`) in `Ledger.init`; typeface and px sizes change live and
   the window re-lays itself out. The source tag font is pinned to Arial Narrow
-  (`Theme.fontFiles`). On retail `SetFont` returns nothing, so only an explicit
+  (`Theme.fontFiles`); the Graphite chip and card fonts (`chipTag`,
+  `topCardBold`) to Inter SemiBold. On retail `SetFont` returns nothing, so only an explicit
   `false` means a font cannot load.
 - **Font outline / shadow** (`fontOutline`, `fontShadow`): `Fonts.applyStyle`
   sets the outline flags (`Fonts.flags`; "none" keeps the game font's own
@@ -728,6 +738,33 @@ Each of these is one call in one place; the UI never names them.
   `Rows.widestSource` for the compact drops), text centered.
   `rowLineInset` keeps the box clear of the separator above the row; the
   separators are whole pixels thick too.
+  With `Theme.style.filledTags` (skin Graphite, `Rows.filled()`) the same
+  widget is a filled chip: no edges, a `box.fill` texture in
+  `Theme.chipFill(color)` (the tag color `skinScales.chipMix` over
+  `panelTint`, opaque, set on every `setSourceTag` so a color change catches
+  up with the refresh), the text in capitals (`Rows.tagText`, `Util.upper`:
+  ASCII and the German umlauts) in the font `Theme.fonts.chipTag` (10 px,
+  pinned to Inter SemiBold like `sourceTag` is to Arial Narrow, scaled by the
+  list text size), padding `chipPad`, height `Rows.chipPixels` (`chipPadY`,
+  `chipCapRatio`), square corners. `box.filled` remembers what the box shows;
+  a change switches the font object, the fill and the edges. `list:Measure`
+  measures the widest chip text in the chip font, so all chips are as wide as
+  the widest and the values line up. The Top finds cards and the compact drops
+  use the same widget.
+- **Top finds cards** (skin Graphite, `Theme.style.topCards`): each of the
+  `MAX_TOP` rows of `UI/Summary.lua` has a `plain` frame (the line: gold edge,
+  name, quantity, value; every other skin) and a `card` frame; `SetTop` shows
+  one. A card is `topCardHeight` high with `topCardGap` between cards
+  (`Summary.topBoxHeight`, hence `requiredWindowHeight` and the window
+  minimum, use them): `buttonFill` fill (a tracked line, recolors live), the
+  `topCardIcon` item icon (`Rows.iconOf`) with a `topCardIconEdge` quality edge
+  (hidden without the option "Item icons"), the name in `Theme.fonts.topCardBold`
+  (Inter SemiBold) and `xN` in `hint` right after it (`layoutCard` fits the name
+  to the room left, like `Rows.nameFit`), the value in `gold` through `UI.Coins`
+  (aligned across the cards), and the chip of the find's `bestKind`
+  (`Summary.topLines` passes `source`, `icon`, `hideTag`), the right edge
+  `gripSize` clear of the window corner. The tooltip and the Shift / Ctrl-click
+  stay on the row frame.
 - **Snap to grid** (`snapToGrid`): `Window.endDrag` runs the pure
   `Window.snapToGrid` with the Edit Mode grid spacing (lines through the screen
   center and every spacing from it, in UIParent units, converted to the

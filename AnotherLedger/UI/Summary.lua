@@ -6,7 +6,9 @@ ns.UI = ns.UI or {}
 
 -- The footer value table (rows Items / Raw gold / Total, columns Value and per hour,
 -- a notes line and a vendor / AH tooltip) and the Top finds block (topBox, at
--- the bottom of the window under the footer). Client-only widgets; every WoW
+-- the bottom of the window under the footer; plain lines, or in skin Graphite
+-- (Theme.style.topCards) slim cards with the item icon and a filled source
+-- chip). Client-only widgets; every WoW
 -- global is touched inside functions only. The helpers up to "Widgets" are pure.
 local Summary = {}
 ns.UI.Summary = Summary
@@ -290,16 +292,33 @@ function Summary.topLines(top, formatMoney)
       quality = r.quality,
       link = r.link,
       tooltipLink = ns.UI.Rows and ns.UI.Rows.tooltipLink(r) or nil,
+      -- The cards (skin Graphite): the item's icon and the source chip of the
+      -- find's counted value ("vendor" / "ah" / "de"); the option "Hide
+      -- Vendor tags" hides the vendor chip but keeps its room.
+      icon = ns.UI.Rows and ns.UI.Rows.iconOf(r) or nil,
+      source = r.bestKind,
+      hideTag = r.bestKind == "vendor" and ns.Util.setting("hideVendorTag", false) == true,
     }
   end
   return out
 end
 
+-- Pure. What decides how the Top finds block is built (the skin flag), to
+-- notice a skin change that needs a new layout.
+function Summary.skinKey()
+  local style = ns.Theme.style
+  return (style.topCards == true and "cards" or "lines") .. ":" .. (style.filledTags == true and "chips" or "tags")
+end
+
+-- Height of the Top finds block with `count` finds: the title, the finds as
+-- lines or (skin Graphite) cards with a gap between them, and the divider.
 function Summary.topBoxHeight(count)
   count = math.min(tonumber(count) or 0, MAX_TOP)
   if count <= 0 then return 0 end
   local s = ns.Theme.sizes
-  return s.topHeaderHeight + count * s.topRowHeight + s.padding / 2 + s.dividerHeight
+  local finds = count * s.topRowHeight
+  if ns.Theme.style.topCards == true then finds = count * s.topCardHeight + (count - 1) * s.topCardGap end
+  return s.topHeaderHeight + finds + s.padding / 2 + s.dividerHeight
 end
 
 -- ---------------------------------------------------------------------------
@@ -326,32 +345,64 @@ function Summary.attach(topBox, footer)
   header:SetText(L_TOP)
   summary.header = header
 
-  -- Height and place of Top finds row `i` (again after a size change).
+  -- Height and place of Top finds row `i` (again after a size or skin change):
+  -- a line, or in skin Graphite a card with a gap to the next one.
   local function placeTopRow(row, i)
-    local y = -(off + S.topHeaderHeight + (i - 1) * S.topRowHeight)
-    row:SetHeight(S.topRowHeight)
+    local cards = T.style.topCards == true
+    local step = cards and (S.topCardHeight + S.topCardGap) or S.topRowHeight
+    local y = -(off + S.topHeaderHeight + (i - 1) * step)
+    row:SetHeight(cards and S.topCardHeight or S.topRowHeight)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", topBox, "TOPLEFT", 0, y)
     row:SetPoint("TOPRIGHT", topBox, "TOPRIGHT", 0, y)
   end
 
+  summary.cards = T.style.topCards == true
   for i = 1, MAX_TOP do
     local row = CreateFrame("Frame", nil, topBox)
     placeTopRow(row, i)
-    local edge = W.line(row, line, "ARTWORK", 0.9)
+    -- The plain line (every skin but Graphite) is drawn in its own frame, the
+    -- card (skin Graphite) in another; SetTop shows one of them.
+    local plain = CreateFrame("Frame", nil, row)
+    plain:SetAllPoints(row)
+    local edge = W.line(plain, line, "ARTWORK", 0.9)
     edge:SetWidth(2)
     edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
     edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 1)
-    local value = ns.UI.Coins.new(row, T.fonts.topRow, ink)
+    local value = ns.UI.Coins.new(plain, T.fonts.topRow, ink)
     -- Keep clear of the resize grip in the window's bottom-right corner.
     value:SetPoint("RIGHT", row, "RIGHT", -(2 + S.gripSize), 0)
-    local qty = makeText(row, T.fonts.topRow, ink, "RIGHT")
+    local qty = makeText(plain, T.fonts.topRow, ink, "RIGHT")
     qty:SetPoint("RIGHT", value, "LEFT", -6, 0)
-    local name = makeText(row, T.fonts.topRow, ink, "LEFT")
+    local name = makeText(plain, T.fonts.topRow, ink, "LEFT")
     name:SetPoint("LEFT", row, "LEFT", 6, 0)
     name:SetPoint("RIGHT", qty, "LEFT", -6, 0)
+    -- The card: fill, icon with its quality edge, name and quantity, the value
+    -- and the filled source chip at the right (kept clear of the grip).
+    local cardFrame = CreateFrame("Frame", nil, row)
+    cardFrame:SetAllPoints(row)
+    local fill = W.line(cardFrame, T.colors.buttonFill, "BACKGROUND")
+    fill:SetAllPoints(cardFrame)
+    local iconEdge = cardFrame:CreateTexture(nil, "ARTWORK")
+    iconEdge:SetSize(S.topCardIcon, S.topCardIcon)
+    iconEdge:SetPoint("LEFT", cardFrame, "LEFT", S.topCardPad, 0)
+    iconEdge:SetColorTexture(1, 1, 1, 1)
+    local icon = cardFrame:CreateTexture(nil, "OVERLAY")
+    icon:SetPoint("TOPLEFT", iconEdge, "TOPLEFT", S.topCardIconEdge, -S.topCardIconEdge)
+    icon:SetPoint("BOTTOMRIGHT", iconEdge, "BOTTOMRIGHT", -S.topCardIconEdge, S.topCardIconEdge)
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local chip = ns.UI.Rows.sourceTag(cardFrame)
+    chip:Hide()
+    local cardValue = ns.UI.Coins.new(cardFrame, T.fonts.topCardBold, gold)
+    cardValue:SetPoint("RIGHT", chip, "LEFT", -S.topCardTextGap, 0)
+    local cardName = makeText(cardFrame, T.fonts.topCardBold, ink, "LEFT")
+    local cardQty = makeText(cardFrame, T.fonts.topRow, T.colors.hint, "LEFT")
+    cardQty:SetPoint("LEFT", cardName, "RIGHT", S.rowQtyGap, 0)
+    cardFrame:Hide()
     row:Hide()
-    local entry = { frame = row, name = name, qty = qty, value = value }
+    local entry = { frame = row, plain = plain, name = name, qty = qty, value = value,
+      card = { frame = cardFrame, edge = iconEdge, icon = icon, chip = chip, value = cardValue,
+        name = cardName, qty = cardQty, icons = true } }
     -- Item tooltip while the mouse is over the find.
     row:EnableMouse(true)
     row:SetScript("OnEnter", function() W.showItemTooltip(row, entry.tooltipLink) end)
@@ -524,7 +575,13 @@ function Summary.attach(topBox, footer)
       ns.UI.Coins.clear(cells[key].value)
       ns.UI.Coins.clear(cells[key].rate)
     end
-    for i = 1, MAX_TOP do ns.UI.Coins.clear(self.rows[i].value) end
+    for i = 1, MAX_TOP do
+      ns.UI.Coins.clear(self.rows[i].value)
+      ns.UI.Coins.clear(self.rows[i].card.value)
+      -- The names are measured again in the new font.
+      self.rows[i].card.name:SetText("")
+    end
+    self.cards = T.style.topCards == true
     titles.frame:SetHeight(S.footerRowHeight)
     for _, key in ipairs(Summary.ROWS) do cells[key].frame:SetHeight(S.footerRowHeight) end
     notesFrame:SetHeight(S.footerNoteHeight)
@@ -545,26 +602,86 @@ function Summary.attach(topBox, footer)
     notes:SetText(text)
   end
 
-  -- Top finds: up to MAX_TOP lines; the box collapses without any.
+  -- Lays one card out (skin Graphite): the name takes what is left between the
+  -- icon and the value, so the quantity right after it always stays visible.
+  -- `valueW`: the width of the values' coin column.
+  local function layoutCard(entry, valueW)
+    local c = entry.card
+    local left = S.topCardPad + (c.icons and (S.topCardIcon + S.topCardTextGap) or 0)
+    c.name:ClearAllPoints()
+    c.name:SetPoint("LEFT", c.frame, "LEFT", left, 0)
+    local w = entry.frame:GetWidth()
+    if type(w) ~= "number" or w <= 0 then return end
+    c.name:SetWidth(0) -- auto width, to read the natural text width
+    local chipW = c.chip:IsShown() and c.chip:GetWidth() or 1
+    if type(chipW) ~= "number" then chipW = 1 end
+    local qtyW = c.qty:GetStringWidth()
+    if type(qtyW) ~= "number" then qtyW = 0 end
+    local right = 2 + S.gripSize + chipW + S.topCardTextGap + (valueW or 0) + S.topCardTextGap
+    c.name:SetWidth(ns.UI.Rows.nameFit(w - left - right, qtyW, c.name:GetStringWidth()))
+  end
+
+  -- Fills one card from a Summary.topLines entry.
+  local function fillCard(entry, l)
+    local c = entry.card
+    local r, g, b = T.qualityColor(l.quality)
+    local icons = ns.UI.Rows.showIcons()
+    c.icons = icons
+    c.edge:SetShown(icons)
+    c.icon:SetShown(icons)
+    if icons then
+      c.edge:SetColorTexture(r, g, b, 1)
+      c.icon:SetTexture(l.icon)
+    end
+    W.setTextRGB(c.name, r, g, b, 1)
+    c.name:SetText(l.name)
+    c.qty:SetText(l.qty)
+    ns.UI.Coins.set(c.value, l.copper, l.value)
+    -- The filled chip of the counted value's source, as wide as the widest
+    -- one of the list; the right edge keeps clear of the resize grip.
+    ns.UI.Rows.setSourceTag(c.chip, l.source, ns.UI.Rows.widestSource)
+    c.chip:SetAlpha(l.hideTag and 0 or 1)
+    W.snapPoint(c.chip, "RIGHT", c.frame, "RIGHT", -(2 + S.gripSize), 0)
+  end
+
+  -- Top finds: up to MAX_TOP lines or cards; the box collapses without any.
   function summary:SetTop(top)
     local lines = Summary.topLines(top)
+    local cards = T.style.topCards == true
+    if cards ~= self.cards then
+      self.cards = cards
+      for i = 1, MAX_TOP do placeTopRow(self.rows[i].frame, i) end
+    end
     local values = {}
     for i = 1, MAX_TOP do
       local w, l = self.rows[i], lines[i]
       if l then
-        local r, g, b = T.qualityColor(l.quality)
-        W.setTextRGB(w.name, r, g, b, 1)
-        w.name:SetText(l.name)
-        w.qty:SetText(l.qty)
-        ns.UI.Coins.set(w.value, l.copper, l.value)
-        values[#values + 1] = w.value
+        w.plain:SetShown(not cards)
+        w.card.frame:SetShown(cards)
+        if cards then
+          fillCard(w, l)
+          values[#values + 1] = w.card.value
+        else
+          local r, g, b = T.qualityColor(l.quality)
+          W.setTextRGB(w.name, r, g, b, 1)
+          w.name:SetText(l.name)
+          w.qty:SetText(l.qty)
+          ns.UI.Coins.set(w.value, l.copper, l.value)
+          values[#values + 1] = w.value
+        end
         w.tooltipLink, w.link = l.tooltipLink, l.link
         w.frame:Show()
       else
         w.frame:Hide()
       end
     end
-    ns.UI.Coins.align(values)
+    local valueW = ns.UI.Coins.align(values)
+    self.cardValueW = valueW
+    if cards then
+      for i = 1, MAX_TOP do
+        if lines[i] then layoutCard(self.rows[i], valueW) end
+      end
+    end
     -- Option "showTopFinds" off: the block stays collapsed.
     local shown = ns.Util.setting("showTopFinds", true)
     local height = shown and Summary.topBoxHeight(#lines) or 0
@@ -610,6 +727,26 @@ function Summary.attach(topBox, footer)
     summary:SetValues(summary.view)
   end
   if ns.UI.Ledger then ns.UI.Ledger.register(part) end
+
+  -- A card's width follows the window: lay the cards out again.
+  for i = 1, MAX_TOP do
+    local entry = summary.rows[i]
+    entry.frame:SetScript("OnSizeChanged", function()
+      if summary.cards and entry.frame:IsShown() then layoutCard(entry, summary.cardValueW) end
+    end)
+  end
+
+  -- A skin with other Top finds or source tags (Graphite): sizes, minimum
+  -- window height and the whole window are laid out again. Widgets.onSkin
+  -- runs after every skin pick and part change; only a change of the flags
+  -- needs this.
+  local skinKey = Summary.skinKey()
+  W.onSkin(function()
+    if Summary.skinKey() == skinKey then return end
+    skinKey = Summary.skinKey()
+    if ns.UI.Fonts and ns.db then ns.UI.Fonts.applySizes(ns.db) end
+    if ns.UI.Ledger and ns.UI.Ledger.relayout then ns.UI.Ledger.relayout() end
+  end)
 
   Summary.instance = summary
   return summary

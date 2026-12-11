@@ -226,12 +226,14 @@ Options.define({
     if ns.db and Options.skinEdited(ns.db.settings) then text = text .. L[" (edited)"] end
     return text
   end,
-  -- The header bar is a property of the skin (Graphite), not a part: set on
-  -- every apply (a pick and a login), so a reload keeps it and another skin
-  -- takes it away. Options.applyAll runs this before the part options.
+  -- The skin-only flags (Theme.SKIN_FLAGS: header bar, filled source tags,
+  -- Top finds cards) are properties of the skin (Graphite), not parts: set
+  -- on every apply (a pick and a login), so a reload keeps them and another
+  -- skin takes them away. Options.applyAll runs this before the part options.
   apply = function(v)
     local T = ns.Theme
-    T.setStyle("headerBar", (T.skin(v) or {}).headerBar == true)
+    local skin = T.skin(v) or {}
+    for _, flag in ipairs(T.SKIN_FLAGS) do T.setStyle(flag, skin[flag] == true) end
     applySkin()
   end,
   -- Modern also brings its font and color preset (as if picked by hand, so

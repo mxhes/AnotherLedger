@@ -32,6 +32,34 @@ and remove both once it is confirmed.
 - [ ] **Graphite color preset**: text, hints, the three source tags (Vendor
   yellow, Auction blue, Destroy red) and the gold accent are readable on the
   window and on the buttons; the tooltips look right. Not run in the client yet.
+- [ ] **Graphite source chips** (Skin > Graphite): in the list, the compact
+  drops and the Top finds cards the Vendor / Auction / Destroy tags are filled
+  chips (the tag color at 20% over the window color) with the text in the tag
+  color, in capitals, semibold, without a frame; all three the same width
+  and the values line up, in English and German (HÄNDLER / AUKTION /
+  ZERSTÖREN: the umlauts are capitals too, the dots above fit the chip and
+  the text sits centered). The chip corners are square (no small rounded
+  texture exists; check it looks acceptable at this size). Fill and text follow
+  the tag colors and the window color options; with Large text sizes the
+  chips grow with the list text size; Hide Vendor tags keeps the room of the
+  vendor chip; the age tag (2h) and the ? mark stay after the chip; the
+  minimum window width still fits a row (the chips are wider than the framed
+  tags), also in German. Switching to Modern and back changes the tags at
+  once and nothing stays half-drawn. Not run in the client yet.
+- [ ] **Graphite Top finds cards** (Skin > Graphite): 26 px cards (they grow
+  with the Totals text size, nothing clipped at the largest size), 4 px apart,
+  `buttonFill`, no gold edge and no lines; icon with a quality-colored edge,
+  name in quality color (semibold), `x3` in the hint color right after it,
+  value in gold at the right with the chip behind it; a long name is cut with
+  "..." before the quantity; the amounts line up across the cards, also with
+  coin icons; the chip clears the resize grip. With Item icons off the cards
+  show no icon and the text moves left. Tooltip on hover, Shift-click links
+  into chat, Ctrl-click tries on. The window at the default size (380x520) and
+  at the minimum size (the minimum height is 414 while the cards are on,
+  because the full Top finds block is 26 px taller than the lines): four list
+  rows still show, nothing overlaps. Show Top finds off collapses the block.
+  Live skin switching: the other skins show the plain lines again. Not run in
+  the client yet.
 
 ## Release steps
 

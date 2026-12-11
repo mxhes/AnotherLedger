@@ -5224,7 +5224,7 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   local ns, T = ctx.ns, ctx.ns.Theme
   h.eq(ns.Options.get(ns.db, "skin"), "modern")
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false })
+    headerBar = false, filledTags = false, topCards = false })
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
@@ -5255,6 +5255,7 @@ h.test("wiring: picking Graphite sets its parts, font, colors and header bar; Mo
   h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(T.style.tabs, "underline"); h.eq(T.style.headerBar, true)
+  h.eq(T.style.filledTags, true); h.eq(T.style.topCards, true)
   h.eq(ns.Options.skinEdited(ns.db.settings), false)
   h.eq(T.colorToHex(T.colors.panelTint), "17181b")
   local win = ns.UI.Window.frame
@@ -5269,9 +5270,80 @@ h.test("wiring: picking Graphite sets its parts, font, colors and header bar; Mo
   h.eq(win.headerBar:IsShown(), true)
   ns.Options.applyAll(ns.db)
   h.eq(T.style.headerBar, true) -- a reload keeps it
+  h.eq(T.style.filledTags, true); h.eq(T.style.topCards, true)
   ns.Options.pick(ns.db, "skin", "modern")
   h.eq(T.style.headerBar, false)
+  h.eq(T.style.filledTags, false); h.eq(T.style.topCards, false)
   h.eq(win.headerBar:IsShown(), false)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: Graphite draws filled source chips and Top finds cards; the other skins keep tags and lines", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, R, s = ns.UI.Ledger, ns.UI.Rows, ns.UI.Summary.instance
+  L.refresh()
+  -- Modern: outlined tags, plain Top finds lines, today's minimum height
+  local box = L.list.pool[1].srcBox
+  h.eq(box.filled, false); h.eq(box.fill:IsShown(), false); h.eq(box.edges[1]:IsShown(), true)
+  h.eq(box.text:GetText(), R.SOURCE_TEXT.vendor)
+  h.eq(s.rows[1].plain:IsShown(), true); h.eq(s.rows[1].card.frame:IsShown(), false)
+  h.eq(s.rows[1].frame._h, T.sizes.topRowHeight)
+  h.eq(T.sizes.minHeight, 388)
+  -- Graphite: filled chips in capitals, slim cards, the minimum follows the cards
+  ns.Options.pick(ns.db, "skin", "graphite")
+  L.refresh()
+  box = L.list.pool[1].srcBox
+  h.eq(box.filled, true); h.eq(box.fill:IsShown(), true); h.eq(box.edges[1]:IsShown(), false)
+  h.eq(box.text:GetText(), ns.Util.upper(R.SOURCE_TEXT.vendor))
+  h.eq(box.text:GetText(), "VENDOR")
+  h.eq(box._w, R.widestSource) -- every chip as wide as the widest
+  local chipFill = T.chipFill(T.colors.tagVendor)
+  h.eq(box.fill._vertex, { chipFill[1], chipFill[2], chipFill[3], 1 })
+  for i = 1, 2 do
+    local e = s.rows[i]
+    h.eq(e.frame:IsShown(), true)
+    h.eq(e.plain:IsShown(), false); h.eq(e.card.frame:IsShown(), true)
+    h.eq(e.frame._h, T.sizes.topCardHeight)
+    h.eq(e.card.name:GetText():find("Item", 1, true) ~= nil, true)
+    h.eq(e.card.qty:GetText():sub(1, 1), "x")
+    h.eq(e.card.value:GetText() ~= "", true)
+    h.eq(e.card.chip.filled, true); h.eq(e.card.chip:IsShown(), true)
+    h.eq(e.card.chip.text:GetText(), "VENDOR")
+    h.eq(e.card.edge:IsShown(), true)
+  end
+  h.eq(s.rows[3].frame:IsShown(), false)
+  h.eq(s.height, ns.UI.Summary.topBoxHeight(2))
+  h.eq(T.sizes.minHeight, ns.UI.Summary.requiredWindowHeight())
+  h.eq(T.sizes.minHeight > 388, true)
+  -- icons off: the card drops its icon and the text moves left
+  ns.Options.set(ns.db, "showIcons", false)
+  L.refresh()
+  h.eq(s.rows[1].card.edge:IsShown(), false); h.eq(s.rows[1].card.icon:IsShown(), false)
+  h.eq(s.rows[1].card.icons, false)
+  ns.Options.set(ns.db, "showIcons", true)
+  -- the compact drops draw the same chip
+  slash(ctx, "compact")
+  local tag = ns.UI.Compact.drops[1].tag
+  h.eq(tag.filled, true); h.eq(tag.text:GetText(), "VENDOR")
+  slash(ctx, "compact")
+  -- back to Modern at once: outlined tags, lines, the old minimum
+  ns.Options.pick(ns.db, "skin", "modern")
+  L.refresh()
+  box = L.list.pool[1].srcBox
+  h.eq(box.filled, false); h.eq(box.fill:IsShown(), false); h.eq(box.edges[1]:IsShown(), true)
+  h.eq(box.text:GetText(), R.SOURCE_TEXT.vendor)
+  h.eq(s.rows[1].plain:IsShown(), true); h.eq(s.rows[1].card.frame:IsShown(), false)
+  h.eq(s.rows[1].frame._h, T.sizes.topRowHeight)
+  h.eq(T.sizes.minHeight, 388)
+  -- a skin without the flags (Blizzard) keeps tags and lines too
+  ns.Options.pick(ns.db, "skin", "blizzard")
+  L.refresh()
+  h.eq(L.list.pool[1].srcBox.filled, false)
+  h.eq(s.rows[1].plain:IsShown(), true)
   h.eq(ctx.errors, {})
 end)
 

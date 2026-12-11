@@ -49,6 +49,12 @@ Theme.fonts = {
   -- Source tag (Vendor / Auction / Destroy): the row's small size in a narrow
   -- typeface (Theme.fontFiles), so the spelled-out words fit.
   sourceTag = "GameFontHighlightSmall",
+  -- Filled source chip (skin Graphite, Theme.style.filledTags): 10 px, the
+  -- semibold of Inter (pinned in Theme.fontFiles), set in capitals.
+  chipTag = "GameFontHighlightSmall",
+  -- Name and value of a Top finds card (skin Graphite, Theme.style.topCards):
+  -- the totals font's size in semibold.
+  topCardBold = "GameFontHighlight",
   -- Summary (footer table, Top finds): about 12 pt; column titles and the notes
   -- line stay small.
   summary = "GameFontHighlight",
@@ -75,6 +81,9 @@ Theme.fontFiles = {
   inter = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-Regular.ttf",
   interSemiBold = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-SemiBold.ttf",
 }
+-- The Graphite chips and cards are semibold whatever the typeface says.
+Theme.fontFiles.chipTag = Theme.fontFiles.interSemiBold
+Theme.fontFiles.topCardBold = Theme.fontFiles.interSemiBold
 
 -- Dark leather look: a dark warm brown panel with light text and the real,
 -- bright game coin / quality colors. tests/test_theme.lua pins the contrast.
@@ -374,6 +383,21 @@ Theme.sizes = {
   tagPadExtra = 0,
   topHeaderHeight = 22,
   topRowHeight = 20,
+  -- Top finds cards (skin Graphite, Theme.style.topCards) replace the 20 px
+  -- lines: card height, gap between cards, item icon with its quality edge,
+  -- padding left of the icon, gap between the card's parts.
+  topCardHeight = 26,
+  topCardGap = 4,
+  topCardIcon = 20,
+  topCardIconEdge = 2,
+  topCardPad = 4,
+  topCardTextGap = 6,
+  -- Filled source chip (skin Graphite, Theme.style.filledTags): padding left
+  -- and right of the text, screen pixels above and below it, height of the
+  -- capitals as a share of the font size (Inter), to center them on whole pixels.
+  chipPad = 6,
+  chipPadY = 2,
+  chipCapRatio = 0.73,
   dividerHeight = 2,
   -- Estimated average glyph widths in FRIZQT (px) of the 12 pt summary font and
   -- the 10 pt marker font; Summary.tableWorstWidth() budgets with them.
@@ -625,7 +649,8 @@ Theme.skins = {
   -- Graphite: charcoal and gold; tabs are labels with an underline, and the
   -- title strip sits on a bar (`headerBar`, a property of the skin only).
   { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
-    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite", headerBar = true },
+    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite",
+    headerBar = true, filledTags = true, topCards = true },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -660,6 +685,8 @@ Theme.skinScales = {
   -- chosen tab's (its glow color darkened).
   blizzardTab = 1.8,
   blizzardTabSelected = 0.35,
+  -- Filled source chip: the tag color this far over the panel color.
+  chipMix = 0.2,
 }
 
 -- The Blizzard skin's game art (border, buttons and tabs "blizzard"). Every
@@ -705,9 +732,11 @@ Theme.blizzard = {
 }
 
 -- The active picks; the options write them with Theme.setStyle.
--- `headerBar` is set by the skin option only (Skin Graphite), not a part.
+-- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
+-- the skin's own fields (Graphite has all of them), not by a part.
+Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards" }
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-  headerBar = false }
+  headerBar = false, filledTags = false, topCards = false }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).
@@ -723,7 +752,9 @@ end
 
 -- Stores one pick; false (nothing stored) for an unknown part or value.
 function Theme.setStyle(part, value)
-  if part == "listBox" or part == "headerBar" then
+  local flag = part == "listBox"
+  for _, f in ipairs(Theme.SKIN_FLAGS) do if f == part then flag = true end end
+  if flag then
     if type(value) ~= "boolean" then return false end
     Theme.style[part] = value
     return true
@@ -824,6 +855,14 @@ local SOURCE_COLORS = { vendor = "tagVendor", ah = "tagAh", de = "tagDe" }
 function Theme.sourceColor(source)
   local key = SOURCE_COLORS[source]
   return key and Theme.colors[key] or nil
+end
+
+-- Pure. Fill of a filled source chip (skin Graphite): the tag color mixed
+-- chipMix over the panel color, opaque.
+function Theme.chipFill(color)
+  local m = Theme.mix(Theme.colors.panelTint, color, Theme.skinScales.chipMix)
+  m[4] = 1
+  return m
 end
 
 -- WCAG 2 contrast ratio (1..21) between two sRGB colors (components 0..1).

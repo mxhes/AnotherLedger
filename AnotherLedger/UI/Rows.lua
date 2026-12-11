@@ -284,9 +284,11 @@ end
 -- Width of a row's framed source tag box: the widest tag (`sourceW`, measured
 -- with its frame) for every row, so the boxes line up and the texts sit
 -- centered; before that is measured, the own text (`textW`) plus the frame.
-function Rows.sourceBoxWidth(sourceW, textW)
+-- `pad`: the padding left and right of the text (default rowTagPad; a filled
+-- chip passes chipPad).
+function Rows.sourceBoxWidth(sourceW, textW, pad)
   local S = ns.Theme.sizes
-  local own = (positive(textW) and textW or S.rowSourceW) + 2 * S.rowTagPad
+  local own = (positive(textW) and textW or S.rowSourceW) + 2 * (pad or S.rowTagPad)
   if positive(sourceW) then return math.max(sourceW, own) end
   return own
 end
@@ -305,6 +307,29 @@ function Rows.sourceBoxPixels(fontPx)
   local S = ns.Theme.sizes
   local h = round(fontPx) + 2 * (S.rowTagPadY + (S.tagPadExtra or 0))
   local letters = round(fontPx * S.rowTagCapRatio)
+  if (h - letters) % 2 == 1 then h = h + 1 end
+  return { height = h, textTop = round((h - fontPx) / 2) }
+end
+
+-- Skin Graphite (Theme.style.filledTags): the source tags are filled chips
+-- (no frame), their texts in capitals.
+function Rows.filled()
+  return ns.Theme.style.filledTags == true
+end
+
+-- The text of a source tag: the label, in capitals on a filled chip.
+function Rows.tagText(source)
+  local text = SOURCE_TEXT[source]
+  if text and Rows.filled() then return ns.Util.upper(text) end
+  return text
+end
+
+-- Rows.sourceBoxPixels for a filled chip (chipPadY, chipCapRatio).
+function Rows.chipPixels(fontPx)
+  if not positive(fontPx) then return nil end
+  local S = ns.Theme.sizes
+  local h = round(fontPx) + 2 * (S.chipPadY + (S.tagPadExtra or 0))
+  local letters = round(fontPx * S.chipCapRatio)
   if (h - letters) % 2 == 1 then h = h + 1 end
   return { height = h, textTop = round((h - fontPx) / 2) }
 end
@@ -437,9 +462,9 @@ end
 
 local NONE = {}
 
--- Framed source tag (Vendor / Auction / Destroy) of the list rows and the
--- compact drops: four edges in the source color and the text centered both
--- ways. Every size and offset is whole screen pixels, so once the box itself
+-- Framed source tag (Vendor / Auction / Destroy) of the list rows, the
+-- compact drops and the Top finds cards: four edges in the source color and
+-- the text centered both ways (a filled chip in skin Graphite). Every size and offset is whole screen pixels, so once the box itself
 -- is placed with Widgets.snapPoint every edge is equally thin. Shown with
 -- Rows.setSourceTag.
 function Rows.sourceTag(parent)
@@ -453,6 +478,13 @@ function Rows.sourceTag(parent)
     box.edges[i] = edge
   end
   box.edgePx, box.textTop = false, false
+  -- Filled chip (Rows.filled): the fill replaces the four edges; box.filled
+  -- is what the box shows now (false before the first setSourceTag).
+  local fill = box:CreateTexture(nil, "BACKGROUND")
+  fill:SetTexture(T.textures.rowHighlight)
+  fill:SetAllPoints(box)
+  fill:Hide()
+  box.fill, box.filled = fill, false
   local text = box:CreateFontString(nil, "OVERLAY", T.fonts.sourceTag)
   text:SetJustifyH("CENTER")
   text:SetJustifyV("TOP")
@@ -505,16 +537,30 @@ function Rows.setSourceTag(box, source, widest)
   local T, W = theme(), ns.UI.Widgets
   local S = T.sizes
   local c = T.colors[SOURCE_COLOR[source]] or T.colors.ink
-  box.text:SetText(text)
+  local filled = Rows.filled()
+  if box.filled ~= filled then
+    box.filled = filled
+    box.text:SetFontObject(filled and T.fonts.chipTag or T.fonts.sourceTag)
+    box.fill:SetShown(filled)
+    for _, edge in ipairs(box.edges) do edge:SetShown(not filled) end
+    box.textTop = false
+  end
+  box.text:SetText(Rows.tagText(source))
   W.setTextColor(box.text, c)
-  for _, edge in ipairs(box.edges) do W.setLineColor(edge, c, T.alphas.sourceTagEdge) end
   -- p = one screen pixel in UI units (1 when unknown: then all in units).
   local p = W.pixelSize(box) or 1
-  placeEdges(box, math.max(1, round(S.rowTagEdge / p)) * p)
+  if filled then
+    local fc = T.chipFill(c)
+    box.fill:SetVertexColor(fc[1], fc[2], fc[3], 1)
+  else
+    for _, edge in ipairs(box.edges) do W.setLineColor(edge, c, T.alphas.sourceTagEdge) end
+    placeEdges(box, math.max(1, round(S.rowTagEdge / p)) * p)
+  end
   local _, size = box.text:GetFont()
-  local g = Rows.sourceBoxPixels(positive(size) and size / p or nil)
+  local g = (filled and Rows.chipPixels or Rows.sourceBoxPixels)(positive(size) and size / p or nil)
   local height = g and g.height * p or S.rowTagHeight
-  local width = math.ceil(Rows.sourceBoxWidth(widest, textWidth(box.text)) / p - 0.01) * p
+  local pad = filled and S.chipPad or nil
+  local width = math.ceil(Rows.sourceBoxWidth(widest, textWidth(box.text), pad) / p - 0.01) * p
   box:SetSize(width, height)
   -- The text line across the box at a whole pixel offset from its top, moved
   -- right by tagTextShift px with an outline (the client centers outlined
@@ -741,6 +787,10 @@ function Rows.attach(area, onMeasure)
   local srcProbe = area:CreateFontString(nil, "OVERLAY", T.fonts.sourceTag)
   srcProbe:SetAlpha(0)
   srcProbe:SetWordWrap(false)
+  -- The filled chips' font (skin Graphite).
+  local chipProbe = area:CreateFontString(nil, "OVERLAY", T.fonts.chipTag)
+  chipProbe:SetAlpha(0)
+  chipProbe:SetWordWrap(false)
   local function width(text, p)
     p = p or probe
     p:SetText(text)
@@ -762,10 +812,13 @@ function Rows.attach(area, onMeasure)
   -- Measures the real string widths; fields stay nil while the font is not
   -- ready (the layout then uses the Theme fallbacks and Render retries).
   function list:Measure()
-    local srcW = widest(srcProbe, SOURCE_TEXT.vendor, SOURCE_TEXT.ah, SOURCE_TEXT.de)
+    -- The widest source tag with its frame (or chip padding), so the tags
+    -- line up: its text in the tag font, in capitals on a filled chip.
+    local filled = Rows.filled()
+    local srcW = widest(filled and chipProbe or srcProbe,
+      Rows.tagText("vendor"), Rows.tagText("ah"), Rows.tagText("de"))
     local m = {
-      -- The widest source tag with its frame, so the tags line up.
-      source = srcW and srcW + 2 * T.sizes.rowTagPad or nil,
+      source = srcW and srcW + 2 * (filled and T.sizes.chipPad or T.sizes.rowTagPad) or nil,
       tag = width(SAMPLE_TAG),
       amount = width(ns.Money.format(SAMPLE_AMOUNT)),
       qtyWorst = width(SAMPLE_QTY, qtyProbe),

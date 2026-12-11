@@ -249,13 +249,23 @@ h.test("Theme.skins: every skin names a valid choice for each part", function()
   h.eq(T.skin("graphite").preset, "graphite"); h.eq(T.skin("graphite").font, T.fontFiles.inter)
   h.eq(T.skin("graphite").tabs, "underline"); h.eq(T.skin("graphite").headerBar, true)
   h.eq(T.skin("modern").headerBar, nil)
+  for _, flag in ipairs(T.SKIN_FLAGS) do
+    h.eq(T.skin("graphite")[flag], true, flag)
+    for _, id in ipairs({ "modern", "blizzard", "classic", "forge", "slate" }) do h.eq(T.skin(id)[flag], nil, id .. flag) end
+  end
   h.eq(T.preset("polaris") ~= nil, true)
   h.eq(T.skin("forge").border, "bevel"); h.eq(T.skin("nope"), nil)
 end)
 
 h.test("Theme.style starts as Modern; setStyle validates", function()
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false })
+    headerBar = false, filledTags = false, topCards = false })
+  h.eq(T.SKIN_FLAGS, { "headerBar", "filledTags", "topCards" })
+  for _, flag in ipairs(T.SKIN_FLAGS) do
+    h.eq(T.setStyle(flag, "yes"), false); h.eq(T.style[flag], false)
+    h.eq(T.setStyle(flag, true), true); h.eq(T.style[flag], true)
+    h.eq(T.setStyle(flag, false), true); h.eq(T.style[flag], false)
+  end
   h.eq(T.setStyle("tabs", "folder"), true); h.eq(T.setStyle("tabs", "round"), false); T.setStyle("tabs", "pills")
   h.eq(T.setStyle("tabs", "underline"), true); T.setStyle("tabs", "pills")
   h.eq(T.setStyle("headerBar", "yes"), false); h.eq(T.style.headerBar, false)

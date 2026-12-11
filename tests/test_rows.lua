@@ -295,6 +295,40 @@ h.test("sourceBoxWidth: every box as wide as the widest tag, own text before mea
   h.eq(Rows.sourceBoxWidth(nil, nil), S.rowSourceW + 2 * S.rowTagPad)
   -- never narrower than its own text
   h.eq(Rows.sourceBoxWidth(10, 20), 20 + 2 * S.rowTagPad)
+  -- a filled chip pads with chipPad
+  h.eq(Rows.sourceBoxWidth(50, 20, S.chipPad), 50)
+  h.eq(Rows.sourceBoxWidth(nil, 20, S.chipPad), 20 + 2 * S.chipPad)
+  h.eq(Rows.sourceBoxWidth(10, 20, S.chipPad), 20 + 2 * S.chipPad)
+end)
+
+h.test("chipPixels: a filled chip is 2 px taller than the font each side, the capitals centered", function()
+  local Rows = ns.UI.Rows
+  -- 10 px font: 7 px capitals; 14 px would leave 3.5 above / below, so 15
+  h.eq(Rows.chipPixels(10), { height = 15, textTop = 3 })
+  h.eq(Rows.chipPixels(nil), nil)
+  h.eq(Rows.chipPixels(0), nil)
+end)
+
+h.test("filled chips: the label in capitals only while the skin asks for them", function()
+  local Rows, T = ns.UI.Rows, ns.Theme
+  h.eq(Rows.filled(), false)
+  h.eq(Rows.tagText("ah"), Rows.SOURCE_TEXT.ah)
+  h.eq(Rows.tagText("nope"), nil)
+  T.setStyle("filledTags", true)
+  h.eq(Rows.filled(), true)
+  h.eq(Rows.tagText("ah"), "AUCTION")
+  h.eq(Rows.tagText("vendor"), "VENDOR")
+  h.eq(Rows.tagText("de"), "DESTROY")
+  T.setStyle("filledTags", false)
+end)
+
+h.test("Theme.chipFill: the tag color 20% over the panel color, opaque", function()
+  local T = ns.Theme
+  local panel = T.colors.panelTint
+  local f = T.chipFill({ 1, 0, 0, 0.5 })
+  h.near(f[1], panel[1] + (1 - panel[1]) * 0.2, 1e-9)
+  h.near(f[2], panel[2] * 0.8, 1e-9)
+  h.eq(f[4], 1)
 end)
 
 h.test("sourceBoxPixels: whole pixels, the letters centered", function()

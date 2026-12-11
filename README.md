@@ -388,8 +388,10 @@ plate. Picking Blizzard also sets the **Friz Quadrata** font and the
 **Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
 **Slate** is plain and square. **Graphite** is charcoal with one gold accent: flat buttons, plain lines, tabs that are
-labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Picking
-Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
+labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
+Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
+(without **Item icons** the cards show no icon). The other skins keep the framed tags and the plain Top finds lines.
+Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After
 updating the addon, restart the game once (not just /reload) so it finds the
