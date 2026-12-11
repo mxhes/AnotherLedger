@@ -120,7 +120,8 @@ function Options.defaultFor(key, settings)
   if part then
     if type(settings) ~= "table" then settings = ns.db and ns.db.settings end
     local T = ns.Theme
-    local skin = T.skin(type(settings) == "table" and settings.skin or nil) or T.skins[1]
+    local fallback = ns.DB and ns.DB.defaults and ns.DB.defaults.settings and ns.DB.defaults.settings.skin
+    local skin = T.skin(type(settings) == "table" and settings.skin or nil) or T.skin(fallback) or T.skins[1]
     return skin[part]
   end
   if Options.colorTargets and Options.colorTargets[key] then

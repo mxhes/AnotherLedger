@@ -440,8 +440,8 @@ h.test("Options.set on a color changes the theme color in place, alpha kept", fu
   ns.db = db
   O.spec("resetColors").action()
   ns.db = saved
-  h.eq(db.settings.colorBackground, "1c2234")
-  h.eq(ns.Theme.colorToHex(ns.Theme.colors.ink), "ffffff")
+  h.eq(db.settings.colorBackground, "17181b") -- Graphite, the default preset
+  h.eq(ns.Theme.colorToHex(ns.Theme.colors.ink), "ececec")
 end)
 
 -- Color presets ---------------------------------------------------------------
@@ -460,10 +460,10 @@ h.test("colorPreset is the first color option of Look: five presets and Save as 
   for _, c in ipairs(O.choices(first)) do values[#values + 1] = c.value end
   h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "graphite", O.CUSTOM })
   h.eq(#first.label <= 24, true)
-  h.eq(O.defaultFor("colorPreset"), "polaris")
+  h.eq(O.defaultFor("colorPreset"), "graphite")
   -- The save entry is never a stored value; the removed Parchment neither.
-  h.eq(O.normalize(first, O.CUSTOM), "polaris")
-  h.eq(O.normalize(first, "parchment"), "polaris")
+  h.eq(O.normalize(first, O.CUSTOM), "graphite")
+  h.eq(O.normalize(first, "parchment"), "graphite")
 end)
 
 h.test("picking a preset writes the 11 colors", function()
@@ -552,7 +552,7 @@ h.test("Save as preset opens a name prompt and stores nothing itself", function(
   ns.db = d
   local asked, savedUI = nil, ns.UI
   ns.UI = { Widgets = { prompt = function(text, accept, initial, fn) asked = fn end } }
-  h.eq(O.pick(d, "colorPreset", O.CUSTOM), "polaris")
+  h.eq(O.pick(d, "colorPreset", O.CUSTOM), "graphite")
   h.eq(d.settings.colorPreset, nil)
   asked("Night")
   h.eq(d.settings.colorPreset, "user:Night")
@@ -690,7 +690,8 @@ h.test("skin options: bad saved values fall back to the skin's part", function()
   h.eq(O.get(ns.db, "skinBorder"), "thin")
   h.eq(O.get(ns.db, "skinListBox"), false)
   ns.db.settings.skin = "nope"
-  h.eq(O.get(ns.db, "skin"), "modern"); h.eq(O.get(ns.db, "skinBorder"), "rounded")
+  h.eq(O.get(ns.db, "skin"), "graphite"); h.eq(O.get(ns.db, "skinBorder"), "rounded")
+  h.eq(O.get(ns.db, "skinTabs"), "underline")
   ns.db = saved
 end)
 

@@ -1,5 +1,19 @@
 # AnotherLedger
 
+## v0.10.0
+
+- New Graphite skin and color preset: charcoal with a gold accent, and the
+  default for new profiles. Existing profiles keep their skin; pick Graphite
+  under Skin.
+- Graphite: Vendor, Auction and Destroy tags are filled chips, and Top finds
+  are slim cards with the item icon.
+- Graphite: the Session tab shows four stat tiles and a status bar instead of
+  the footer table.
+- Graphite: the compact window gets a stat strip and a bottom bar.
+- History > Zones: filter by period (Today, 7 days, 30 days, All time); with
+  Graphite also a ranking of your best zones by gold per hour.
+- New Underline tab shape (labels with a line under the chosen one).
+
 ## v0.9.5
 
 - New option Count quest gold: turn it off to leave quest reward gold out of

@@ -147,6 +147,13 @@ local function boot(opts)
   if type(seed) == "table" and type(seed.settings) == "table" and seed.profiles == nil then
     seed.profiles, seed.profilesMigrated = { Default = seed.settings }, true
   end
+  -- No saved data: the player is an existing one whose Default profile is
+  -- Modern + Polaris (the look before Graphite became the default of new
+  -- profiles), so the tests of the other skins keep their baseline.
+  -- `opts.fresh` boots a brand-new install instead (Graphite).
+  if opts.db == nil and not opts.fresh then
+    opts.db = { profilesMigrated = true, profiles = { Default = { skin = "modern", colorPreset = "polaris" } } }
+  end
   env.AnotherLedgerDB = opts.db
   env.AnotherLedgerCharDB = opts.chardb
 
@@ -3056,7 +3063,7 @@ h.test("wiring: saved colors are applied at login", function()
   local ctx = boot({ db = { settings = { colorAuction = "123456", colorText = "nonsense" } } })
   startWorld(ctx, false)
   h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.tagAh), "123456")
-  h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.ink), "ffffff")
+  h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.ink), "ececec") -- no preset saved: Graphite
   h.eq(ctx.errors, {})
 end)
 
@@ -3262,7 +3269,7 @@ h.test("wiring: import through the box creates and activates a profile", functio
   h.eq(ns.Options.get(ns.db, "alpha"), 0.5)
   h.eq(ns.Theme.colorToHex(ns.Theme.colors.panelTint), ns.Theme.preset("midnight").colors.panelTint)
   local said = ctx.printed[#ctx.printed]
-  h.eq(said:find(string.format(L["Imported %d settings, skipped %d."], 2, 1), 1, true) ~= nil, true)
+  h.eq(said:find(string.format(L["Imported %d settings, skipped %d."], 3, 1), 1, true) ~= nil, true)
   -- the same name again asks before overwriting
   ns.Options.spec("profileImport").action()
   frame.onAccept(ns.Profiles.encode({ alpha = 0.25 }))
@@ -5216,7 +5223,45 @@ h.test("wiring: item tooltips show the TSM sale info, off with TSM sale info", f
   h.eq(ctx.errors, {})
 end)
 
-h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra rows, Inter, Polaris", function()
+h.test("wiring: a brand-new install starts on Graphite with every skin part on the first login", function()
+  local ctx = boot({ fresh = true })
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "plain", listBox = true, tabs = "underline",
+    headerBar = true, filledTags = true, topCards = true, statTiles = true, compactStrip = true,
+    zoneRanking = true })
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  h.eq(ns.UI.Window.frame.headerBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: a reset profile and a new empty profile turn Graphite at once", function()
+  local ctx = boot() -- an existing Modern profile
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  h.eq(ns.Options.get(ns.db, "skin"), "modern")
+  h.eq(T.style.headerBar, false)
+  ns.Profiles.reset(ns.db)
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style.headerBar and T.style.statTiles and T.style.zoneRanking, true)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  -- a copy keeps its skin, an empty new profile gets the default
+  ns.Options.pick(ns.db, "skin", "modern")
+  ns.Profiles.create(ns.db, "Copy", ns.db.settings)
+  ns.Profiles.create(ns.db, "Empty")
+  ns.Profiles.activate(ns.db, ns.chardb, "Copy")
+  h.eq(ns.Options.get(ns.db, "skin"), "modern")
+  h.eq(T.style.headerBar, false)
+  ns.Profiles.activate(ns.db, ns.chardb, "Empty")
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style.headerBar, true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: an existing Modern profile stays Modern: rounded border, pill tabs, zebra rows, Inter, Polaris", function()
   local ctx = boot()
   startWorld(ctx, false)
   fire(ctx, "CHAT_MSG_LOOT", LOOT)

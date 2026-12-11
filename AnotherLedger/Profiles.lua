@@ -205,10 +205,18 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Export / import: one line "LP1:key=value;key=value", only the options that
--- differ from their default (colors: from the profile's own preset). Values:
--- booleans t / f, numbers in full, text with % ; = percent-encoded.
+-- differ from their default (colors: from the profile's own preset), except
+-- skin and colorPreset, which are always written: the default skin changed
+-- (Modern, then Graphite), so a string says what it was made with. A string
+-- without them was exported before Graphite became the default and imports as
+-- Modern with the Polaris colors. Values: booleans t / f, numbers in full,
+-- text with % ; = percent-encoded.
 
 Profiles.PREFIX = "LP1:"
+-- Always in the string, and what a string without them means (the defaults
+-- it was exported with).
+local ALWAYS = { skin = true, colorPreset = true }
+local OLD_DEFAULT = { skin = "modern", colorPreset = "polaris" }
 local L_NOT_PROFILE = L["This is not an AnotherLedger profile."]
 local L_NOTHING = L["Nothing to import."]
 
@@ -254,9 +262,9 @@ function Profiles.encode(settings)
   end
   local pairsOut = {}
   for _, spec in ipairs(O.list()) do
-    if portable(spec) and settings[spec.key] ~= nil then -- missing = the default
+    if portable(spec) and (settings[spec.key] ~= nil or ALWAYS[spec.key]) then -- missing = the default
       local v = O.normalize(spec, settings[spec.key])
-      if v ~= O.defaultFor(spec.key, settings) then
+      if ALWAYS[spec.key] or v ~= O.defaultFor(spec.key, settings) then
         pairsOut[#pairsOut + 1] = spec.key .. "=" .. valueText(v)
       end
     end
@@ -309,6 +317,9 @@ function Profiles.decode(text)
     end
   end
   if taken == 0 then return nil, L_NOTHING end
+  for key, old in pairs(OLD_DEFAULT) do
+    if out[key] == nil then out[key] = old end
+  end
   return ns.DB.migrateSettings(out), taken, skipped
 end
 

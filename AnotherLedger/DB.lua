@@ -125,17 +125,19 @@ DB.defaults = {
     -- Colors ("rrggbb", Options COLOR_OPTIONS): text, titles / totals, hints,
     -- the Vendor / Auction / Destroy sources, tooltip labels, window background
     -- and border, button fill. They match Theme.colors.
-    -- Skin (Theme.skins) and its parts; new profiles start on Modern with its
-    -- font and the Polaris colors (profiles saved before keep what they have:
-    -- DB.applyDefaults only fills missing keys). The parts' and colors'
-    -- defaults follow the chosen skin / preset (Options.defaultFor).
-    skin = "modern",
+    -- Skin (Theme.skins) and its parts; new profiles start on Graphite with
+    -- its font and the Graphite colors (profiles saved before keep what they
+    -- have, Modern and Polaris included: DB.applyDefaults only fills missing
+    -- keys, and every loaded profile has skin / colorPreset saved). The parts'
+    -- and colors' defaults follow the chosen skin / preset (Options.defaultFor);
+    -- the values below are only the fallback for a missing one.
+    skin = "graphite",
     skinBorder = "rounded",
     skinButtons = "flat",
-    skinLines = "zebra",
+    skinLines = "plain",
     skinListBox = true,
-    skinTabs = "pills",
-    colorPreset = "polaris",
+    skinTabs = "underline",
+    colorPreset = "graphite",
     colorText = "ffffff",
     colorTitles = "e6ba66",
     colorHints = "9aa8bd",

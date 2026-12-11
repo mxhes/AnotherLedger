@@ -731,9 +731,10 @@ Theme.skinParts = {
   tabs = { "pills", "underline", "folder", "blizzard" },
 }
 
--- Modern is the default of new profiles; Classic is the look before it.
--- Modern also brings its font (option "fontFace") and color preset
--- ("colorPreset"): `font` / `preset`, set when the skin is picked.
+-- Graphite is the default of new profiles (DB.defaults); Modern is the look
+-- before it and Classic the one before that. Modern, Graphite and Blizzard
+-- also bring their font (option "fontFace") and color preset ("colorPreset"):
+-- `font` / `preset`, set when the skin is picked.
 Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
@@ -831,6 +832,9 @@ Theme.blizzard = {
 -- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
 -- the skin's own fields (Graphite has all of them), not by a part.
 Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles", "compactStrip", "zoneRanking" }
+-- The starting values only: Options.applyAll sets every pick (the skin's
+-- flags too) at login, before any window is drawn, so a new profile shows
+-- Graphite from the first frame (the defaults live in DB.defaults).
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
   headerBar = false, filledTags = false, topCards = false, statTiles = false, compactStrip = false,
   zoneRanking = false }

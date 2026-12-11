@@ -415,13 +415,14 @@ lines and tabs, and whether the list sits in a darker sunken box.
 | Forge | Bevel | Raised | Groove | Folder | on |
 | Slate | Thin | Flat | Plain | Folder | off |
 
-**Modern** is the look a new installation starts with: a flat navy window
+**Graphite** is the look a new profile starts with (a new installation, and
+profiles you create or reset). **Modern** was the default before it: a flat navy window
 with a thin rounded edge, flat buttons, pill tabs with a blue line under the
 chosen one, and every other list row shaded instead of lines between them.
 Picking Modern also sets the **Inter** font and the **Polaris** colors; the
 other skins keep your font and colors, so you can combine Modern's shapes or
-font or colors with anything else. If you used the addon before, your look
-stays as it was until you pick Modern. **Blizzard** looks like the game's
+font or colors with anything else. A profile you already have keeps its skin
+(Modern stays Modern) until you pick another under **Skin**. **Blizzard** looks like the game's
 own windows: the metal frame with the AnotherLedger logo in a round gold
 badge, the title in the frame's title bar with the close button in its
 corner, a dark stone background, red buttons, dark input fields and filled
@@ -429,7 +430,7 @@ tabs. The compact window wears the Game Menu's frame with the title on a
 plate. Picking Blizzard also sets the **Friz Quadrata** font and the
 **Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
-**Slate** is plain and square. **Graphite** is charcoal with one gold accent: flat buttons, plain lines, tabs that are
+**Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines, tabs that are
 labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
 Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
 (without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
@@ -447,7 +448,7 @@ tabs, the buttons and the scrollbar. **AnotherLedger** is the dark leather look,
 **Blizzard** is charcoal and bronze with muted gold titles and red buttons
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
 sky blue accents (the Modern skin's colors), **TSM-style** is slate with a
-gold-orange accent and **Graphite** is neutral charcoal with a gold accent and
+gold-orange accent and **Graphite** (the default of new profiles) is neutral charcoal with a gold accent and
 three clearly different Vendor, Auction and Destroy colors. Item
 quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
@@ -490,7 +491,9 @@ profile back to its default (it asks first). **Export profile** shows the
 profile as one line of text to copy into a chat or a file; **Import profile**
 opens a box to paste such a line, asks for a name (and before overwriting a
 profile of that name) and switches to it. Settings an import does not
-understand are skipped and counted in chat. Window position and size, filters,
+understand are skipped and counted in chat. A line always names the skin and
+color preset it was made with; a line exported before Graphite became the
+default has none and imports as Modern with the Polaris colors, as it looked. Window position and size, filters,
 the ignore and keep lists and History are not part of a profile. Updating to
 the version with profiles starts with the default settings once.
 

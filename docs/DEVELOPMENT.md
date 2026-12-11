@@ -216,7 +216,10 @@ Each of these is one call in one place; the UI never names them.
   `Profiles.beforeLogout` clears that alias so the profile is saved once.
   The first login with profiles drops the old settings table
   (`profilesMigrated`). `Profiles.encode` / `decode`: `LP1:key=value;...`, only
-  values that differ from the default, booleans `t` / `f`, numbers in full,
+  values that differ from the default (except `skin` and `colorPreset`, always
+  written: the default skin changed twice, so a string says what it was made
+  with; `decode` reads a string without them as exported before Graphite, i.e.
+  `skin = "modern"`, `colorPreset = "polaris"`), booleans `t` / `f`, numbers in full,
   `% ; =` percent-encoded; decode takes a value only if `Options.normalize`
   keeps it as it is. The import paste box is `UI/Export.lua` in edit mode
   (`Export.edit(title, onAccept)`).
@@ -238,8 +241,15 @@ Each of these is one call in one place; the UI never names them.
   choice per part of `Theme.skinParts` (border, buttons, lines, tabs) plus
   `listBox`; Modern, Graphite and Blizzard also name `font` and `preset`, which `picked` sets
   (`fontFace`, then `Options.pick` of `colorPreset`, so the single colors
-  follow). New profiles default to Modern (`DB.defaults.settings`); saved
-  profiles keep their stored skin, font and preset. Border Rounded is a
+  follow). New profiles default to Graphite (`DB.defaults.settings.skin` /
+  `colorPreset`, also the fallback of `Options.defaultFor`; `Theme.style`'s
+  initial values are only a start, `Options.applyAll` sets every pick at login).
+  `Profiles.point` fills a profile with the defaults except skin parts and
+  single colors, so every profile that was ever loaded has `skin` /
+  `colorPreset` / `fontFace` saved and keeps them (Modern stays Modern); only
+  an empty table (a new, reset or imported-without-skin profile) gets Graphite.
+  A copied profile keeps its skin. The wiring tests' `boot()` seeds an existing
+  Modern + Polaris profile unless `opts.fresh` (a brand-new install). Border Rounded is a
   backdrop with the edge strip `Media/Skins/Rounded.tga`
   (`Theme.sizes.roundedEdge` / `roundedInset`). Tabs Pills (`Tabs.pillLook`)
   fill the selected tab with `buttonFill` and draw `tabBorderSelected` as a

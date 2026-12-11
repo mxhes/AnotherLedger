@@ -8,6 +8,15 @@ and remove both once it is confirmed.
 
 ## Open checks
 
+- [ ] **Graphite as the default** (`DB.defaults.settings.skin`, `Profiles`
+  encode / decode): a fresh install (delete `AnotherLedgerDB`, or New profile /
+  Reset profile) starts in Graphite on the first login without a /reload, with
+  every Graphite part: header bar, filled chips, Top finds cards, stat tiles
+  and status bar, the compact strip, Zones pills and ranking, Underline tabs,
+  Inter and the Graphite colors. An existing profile that was Modern (or any
+  other skin) stays as it was after the update; Copy profile keeps the skin.
+  An old exported line (no `skin=`) imports as Modern with Polaris; a line
+  exported now holds `skin=graphite`. Not run in the client yet.
 - [ ] **Count quest gold** (option, `Core.recordGold(..., quest)`): turn in a
   quest with a gold reward; with the option off the session total, gold per
   hour, the compact window, History > Zones and the Daily farm leave that gold
