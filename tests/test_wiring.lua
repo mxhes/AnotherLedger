@@ -5525,7 +5525,7 @@ h.test("wiring: every skin shows stat tiles and a status bar on the Session tab 
 end)
 
 h.test("wiring: the Graphite status bar's best today counts today's saved sessions and the running one", function()
-  local ctx = boot({ now = 1796000000 })
+  local ctx = boot({ now = 1796040000 })
   startWorld(ctx, false)
   local ns = ctx.ns
   local L, ST, s = ns.UI.Ledger, ns.StatTiles, ns.UI.Summary.instance
@@ -5765,7 +5765,7 @@ end)
 -- Zones period and ranking (every skin)
 
 local function zoneWorld()
-  local ctx = boot({ now = 1796000000 })
+  local ctx = boot({ now = 1796040000 })
   startWorld(ctx, false)
   local ns = ctx.ns
   local now = ctx.now
