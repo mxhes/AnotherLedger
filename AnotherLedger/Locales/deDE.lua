@@ -315,7 +315,6 @@ ns.Locale.register("deDE", {
   ["Sets the whole look of the window, the buttons and the tooltips at once. You can change single colors afterwards and save them as your own preset with the last entry."] = "Setzt das ganze Aussehen von Fenster, Knöpfen und Tooltips auf einmal. Einzelne Farben kannst du danach ändern und mit dem letzten Eintrag als eigenes Farbschema speichern.",
   [" (edited)"] = " (geändert)",
   ["Midnight"] = "Mitternacht",
-  ["TSM-style"] = "TSM-Stil",
   ["Graphite"] = "Graphit",
   ["Save as preset..."] = "Als Farbschema speichern...",
   ["Name of the color preset:"] = "Name des Farbschemas:",

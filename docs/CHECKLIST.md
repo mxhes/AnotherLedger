@@ -72,7 +72,7 @@ and remove both once it is confirmed.
   The rule sits in the top 2 px of the filter row: no filter covers it. Not
   run in the client yet.
 - [ ] **Surface color in each preset** (Color preset: Graphite, Blizzard,
-  Midnight, Polaris, TSM-style): the stat tiles, cards, ranking
+  Midnight, Polaris): the stat tiles, cards, ranking
   rows, inactive pills, header bar and the status / footer bars are a little
   lighter than the window in the preset's hue (Blizzard warm brown, not red),
   the text and hints on them are readable; **Surface** in Colors changes them
