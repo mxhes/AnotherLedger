@@ -1,0 +1,173 @@
+/*
+ * AnotherLedger design tokens.
+ * Source of truth: AnotherLedger/Theme.lua (Theme.colors, Theme.presets, Theme.sizes,
+ * Theme.options). Keep in step with it; values are the addon's own.
+ * Default theme: Graphite. Other color presets: [data-theme="blizzard" | "midnight" | "polaris" | "tsm"].
+ * Sizes are in WoW UI pixels at scale 1 (1 token px = 1 UI px).
+ */
+:root {
+  /* ---- Semantic roles (use these in components) ---- */
+  --color-bg: #17181b;              /* panelTint: window background */
+  --color-surface: #202227;         /* surface: tiles, cards, ranking rows, header/status bars, inactive pills */
+  --color-input: #111214;           /* inputFill: edit boxes, dropdown fields */
+  --color-border: #3a3d44;          /* panelBorder / buttonEdge: window border, control edges */
+  --color-divider: #2e3036;         /* divider: 1 px rules, tile edges, section heading rule */
+  --color-row-separator: rgba(46, 48, 54, 0.20); /* thin line between list rows */
+  --color-text: #ececec;            /* ink: body text, values */
+  --color-text-muted: #9aa0aa;      /* hint / columnTitle: labels, secondary text */
+  --color-text-disabled: #6b6f78;   /* buttonTextDisabled */
+  --color-accent: #f2b632;          /* gold / goldLine: brand accent, active tab underline, switch on, header rule */
+  --color-accent-soft: rgba(242, 201, 107, 0.22); /* flashNormal: new-loot row flash */
+  --color-accent-strong: rgba(242, 182, 50, 0.45); /* flashStrong */
+  --color-best: #f2b632;            /* best: the winning value of a row */
+
+  /* Source chips (VENDOR / AUCTION / DESTROY): text = color, fill = color 20% over --color-bg */
+  --color-tag-vendor: #f2c14e;
+  --color-tag-ah: #8cc4ff;
+  --color-tag-de: #ff9b8f;
+  --chip-mix: 0.20;
+
+  /* Market / status */
+  --color-good: #5fd35f;            /* marketGood */
+  --color-ok: #f2c14e;              /* marketOk */
+  --color-bad: #ff8a80;             /* marketBad */
+  --color-stale: #ff8a4a;           /* age tag of old prices */
+
+  /* Money (coin text colors) */
+  --color-money-gold: #ffd100;
+  --color-money-silver: #c7c7cf;
+  --color-money-copper: #eda55f;
+
+  /* Buttons */
+  --color-button-fill: rgba(32, 34, 39, 0.95);
+  --color-button-edge: #3a3d44;
+  --color-button-edge-hover: #f2b632;
+  --color-button-text: #ececec;
+  --color-warn-edge: #9e3d2b;       /* destructive buttons (Clear History, Delete/Reset profile) */
+  --color-warn-edge-hover: #e65c42;
+  --color-warn-text: #ffb39e;
+
+  /* Tabs (Underline style in Graphite) */
+  --color-tab-text: #9aa0aa;
+  --color-tab-text-selected: #ececec;
+  --color-tab-border: #2e3036;
+  --color-tab-border-hover: #6b6f78;
+  --color-tab-selected: #f2b632;
+
+  /* Scrollbar */
+  --color-scroll-track: rgba(46, 48, 54, 0.10);
+  --color-scroll-thumb: rgba(107, 111, 120, 0.45);
+
+  /* Tooltips (game tooltip frame, text colors only) */
+  --color-tip-title: #f2b632;
+  --color-tip-section: #f2b632;
+  --color-tip-label: #b8bdc6;
+  --color-tip-value: #ffffff;
+  --color-tip-note: #ada18c;
+  --color-tip-warn: #f26152;
+  --color-tip-hint: #40e640;
+
+  /* ---- Type ---- */
+  --font-family: "Inter", system-ui, sans-serif;       /* Graphite / Modern; Blizzard uses Friz Quadrata */
+  --font-family-bold: "Inter SemiBold", "Inter", sans-serif; /* chips, tile labels/values, card names */
+  --font-family-game: "Friz Quadrata", Georgia, serif;  /* Blizzard skin and "game default" font */
+  --font-size-small: 10px;          /* GameFontHighlightSmall: chips, labels, buttons, row lines 2-3 */
+  --font-size-body: 12px;           /* GameFontHighlight: list names, values, tabs */
+  --font-size-large: 16px;          /* GameFontHighlightLarge: section header "Top finds" */
+  --font-size-stat-value: 20px;     /* stat tile value (box 24 px high) */
+  --font-size-stat-value-small: 15px;
+  --font-size-stat-label: 10px;     /* uppercase, letter-spaced tile label */
+  --letter-spacing-caps: 0.06em;    /* uppercase labels, chips, section headings */
+
+  /* ---- Radii (corners) ---- */
+  --radius-chip: 3px;               /* source chips: rounded in every skin */
+  --radius-pill: 4px;               /* period pills, rank chip */
+  --radius-card: 6px;               /* Top finds cards, stat tiles, ranking rows */
+  --radius-switch: 7px;             /* option switch track (fully round) */
+  --radius-window: 8px;             /* Rounded border edge */
+
+  /* ---- Spacing and sizes ---- */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --pad-window: 8px;
+  --border-width: 1px;
+  --rule-accent: 2px;               /* header bar rule, tab underline */
+  --row-height: 30px;               /* loot list row (icon 20 px) */
+  --icon-size: 20px;
+  --button-height: 20px;
+  --tab-height: 24px;
+  --pill-height: 24px;
+  --pill-pad-x: 10px;
+  --chip-height: 15px;
+  --chip-pad-x: 6px;
+  --chip-width: 52px;               /* fixed source column in the list */
+  --card-height: 26px;              /* Top finds card */
+  --stat-value-height: 24px;
+  --stat-pad-x: 8px;
+  --stat-pad-y: 5px;
+  --stat-gap: 6px;
+  --status-bar-height: 24px;
+  --header-row-height: 28px;
+  --window-min-width: 350px;
+  --window-min-height: 414px;
+  --compact-width: 260px;
+  --compact-min-width: 240px;
+  --compact-min-height: 190px;
+  --options-nav-width: 120px;
+  --options-column-width: 300px;
+  --options-control-width: 160px;
+  --options-row-height: 24px;
+  --switch-width: 28px;
+  --switch-height: 14px;
+  --switch-knob: 10px;
+}
+
+/* ---- Alternate color presets (same roles; only the colors change) ---- */
+[data-theme="blizzard"] {
+  --color-bg: #15120f; --color-surface: #2b241c; --color-input: #0e0c0a;
+  --color-border: #8c6a3a; --color-divider: #c9a24a; --color-row-separator: rgba(201, 162, 74, 0.20);
+  --color-text: #ffffff; --color-text-muted: #9d9d9d; --color-text-disabled: #8a7e6a;
+  --color-accent: #c9a24a; --color-best: #ffd100;
+  --color-tag-vendor: #eddeb8; --color-tag-ah: #80d1ff; --color-tag-de: #b3b3b3;
+  --color-good: #73d959; --color-ok: #f2cc66; --color-bad: #f26152;
+  --color-button-fill: #8a2b12; --color-button-edge: #c9a24a; --color-button-edge-hover: #ffd100; --color-button-text: #ffffff;
+  --color-tab-text: #d8cfbf; --color-tab-text-selected: #ffffff; --color-tab-border: #6b5532; --color-tab-selected: #c9a24a;
+  --color-tip-title: #ffd100; --color-tip-section: #ffd100; --color-tip-label: #ccbd9e;
+  --font-family: "Friz Quadrata", Georgia, serif; --font-family-bold: "Friz Quadrata", Georgia, serif;
+}
+[data-theme="midnight"] {
+  --color-bg: #081a2e; --color-surface: #102c4a; --color-input: #050f1c;
+  --color-border: #3d5a80; --color-divider: #5b8fd9; --color-row-separator: rgba(127, 166, 224, 0.20);
+  --color-text: #ffffff; --color-text-muted: #9aa8bd; --color-text-disabled: #66758a;
+  --color-accent: #5b8fd9; --color-best: #ffd100;
+  --color-tag-vendor: #e0e6f0; --color-tag-ah: #80d1ff; --color-tag-de: #b3b3b3;
+  --color-good: #73d959; --color-ok: #f2cc66; --color-bad: #f26152;
+  --color-button-fill: #0d2440; --color-button-edge: #3d5a80; --color-button-edge-hover: #82c5ff; --color-button-text: #ffffff;
+  --color-tab-text: #d0d8e4; --color-tab-text-selected: #ffffff; --color-tab-border: #4d6a91; --color-tab-selected: #82c5ff;
+  --color-tip-title: #ffd100; --color-tip-section: #ffd100; --color-tip-label: #ccbd9e;
+}
+[data-theme="polaris"] {
+  --color-bg: #1c2234; --color-surface: #262d44; --color-input: #161b2a;
+  --color-border: #3a4566; --color-divider: #2e3650; --color-row-separator: rgba(46, 54, 80, 0.20);
+  --color-text: #ffffff; --color-text-muted: #9aa8bd; --color-text-disabled: #66758a;
+  --color-accent: #e6ba66; --color-best: #e6ba66;
+  --color-tag-vendor: #e0e6f0; --color-tag-ah: #80d1ff; --color-tag-de: #b3b3b3;
+  --color-good: #73d959; --color-ok: #f2cc66; --color-bad: #f26152;
+  --color-button-fill: #232a40; --color-button-edge: #2e3650; --color-button-edge-hover: #80d1ff; --color-button-text: #ffffff;
+  --color-tab-text: #9aa8bd; --color-tab-text-selected: #ffffff; --color-tab-border: #2e3650; --color-tab-selected: #80d1ff;
+  --color-tip-title: #e6ba66; --color-tip-section: #e6ba66; --color-tip-label: #ccbd9e;
+}
+[data-theme="tsm"] {
+  --color-bg: #192428; --color-surface: #26363b; --color-input: #0f1a1d;
+  --color-border: #3a4a50; --color-divider: #dbb431; --color-row-separator: rgba(143, 163, 168, 0.20);
+  --color-text: #ffffff; --color-text-muted: #9aa5a8; --color-text-disabled: #66767a;
+  --color-accent: #dbb431; --color-best: #f0b429;
+  --color-tag-vendor: #e6e6e6; --color-tag-ah: #6cc4f0; --color-tag-de: #b3b3b3;
+  --color-good: #73d959; --color-ok: #f2cc66; --color-bad: #f26152;
+  --color-button-fill: #0a1519; --color-button-edge: #3a4a50; --color-button-edge-hover: #f0b429; --color-button-text: #ffffff;
+  --color-tab-text: #c8d0d2; --color-tab-text-selected: #ffffff; --color-tab-border: #3a4a50; --color-tab-selected: #f0b429;
+  --color-tip-title: #f0b429; --color-tip-section: #f0b429; --color-tip-label: #ccbd9e;
+}

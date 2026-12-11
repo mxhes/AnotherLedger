@@ -10,6 +10,7 @@ Docs:
 - `docs/CHECKLIST.md`: what still has to be confirmed in the client, and release steps.
 - `docs/BACKLOG.md`: feature ideas not built yet (move an entry to "Already built" when done).
 - `docs/superpowers/`: design specs and plans per feature (history, not kept in sync).
+- `docs/design-system/anotherledger/`: the design system (`DESIGN.md`, `tokens.css`, `manifest.json`; Open Design package). Mockups and new UI follow it; update it when `Theme.lua` colors, sizes or components change.
 
 ## Commands
 
