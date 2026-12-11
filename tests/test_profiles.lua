@@ -253,7 +253,14 @@ h.test("profiles section", function()
     h.eq(#spec.label <= 24, true, spec.key)
     h.eq(type(spec.tooltip), "string", spec.key)
   end
-  h.eq(table.concat(keys, ","), "profile,profileNew,profileCopy,profileRename,profileDelete,profileReset,profileExport,profileImport")
+  h.eq(table.concat(keys, ","), "profile,profileNew,profileCopy,profileExport,profileImport,profileRename,profileReset,profileDelete")
+  -- Active profile / Create / Share / Manage; Reset and Delete are red buttons, Reset apart
+  local ids = {}
+  for _, g in ipairs(last.groups) do ids[#ids + 1] = g.id .. ":" .. #g.specs end
+  h.eq(table.concat(ids, ","), "active:1,create:2,share:2,manage:3")
+  h.eq(O.spec("profileReset").warn and O.spec("profileDelete").warn, true)
+  h.eq(O.spec("profileReset").apart, true)
+  h.eq(O.spec("profileRename").warn, nil)
 end)
 
 h.test("the profile dropdown reads and switches the character's profile", function()

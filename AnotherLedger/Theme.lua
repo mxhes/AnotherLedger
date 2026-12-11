@@ -614,13 +614,14 @@ Theme.widths = {
   tab = 72, -- tab buttons in header row 3
 }
 
--- Options window (UI/OptionsPanel.lua): two columns of options. Buttons,
--- dropdowns and sliders are `control` wide, not the whole column; the
--- column fits the longest label with its value ("Zone change delay: 15 min",
--- German too). The block heights per option type are Options.HEIGHTS.
+-- Options window (UI/OptionsPanel.lua): two columns of sections, one option
+-- per row: the label left, the control right-aligned (a dropdown or a text box
+-- `control` wide, a slider with its value in `slider`, a number box, a switch);
+-- an action button spans the column. The column fits the longest label with
+-- its control (German too). The row heights per option type are Options.HEIGHTS.
 Theme.options = {
-  columnWidth = 210,
-  columnGap = 16,
+  columnWidth = 300,
+  columnGap = 24,
   titleHeight = 22, -- the window title above the category list
   -- The category list on the left (UI/OptionsPanel.lua Panel.nav)
   navWidth = 120, -- at least; wider when a label needs it
@@ -629,9 +630,19 @@ Theme.options = {
   navBar = 2, -- the accent bar on the chosen category
   navTextPad = 10,
   navGap = 17, -- between the list and the options (the divider in its middle)
-  control = 150, -- width of a button, dropdown or slider
-  controlTop = 17, -- a control under its label
-  checkbox = 20,
+  control = 160, -- width of a dropdown or a text box
+  chevron = 16, -- room at the right end of a dropdown for its arrow
+  slider = 150, -- a slider's track and its value text together
+  sliderValueMin = 40, -- the value text is at least this wide
+  sliderTrackMin = 50,
+  labelGap = 8, -- between a row's label and its control
+  switchWidth = 28, -- the pill of a switch
+  switchHeight = 14,
+  switchRadius = 6,
+  switchKnob = 10,
+  switchKnobRadius = 4,
+  switchPad = 2, -- the knob's inset in the pill
+  switchRow = 20, -- height of the clickable row of a switch
   swatch = 16,
   numberBox = 80,
   boxHeight = 18,

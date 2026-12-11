@@ -9,10 +9,11 @@ ns.UI = ns.UI or {}
 -- global is touched inside functions only.
 --
 -- Expandability: the panel never names an option. It lists the sections of
--- Options.sections() (the option categories) down the left side (Panel.nav)
--- and asks WIDGETS[spec.type] for a widget per option. A new option is one Options.define
--- call; a new kind of control is one entry in WIDGETS (plus its height in
--- Options.HEIGHTS).
+-- Options.sections() (the option pages) down the left side (Panel.nav); a
+-- page is its sections (a heading and one row per option, laid out in two
+-- columns by Options.pageLayout) and asks WIDGETS[spec.type] for a widget per
+-- option. A new option is one Options.define call; a new kind of control is
+-- one entry in WIDGETS (plus its height in Options.HEIGHTS).
 local Panel = {}
 ns.UI.OptionsPanel = Panel
 
@@ -46,44 +47,67 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Widget factories: (block, spec) -> { refresh = function() end, controls = { frame, ... } }
--- `controls` are the frames that take the mouse; hovering them (or the block)
--- shows the option's tooltip (Options.tooltip).
+-- A block is one row of a section: the label at its left, the control
+-- right-aligned (an action button spans the row). `controls` are the frames
+-- that take the mouse; hovering them (or the block) shows the option's
+-- tooltip (Options.tooltip).
 
 Panel.WIDGETS = {}
 
-function Panel.WIDGETS.slider(block, spec)
+-- The label at the left end of a row, cut off before `control` (the control's
+-- left edge, `labelGap` px away) when it is too long.
+local function rowLabel(block, text, control)
   local T = theme()
   local title = label(block, T.fonts.small, T.colors.ink)
-  title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
+  title:SetPoint("LEFT", block, "LEFT", 0, 0)
+  if control then title:SetPoint("RIGHT", control, "LEFT", -sizes().labelGap, 0) end
+  title:SetText(text)
+  return title
+end
 
-  local O = sizes()
+function Panel.WIDGETS.slider(block, spec)
+  local T, O = theme(), sizes()
+  local W = ns.UI.Widgets
+  -- The value right of the track, as wide as its longest text (the first or
+  -- the last value) needs.
+  local value = label(block, T.fonts.small, T.colors.ink)
+  value:SetJustifyH("RIGHT")
+  value:SetPoint("RIGHT", block, "RIGHT", 0, 0)
+  local valueWidth = O.sliderValueMin
+  for _, v in ipairs({ spec.min, spec.max }) do
+    value:SetText(ns.Options.valueText(spec, v))
+    valueWidth = math.max(valueWidth, math.ceil(W.textWidth(value)))
+  end
+  value:SetWidth(valueWidth)
+
   local slider = CreateFrame("Slider", nil, block, "OptionsSliderTemplate")
-  slider:SetPoint("TOPLEFT", block, "TOPLEFT", 4, -O.controlTop)
-  slider:SetWidth(O.control)
+  slider:SetPoint("RIGHT", value, "LEFT", -6, 0)
+  slider:SetWidth(math.max(O.sliderTrackMin, O.slider - valueWidth - 6))
   slider:SetMinMaxValues(spec.min, spec.max)
   slider:SetValueStep(spec.step or 0.05)
   if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
-  -- The value is shown in the title; hide the template's own texts.
+  -- The value is shown by the text next to the track; hide the template's own texts.
   for _, part in ipairs({ "Text", "Low", "High" }) do
     if type(slider[part]) == "table" and slider[part].SetText then slider[part]:SetText("") end
   end
+  rowLabel(block, spec.label, slider)
 
   local syncing = false
-  local function show(value)
-    title:SetText(spec.label .. ": " .. ns.Options.valueText(spec, value))
+  local function show(v)
+    value:SetText(ns.Options.valueText(spec, v))
   end
-  slider:SetScript("OnValueChanged", function(_, value)
+  slider:SetScript("OnValueChanged", function(_, v)
     if syncing then return end
-    show(set(spec, value))
+    show(set(spec, v))
   end)
 
   return {
     refresh = function()
-      local value = get(spec)
+      local v = get(spec)
       syncing = true
-      slider:SetValue(value)
+      slider:SetValue(v)
       syncing = false
-      show(value)
+      show(v)
     end,
     controls = { slider },
   }
@@ -98,18 +122,14 @@ local function inputBox(block, width)
   box:SetAutoFocus(false)
   box:SetFontObject(T.fonts.small)
   box:SetTextInsets(4, 4, 0, 0)
+  box:SetPoint("RIGHT", block, "RIGHT", 0, 0)
   return box
 end
 
 function Panel.WIDGETS.number(block, spec)
-  local T = theme()
-  local title = label(block, T.fonts.small, T.colors.ink)
-  title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
-  title:SetText(spec.label)
-
   local box = inputBox(block, sizes().numberBox)
-  box:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -sizes().controlTop)
   box:SetMaxLetters(10)
+  rowLabel(block, spec.label, box)
 
   -- Unlimited shows as an empty box, 0 as the option's zeroText ("Off").
   local function show(value)
@@ -160,29 +180,27 @@ function Panel.WIDGETS.number(block, spec)
   }
 end
 
--- Section title: gold text with a thin line under it.
-function Panel.WIDGETS.header(block, spec)
+-- Section heading: the name in capitals over a thin line (Panel.populate).
+function Panel.heading(parent, text, width)
   local T = theme()
-  local title = label(block, T.fonts.body, T.colors.gold)
-  title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -2)
-  title:SetText(spec.label)
-  local line = ns.UI.Widgets.rule(block, T.colors.goldLine, "ARTWORK", 0.5)
+  local head = CreateFrame("Frame", nil, parent)
+  head:SetSize(width, ns.Options.HEIGHTS.header)
+  local title = label(head, T.fonts.small, T.colors.gold)
+  title:SetPoint("TOPLEFT", head, "TOPLEFT", 0, 0)
+  title:SetPoint("RIGHT", head, "RIGHT", 0, 0)
+  title:SetText(ns.Util.upper(text))
+  local line = ns.UI.Widgets.line(head, T.colors.divider, "ARTWORK")
   line:SetHeight(1)
-  line:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT", 0, 2)
-  line:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT", 0, 2)
-  return { refresh = function() end }
+  line:SetPoint("BOTTOMLEFT", head, "BOTTOMLEFT", 0, 0)
+  line:SetPoint("BOTTOMRIGHT", head, "BOTTOMRIGHT", 0, 0)
+  head.title, head.line = title, line
+  return head
 end
 
 function Panel.WIDGETS.text(block, spec)
-  local T = theme()
-  local title = label(block, T.fonts.small, T.colors.ink)
-  title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
-  title:SetText(spec.label)
-
-  -- As wide as the dropdowns and buttons, not the whole column.
   local box = inputBox(block, sizes().control)
-  box:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -sizes().controlTop)
   box:SetMaxLetters(200)
+  rowLabel(block, spec.label, box)
 
   local function show(value) box:SetText(tostring(value)) end
   local function commit() show(set(spec, box:GetText())) end
@@ -202,40 +220,34 @@ function Panel.WIDGETS.text(block, spec)
   }
 end
 
+-- An action: a button as wide as the row (a warning one in red).
 function Panel.WIDGETS.button(block, spec)
-  local button = ns.UI.Widgets.button(block, spec.label, sizes().control)
-  button:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -1)
+  local button = ns.UI.Widgets.button(block, spec.label, sizes().columnWidth, { warn = spec.warn })
+  button:SetPoint("LEFT", block, "LEFT", 0, 0)
+  button:SetPoint("RIGHT", block, "RIGHT", 0, 0)
   button:SetScript("OnClick", function(self)
     if spec.action then spec.action(self) end
   end)
   return { refresh = function() end, controls = { button } }
 end
 
+-- On / off: a switch (Widgets.switch); the label is part of it, so a click on
+-- the label flips it too.
 function Panel.WIDGETS.checkbox(block, spec)
-  local T = theme()
-  local box = CreateFrame("CheckButton", nil, block, "UICheckButtonTemplate")
-  box:SetSize(sizes().checkbox, sizes().checkbox)
-  box:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -1)
-  local text = label(block, T.fonts.small, T.colors.ink)
-  text:SetPoint("LEFT", box, "RIGHT", 4, 0)
-  text:SetText(spec.label)
-  box:SetScript("OnClick", function(self)
-    set(spec, self:GetChecked() and true or false)
-  end)
+  local sw = ns.UI.Widgets.switch(block, spec.label, sizes().columnWidth)
+  sw:SetPoint("LEFT", block, "LEFT", 0, 0)
+  sw:SetPoint("RIGHT", block, "RIGHT", 0, 0)
+  sw.onToggle = function(on) set(spec, on and true or false) end
   return {
-    refresh = function() box:SetChecked(get(spec) == true) end,
-    controls = { box },
+    refresh = function() sw:SetChecked(get(spec) == true) end,
+    controls = { sw },
   }
 end
 
 function Panel.WIDGETS.dropdown(block, spec)
-  local T = theme()
-  local title = label(block, T.fonts.small, T.colors.ink)
-  title:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
-  title:SetText(spec.label)
-
-  local button = ns.UI.Widgets.button(block, nil, sizes().control, { field = true })
-  button:SetPoint("TOPLEFT", block, "TOPLEFT", 0, -sizes().controlTop)
+  local button = ns.UI.Widgets.button(block, nil, sizes().control, { field = true, chevron = true })
+  button:SetPoint("RIGHT", block, "RIGHT", 0, 0)
+  rowLabel(block, spec.label, button)
 
   local function show(value)
     button:SetText(ns.Options.buttonText(spec, value))
@@ -256,9 +268,9 @@ function Panel.colorLabel(text, hex)
   return text .. "  " .. ns.Money.colorCode(ns.Theme.colors.hint) .. "#" .. hex .. "|r"
 end
 
--- Color: a swatch and the label. Click opens the game's color picker (the
--- color changes live while you drag, Cancel restores it); right-click sets
--- the default.
+-- Color: the label and a swatch at the right. Click opens the game's color
+-- picker (the color changes live while you drag, Cancel restores it);
+-- right-click sets the default.
 function Panel.WIDGETS.color(block, spec)
   local T = theme()
   local W = ns.UI.Widgets
@@ -266,15 +278,13 @@ function Panel.WIDGETS.color(block, spec)
   -- reads as a color, not as an empty checkbox.
   local swatch = CreateFrame("Button", nil, block, "BackdropTemplate")
   swatch:SetSize(2 * sizes().swatch, sizes().swatch)
-  swatch:SetPoint("TOPLEFT", block, "TOPLEFT", 2, -3)
+  swatch:SetPoint("RIGHT", block, "RIGHT", 0, 0)
   if swatch.SetBackdrop then swatch:SetBackdrop({ edgeFile = T.textures.buttonEdge, edgeSize = 1 }) end
   local fill = swatch:CreateTexture(nil, "ARTWORK")
   fill:SetTexture(T.textures.rowHighlight)
   fill:SetPoint("TOPLEFT", swatch, "TOPLEFT", 1, -1)
   fill:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMRIGHT", -1, 1)
-  local text = label(block, T.fonts.small, T.colors.ink)
-  text:SetPoint("LEFT", swatch, "RIGHT", 6, 0)
-  text:SetText(spec.label)
+  local text = rowLabel(block, spec.label, swatch)
 
   -- The hex code after the label, quiet: a dark color on the dark panel still
   -- reads as a color, not as an empty checkbox.
@@ -304,8 +314,9 @@ end
 -- Panel
 
 -- Hover on an option's block and its controls shows the option's tooltip.
--- Bronze buttons (Widgets.button) take their hover hooks as fields; other
--- controls keep their template's scripts and get ours hooked after them.
+-- Bronze buttons (Widgets.button) and switches take their hover hooks as
+-- fields; other controls keep their template's scripts and get ours hooked
+-- after them.
 local function wireTooltip(widget, block, spec)
   local W = ns.UI.Widgets
   local function show(owner) W.showTextTooltip(owner, ns.Options.tooltip(spec), "ANCHOR_RIGHT") end
@@ -313,7 +324,7 @@ local function wireTooltip(widget, block, spec)
   block:SetScript("OnEnter", show)
   block:SetScript("OnLeave", W.hideTooltip)
   for _, c in ipairs(widget.controls or {}) do
-    if c.kind == "bronze" then
+    if c.kind == "bronze" or c.kind == "switch" then
       c.onEnter, c.onLeave = show, W.hideTooltip
     elseif c.HookScript then
       c:HookScript("OnEnter", show)
@@ -322,48 +333,48 @@ local function wireTooltip(widget, block, spec)
   end
 end
 
--- Builds one widget per option into `parent`, `pad` from the left and `top`
--- from the top, in the columns of `layout` (Options.layout). Returns
--- { [key] = widget }.
-function Panel.populate(parent, pad, top, specs, layout, columnWidth)
+-- Builds the headings and one widget per option into `parent`, `pad` from the
+-- left and `top` from the top: the sections `groups` of a page (Options.sections)
+-- where `layout` (Options.pageLayout) puts them. Returns { [key] = widget }.
+function Panel.populate(parent, pad, top, groups, layout, columnWidth)
   local widgets = {}
-  for _, spec in ipairs(specs) do
-    local factory = Panel.WIDGETS[spec.type]
-    if factory then
-      local block = CreateFrame("Frame", nil, parent)
-      block:SetSize(columnWidth, ns.Options.HEIGHTS[spec.type])
-      local x = pad + ((layout.cols[spec.key] or 1) - 1) * (columnWidth + sizes().columnGap)
-      block:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -(top + layout.tops[spec.key]))
-      -- The option's section heading right above it (Options.layout heads).
-      if spec.heading and layout.heads and layout.heads[spec.key] then
-        local head = CreateFrame("Frame", nil, parent)
-        head:SetSize(columnWidth, ns.Options.HEIGHTS.header)
-        head:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -(top + layout.heads[spec.key]))
-        Panel.WIDGETS.header(head, { label = spec.heading })
+  for gi, group in ipairs(groups) do
+    local place = layout.groups[gi]
+    local x = pad + (place.col - 1) * (columnWidth + sizes().columnGap)
+    if group.label then
+      local head = Panel.heading(parent, group.label, columnWidth)
+      head:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -(top + place.top))
+    end
+    for _, spec in ipairs(group.specs) do
+      local factory = Panel.WIDGETS[spec.type]
+      if factory then
+        local block = CreateFrame("Frame", nil, parent)
+        block:SetSize(columnWidth, ns.Options.HEIGHTS[spec.type])
+        block:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -(top + layout.tops[spec.key]))
+        local widget = factory(block, spec)
+        widget.block = block
+        -- Dimmed (still usable) while the option does nothing (Options.inactive).
+        local refresh = widget.refresh
+        widget.refresh = function()
+          refresh()
+          block:SetAlpha(ns.Options.inactive(spec) and sizes().inactiveAlpha or 1)
+        end
+        wireTooltip(widget, block, spec)
+        widgets[spec.key] = widget
       end
-      local widget = factory(block, spec)
-      widget.block = block
-      -- Dimmed (still usable) while the option does nothing (Options.inactive).
-      local refresh = widget.refresh
-      widget.refresh = function()
-        refresh()
-        block:SetAlpha(ns.Options.inactive(spec) and sizes().inactiveAlpha or 1)
-      end
-      if spec.type ~= "header" then wireTooltip(widget, block, spec) end
-      widgets[spec.key] = widget
     end
   end
   return widgets
 end
 
--- Pure. Height of the options area for one section: the section laid out in
+-- Pure. Height of the options area for one page: its sections laid out in
 -- `columns`, at least as tall as the category list of `count` entries. The
--- panel takes the shown section's height (a short one leaves no empty space
--- under it).
+-- panel takes the shown page's height (a short one leaves no empty space
+-- under it); a tall one makes the panel taller, there is no scrolling.
 function Panel.tabbedHeight(section, columns, count)
   local O = sizes()
   local listHeight = (count or 0) * (O.navItemHeight + O.navItemGap)
-  return math.max(listHeight, ns.Options.layout(section.specs, columns).height)
+  return math.max(listHeight, ns.Options.pageLayout(section.groups, columns).height)
 end
 
 -- The selected section, shared by the panel and the options page and kept for
@@ -477,8 +488,8 @@ function Panel.buildTabbed(parent, pad, top)
     page:SetPoint("TOPLEFT", parent, "TOPLEFT", pad + left, -top)
     page:SetSize(tabbed.width - left, height)
     page:Hide()
-    local layout = ns.Options.layout(section.specs, COLUMNS)
-    for key, w in pairs(Panel.populate(page, 0, 0, section.specs, layout, O.columnWidth)) do
+    local layout = ns.Options.pageLayout(section.groups, COLUMNS)
+    for key, w in pairs(Panel.populate(page, 0, 0, section.groups, layout, O.columnWidth)) do
       tabbed.widgets[key] = w
     end
     tabbed.pages[section.id] = page

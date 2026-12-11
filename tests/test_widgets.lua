@@ -146,3 +146,14 @@ h.test("Widgets.roundGeometry: whole pixels, at most half the shorter side", fun
   h.eq(W.roundGeometry(30, 12, 6, 1).px, 6)
   h.eq(W.roundGeometry(nil, nil, 6, 1).px, 6); h.eq(W.roundGeometry(0, 0, 4, nil).px, 4)
 end)
+
+h.test("Widgets.switchLook: the bright line color when on, the button edge when off, the knob in the panel tint", function()
+  local on, off = W.switchLook(true, false), W.switchLook(false, false)
+  h.eq(on.track, C.goldLine); h.eq(on.trackAlpha, 1); h.eq(on.knobSide, "right")
+  h.eq(off.track, C.buttonEdge); h.eq(off.knobSide, "left")
+  h.eq(off.trackAlpha < 1, true) -- fainter, so on and off differ even when both colors match (Blizzard)
+  h.eq(on.knob, C.panelTint); h.eq(off.knob, C.panelTint)
+  -- hovering lights an off switch only
+  h.eq(W.switchLook(false, true).track, C.buttonEdgeHover)
+  h.eq(W.switchLook(true, true).track, C.goldLine)
+end)

@@ -10,7 +10,7 @@ local refreshUI = Options.refreshUI
 local applyWindowLook = Options.applyWindowLook
 
 -- ---------------------------------------------------------------------------
--- Colors (category "look", after the fonts): each option sets one or more Theme.colors in
+-- Colors (page "look", the last section): each option sets one or more Theme.colors in
 -- place (Theme.setColor), then the UI recolors live: the texts, lines and
 -- backdrops made by UI/Widgets.lua (Widgets.recolor), the window look and a
 -- refresh for the rest. Tooltips read the colors when they are shown.
@@ -174,7 +174,7 @@ function Options.deleteColorPreset(id)
 end
 
 -- ---------------------------------------------------------------------------
--- Skins (category "look", before the colors): the shape of the border,
+-- Skins (page "look", the first section): the shape of the border,
 -- buttons and lines (Theme.skins). A skin writes its four parts
 -- when picked; each part sets Theme.style and redraws (Widgets.applySkin).
 -- Skins never change colors.
@@ -212,7 +212,7 @@ local function applySkin()
 end
 
 Options.define({
-  key = "skin", category = "look", type = "dropdown", label = L["Skin"], heading = L["Skin"],
+  key = "skin", category = "look", section = "skin", type = "dropdown", label = L["Skin"],
   aliases = ns.Theme.removedSkins, -- a saved Gilded skin reads as Classic
   tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
   choices = function()
@@ -259,7 +259,7 @@ local SKIN_PART_LABELS = { border = L["Border"], buttons = L["Buttons"], lines =
 
 for _, p in ipairs(Options.SKIN_PARTS) do
   local key, part = p[1], p[2]
-  local spec = { key = key, category = "look",
+  local spec = { key = key, category = "look", section = "skin",
     apply = function(v)
       ns.Theme.setStyle(part, v)
       applySkin()
@@ -284,8 +284,7 @@ end
 -- before the single colors are applied on top of it. The last entry saves
 -- the current colors as an own preset.
 Options.define({
-  key = "colorPreset", category = "look", type = "dropdown", label = L["Color preset"],
-  heading = L["Colors"], newColumn = true,
+  key = "colorPreset", category = "look", section = "colors", type = "dropdown", label = L["Color preset"],
   tooltip = L["Sets the whole look of the window, the buttons and the tooltips at once. You can change single colors afterwards and save them as your own preset with the last entry."],
   choices = function()
     local out = {}
@@ -356,14 +355,14 @@ Options.define({
 })
 
 for _, o in ipairs(COLOR_OPTIONS) do
-  Options.define({ key = o[1], category = "look", type = "color", label = o[2], tooltip = o[3],
+  Options.define({ key = o[1], category = "look", section = "colors", type = "color", label = o[2], tooltip = o[3],
     colors = o[4], apply = applyColors(o[4]),
     -- The preset dropdown shows "(edited)" from now on.
     picked = function() refreshPanel() end })
 end
 
 Options.define({
-  key = "resetColors", category = "look", type = "button", label = L["Reset colors"],
+  key = "resetColors", category = "look", section = "colors", type = "button", label = L["Reset colors"],
   tooltip = L["Sets every color back to the chosen color preset."],
   action = function()
     if not ns.db then return end
@@ -374,7 +373,7 @@ Options.define({
 })
 
 Options.define({
-  key = "deleteColorPreset", category = "look", type = "button", label = L["Delete color preset"],
+  key = "deleteColorPreset", category = "look", section = "colors", type = "button", label = L["Delete color preset"],
   tooltip = L["Deletes the chosen color preset if it is one of your own. The colors stay as they are."],
   action = function()
     if not ns.db then return end

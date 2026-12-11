@@ -3291,6 +3291,53 @@ h.test("wiring: import through the box creates and activates a profile", functio
   h.eq(ctx.errors, {})
 end)
 
+h.test("wiring: the options panel builds every page in Graphite and Modern; checkboxes are switches", function()
+  for _, skin in ipairs({ "graphite", "modern" }) do
+    local ctx = boot()
+    startWorld(ctx, false)
+    local ns = ctx.ns
+    ns.Options.pick(ns.db, "skin", skin)
+    local P = ns.UI.OptionsPanel
+    P.toggle()
+    local frame = P.frame
+    local pages = ns.Options.sections()
+    h.eq(#pages, 8, skin)
+    for _, s in ipairs(pages) do
+      frame.tabbed.select(s.id)
+      frame:RefreshAll()
+      h.eq(frame.tabbed.pages[s.id]:IsShown(), true, skin .. " " .. s.id)
+    end
+    for _, spec in ipairs(ns.Options.list()) do
+      local w = frame.widgets[spec.key]
+      h.eq(w ~= nil, true, spec.key)
+      local c = w.controls[1]
+      if spec.type == "checkbox" then
+        h.eq(c.kind, "switch", spec.key)
+        h.eq(c:GetChecked(), ns.Options.get(ns.db, spec.key) == true, spec.key)
+      elseif spec.type == "dropdown" then
+        h.eq(c.chevron, true, spec.key)
+      elseif spec.type == "button" then
+        h.eq(c.warn, spec.warn == true, spec.key)
+      end
+    end
+    -- a click on a switch (its label is part of it) flips the option
+    local sw = frame.widgets.lockWindow.controls[1]
+    sw._scripts.OnClick(sw)
+    h.eq(ns.Options.get(ns.db, "lockWindow"), true)
+    h.eq(sw:GetChecked(), true)
+    sw._scripts.OnClick(sw)
+    h.eq(ns.Options.get(ns.db, "lockWindow"), false)
+    h.eq(sw:GetChecked(), false)
+    -- a hover on the switch shows the tooltip hook of the row
+    h.eq(type(sw.onEnter), "function")
+    -- the red buttons
+    for _, key in ipairs({ "clearHistory", "profileReset", "profileDelete" }) do
+      h.eq(frame.widgets[key].controls[1].warn, true, key)
+    end
+    h.eq(ctx.errors, {}, skin)
+  end
+end)
+
 h.test("wiring: the options category list fits its labels; the chosen one is marked", function()
   local ctx = boot()
   startWorld(ctx, false)

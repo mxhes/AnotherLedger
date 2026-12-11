@@ -70,14 +70,26 @@ local function checkLocale(loc, problems)
   local function est(text, px) return math.ceil(glyphs(text) * px) end
   local pad = S.buttonTextPad
 
-  -- Option labels: short (the 24 character rule of the English ones); a
-  -- button option's label and a closed dropdown's text (a choice's short
-  -- text, Options.buttonText) inside the 150 px control.
-  local control = T.options.control - 2 * pad
+  -- Option labels: short (the 24 character rule of the English ones); each
+  -- one fits left of its control (a switch, a dropdown, a slider with its
+  -- value, a number box: the rest of the row); an action button's label
+  -- inside the row and a closed dropdown's text (a choice's short text,
+  -- Options.buttonText) inside the control, beside its arrow.
+  local O = T.options
+  local room = {
+    checkbox = O.columnWidth - O.switchWidth - O.labelGap, slider = O.columnWidth - O.slider - O.labelGap,
+    dropdown = O.columnWidth - O.control - O.labelGap, text = O.columnWidth - O.control - O.labelGap,
+    number = O.columnWidth - O.numberBox - O.labelGap, color = O.columnWidth - 2 * O.swatch - O.labelGap - 60,
+  }
+  local control = O.control - 2 * pad - O.chevron
   for _, spec in ipairs(ns.Options.list()) do
     if glyphs(spec.label) > 24 then fail(problems, loc, "option label " .. spec.key, spec.label, est(spec.label, big), 24 * big) end
-    if spec.type == "button" and est(spec.label, small) > control then
-      fail(problems, loc, "option button " .. spec.key, spec.label, est(spec.label, small), control)
+    if spec.type == "button" then
+      if est(spec.label, small) > O.columnWidth - 2 * pad then
+        fail(problems, loc, "option button " .. spec.key, spec.label, est(spec.label, small), O.columnWidth - 2 * pad)
+      end
+    elseif room[spec.type] and est(spec.label, small) > room[spec.type] then
+      fail(problems, loc, "option row " .. spec.key, spec.label, est(spec.label, small), room[spec.type])
     end
     if spec.type == "dropdown" then
       local ok, choices = pcall(ns.Options.choices, spec)
@@ -85,6 +97,22 @@ local function checkLocale(loc, problems)
         local text = ns.Options.buttonText(spec, c.value)
         if type(text) == "string" and est(text, small) > control then
           fail(problems, loc, "dropdown " .. spec.key, text, est(text, small), control)
+        end
+      end
+    end
+  end
+
+  -- Page labels in the list on the left (12 pt: the list never has to grow
+  -- past its width) and section headings (capitals in the small font, a bit
+  -- wider than lower case) inside a column.
+  for _, page in ipairs(ns.Options.sections()) do
+    local need = est(page.label, big) + 2 * O.navTextPad + O.navBar
+    if need > O.navWidth then fail(problems, loc, "options page " .. page.id, page.label, need, O.navWidth) end
+    for _, group in ipairs(page.groups) do
+      if group.label then
+        local caps = ns.Util.upper(group.label)
+        if est(caps, small * 1.25) > O.columnWidth then
+          fail(problems, loc, "options heading " .. group.id, caps, est(caps, small * 1.25), O.columnWidth)
         end
       end
     end

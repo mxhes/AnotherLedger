@@ -577,6 +577,21 @@ local function blizParts(b)
   return parts
 end
 
+-- The small down arrow at the right end of a dropdown (b.field): Blizzard
+-- dropdowns always have it, others with `opts.chevron` (Widgets.button). Made
+-- once; the caller colors and shows it.
+local function fieldArrow(b)
+  if not b.fieldArrow then
+    local t = b:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(ns.Theme.textures.arrow)
+    if t.SetTexCoord then t:SetTexCoord(Widgets.arrowCoords("down")) end
+    t:SetSize(10, 10)
+    t:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+    b.fieldArrow = t
+  end
+  return b.fieldArrow
+end
+
 -- Paints `b` in the Blizzard style; false when it cannot (the atlases are
 -- missing), so the caller paints the addon's own look. A dropdown (b.field)
 -- is a dark field with the game's input edge, an icon button other than
@@ -593,16 +608,9 @@ local function paintBlizzard(b, state, c)
       showParts(inputParts(b), true)
       b:SetBackdropBorderColor(0, 0, 0, 0)
       -- A small down arrow at the right end, like the game's dropdowns.
-      if not b.fieldArrow then
-        local t = b:CreateTexture(nil, "ARTWORK")
-        t:SetTexture(T.textures.arrow)
-        if t.SetTexCoord then t:SetTexCoord(Widgets.arrowCoords("down")) end
-        t:SetSize(10, 10)
-        t:SetPoint("RIGHT", b, "RIGHT", -5, 0)
-        b.fieldArrow = t
-      end
-      b.fieldArrow:SetVertexColor(B.buttonText[1], B.buttonText[2], B.buttonText[3], state == "disabled" and 0.4 or 1)
-      b.fieldArrow:Show()
+      local arrow = fieldArrow(b)
+      arrow:SetVertexColor(B.buttonText[1], B.buttonText[2], B.buttonText[3], state == "disabled" and 0.4 or 1)
+      arrow:Show()
     else
       b:SetBackdropBorderColor(c.edge[1], c.edge[2], c.edge[3], c.edge[4] or 1)
     end
@@ -634,7 +642,7 @@ function paint(b, state)
   if not bliz then
     showParts(b.blizParts, false)
     showParts(b.blizInput, false)
-    if b.fieldArrow then b.fieldArrow:Hide() end
+    if b.fieldArrow and not b.chevron then b.fieldArrow:Hide() end
   end
   -- Blizzard text buttons: the game's yellow label, white on hover, grey
   -- when disabled; dropdowns keep the text color.
@@ -675,6 +683,13 @@ function paint(b, state)
       b:SetBackdropColor(c.fill[1], c.fill[2], c.fill[3], c.fill[4] or 1)
       b:SetBackdropBorderColor(c.edge[1], c.edge[2], c.edge[3], c.edge[4] or 1)
     end
+  end
+  -- A dropdown with a chevron (Widgets.button opts.chevron) shows its arrow in
+  -- every skin, in the label color.
+  if b.chevron and not bliz then
+    local arrow = fieldArrow(b)
+    arrow:SetVertexColor(c.text[1], c.text[2], c.text[3], c.text[4] or 1)
+    arrow:Show()
   end
   if b.label then b.label:SetTextColor(c.text[1], c.text[2], c.text[3], c.text[4] or 1) end
   if b.glyph and b.glyph.SetDesaturated then b.glyph:SetDesaturated(state == "disabled") end
@@ -717,7 +732,8 @@ local function wireStates(b)
   tracked[b] = { "button" }
 end
 
--- Text button. `opts.warn` gives the red warning look (Reset).
+-- Text button. `opts.warn` gives the red warning look (Reset); `opts.chevron` a
+-- down arrow at the right end (a dropdown, with `opts.field`).
 -- SetText / GetText work on the label; hover / leave hooks go in b.onEnter /
 -- b.onLeave (the button's own OnEnter / OnLeave repaint it).
 function Widgets.button(parent, label, width, opts)
@@ -733,7 +749,8 @@ function Widgets.button(parent, label, width, opts)
   local fs = b:CreateFontString(nil, "OVERLAY", T.fonts.button)
   -- Anchored to both sides so a long label is cut off inside the button.
   fs:SetPoint("LEFT", b, "LEFT", T.sizes.buttonTextPad, 0)
-  fs:SetPoint("RIGHT", b, "RIGHT", -T.sizes.buttonTextPad, 0)
+  local chevron = (opts and opts.chevron) and true or false
+  fs:SetPoint("RIGHT", b, "RIGHT", -T.sizes.buttonTextPad - (chevron and T.options.chevron or 0), 0)
   fs:SetWordWrap(false)
   -- The label is a plain FontString of the button, not the button's own
   -- (SetFontString): the game redraws a button's own text with its state
@@ -745,6 +762,7 @@ function Widgets.button(parent, label, width, opts)
   -- `opts.field`: a dropdown, drawn as an input field by the Blizzard buttons.
   b.field, b.glyphName = (opts and opts.field) and true or false, false
   b.blizTried, b.blizParts, b.blizInput, b.fieldArrow = false, false, false, false
+  b.chevron = chevron
   b:SetText(label or "")
   wireStates(b)
   return b
@@ -875,6 +893,80 @@ function Widgets.input(parent, width)
   tracked[e] = { "input" }
   e.kind = "input"
   return e
+end
+
+-- ---------------------------------------------------------------------------
+-- Switch: a small pill for an on / off option (the options panel). The whole
+-- row, label and pill, is one button; the knob sits left when off and right
+-- when on. The pill and the knob are rounded boxes (Widgets.roundedBox).
+
+-- Pure. How a switch looks: { track (color), trackAlpha, knob (color),
+-- knobSide ("left" / "right") }. On: the bright line color; off: the button
+-- edge, fainter, lit on hover. The knob is the panel tint in every skin.
+function Widgets.switchLook(on, hovered)
+  local c = ns.Theme.colors
+  if on then
+    return { track = c.goldLine, trackAlpha = 1, knob = c.panelTint, knobSide = "right" }
+  end
+  return { track = hovered and c.buttonEdgeHover or c.buttonEdge, trackAlpha = hovered and 0.9 or 0.55,
+    knob = c.panelTint, knobSide = "left" }
+end
+
+local function paintSwitch(b)
+  local look = Widgets.switchLook(b.on, b.hovered)
+  local O = ns.Theme.options
+  b.track:SetColor(look.track, look.trackAlpha)
+  b.knob:SetColor(look.knob, 1)
+  b.knobFrame:ClearAllPoints()
+  if look.knobSide == "right" then
+    b.knobFrame:SetPoint("RIGHT", b.trackFrame, "RIGHT", -O.switchPad, 0)
+  else
+    b.knobFrame:SetPoint("LEFT", b.trackFrame, "LEFT", O.switchPad, 0)
+  end
+end
+
+-- A switch row `width` wide with `text` at its left and the pill at its right.
+-- Returns the button: :SetChecked(on) / :GetChecked() like a check button,
+-- b.onToggle(on) after a click, b.onEnter / b.onLeave on hover, b.label.
+function Widgets.switch(parent, text, width)
+  local T = ns.Theme
+  local O = T.options
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(width, O.switchRow)
+  b.kind, b.on, b.hovered = "switch", false, false
+  b.onEnter, b.onLeave, b.onToggle = false, false, false
+  b.label = Widgets.text(b, T.fonts.small, T.colors.ink)
+  b.label:SetPoint("LEFT", b, "LEFT", 0, 0)
+  b.label:SetPoint("RIGHT", b, "RIGHT", -(O.switchWidth + 8), 0)
+  b.label:SetText(text or "")
+  b.trackFrame = CreateFrame("Frame", nil, b)
+  b.trackFrame:SetSize(O.switchWidth, O.switchHeight)
+  b.trackFrame:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+  b.track = Widgets.roundedBox(b.trackFrame, "BACKGROUND", O.switchRadius)
+  b.knobFrame = CreateFrame("Frame", nil, b.trackFrame)
+  b.knobFrame:SetSize(O.switchKnob, O.switchKnob)
+  b.knob = Widgets.roundedBox(b.knobFrame, "ARTWORK", O.switchKnobRadius)
+  function b:SetChecked(on)
+    self.on = on and true or false
+    paintSwitch(self)
+  end
+  function b:GetChecked() return self.on end
+  b:SetScript("OnClick", function(self)
+    self:SetChecked(not self.on)
+    if self.onToggle then self.onToggle(self.on) end
+  end)
+  b:SetScript("OnEnter", function(self)
+    self.hovered = true
+    paintSwitch(self)
+    if self.onEnter then self.onEnter(self) end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self.hovered = false
+    paintSwitch(self)
+    if self.onLeave then self.onLeave(self) end
+  end)
+  paintSwitch(b)
+  return b
 end
 
 -- The search box's magnifier (SearchBoxTemplate's), shown with the Blizzard

@@ -319,7 +319,7 @@ clock is stopped.
   item; with a text of at least 3 letters it watches every item whose name
   contains it (`/al watch Pattern:` for every pattern).
 - `/al watch` alone lists the watch list, `/al unwatch` takes an entry off,
-  and **Watched items** in the options (List) shows it to click entries off.
+  and **Watched items** in the options (Loot list) shows it to click entries off.
 
 ## Daily farm
 
@@ -383,25 +383,32 @@ then your own sales (Trade tab), then the last price seen earlier. If the
 ## Options
 
 Open them with the gear, a right-click on the minimap button, or Esc >
-Options > AddOns > AnotherLedger. The categories are listed on the left; pick
-one to see its options. Appearance groups its options under Fonts, Skin and
-Colors. Hover any option for what it does and its
-default. Changes apply at once. Drag the options window to move it; it opens
-there from then on (until then, next to the ledger). **Opacity** and
-**Brightness** apply to the options window as well. **Lock window** also
+Options > AddOns > AnotherLedger. The pages are listed on the left; pick one
+to see its options. Each page is cut into sections with a heading (for example
+Clock pauses or Item value), one option per row: the name on the left, the
+setting on the right. On/off options are small switches; click the switch or its name.
+Dropdowns show a small arrow. Red buttons (Clear History, Reset profile,
+Delete profile) delete something and ask first. Hover any option for what it
+does and its default. Changes apply at once. Drag the options window to move
+it; it opens there from then on (until then, next to the ledger). **Opacity**
+and **Brightness** apply to the options window as well. **Lock window** also
 hides the resize grip; with **Snap to grid** the window snaps onto the lines
 of the Edit Mode grid when you drop it close to one; anything that deletes
 History asks first.
 
-| Tab | Options |
+| Page | Sections: options |
 | --- | --- |
-| Window | Opacity, Brightness, Scale, Lock window, Snap to grid, Open on first loot, Open in instances, Hide in cities, Start hidden, Hide in combat, Minimap button, Reset minimap button |
-| Prices | AH price source, TSM price, Scan price, Scan reminder, TSM sale info, Sells well / okay from, High / Medium volume from, Price refresh, Old price after, AH cut (5%), Auction from, Destroy values |
-| List | Sort at login, Large amounts, Coin icons, Raw gold, Count quest gold, Currencies, Hide worthless, Drop chance in tooltips, Price trend in tooltips, Top finds, Compact: last drops, Compact: item icons, Item icons, Price per unit, Hide Vendor tags, Ignored items, Kept items, Watched items, Scroll to new loot |
-| Session | Keep session, Crafted and bought, Drop alert (gold), Alert sound, Session goal (gold), Session goal (minutes), Session summary in chat, Reset: ask for a note, Pause when AFK, Pause in cities, Pause while traveling, Session per instance, Session per zone, Zone change delay, Min. session length |
-| History | Daily farm, Daily farm: min. time, Daily farm: my level, Zones: all characters, Export History, Clear History, History kept, Trade log kept, Mob data kept |
-| Appearance | Font, Font outline, Font shadow, List text, Totals text, Section titles, Skin, Border, Buttons, Lines, Sunken list, Tabs, Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Reset colors, Delete color preset |
-| Profiles | Profile, New profile, Copy profile, Rename profile, Delete profile, Reset profile, Export profile, Import profile |
+| Window | On screen: Opacity, Brightness, Scale, Lock window, Snap to grid. When to show: Open on first loot, Open in instances, Start hidden, Hide in cities, Hide in combat. Compact window: Last drops, Drop icons. Minimap: Minimap button, Reset minimap button |
+| Sessions | Clock pauses: When AFK, In cities, While traveling. New session: Session per instance, Session per zone, Zone change delay, Min. session length, Keep session. Goals and alerts: Gold goal, Minutes goal, Drop alert (gold), Alert sound. When a session ends: Session summary in chat, Reset: ask for a note |
+| Gold & value | What counts: Raw gold, Count quest gold, Crafted and bought. Item value: AH cut (5%), Auction from, Destroy values |
+| Price sources | Sources: AH price source, TSM price, Scan price, Scan reminder. Freshness: Price refresh, Old price after. TSM sale info: TSM sale info, Sells well / okay from, High / Medium volume from |
+| Loot list | Rows: Item icons, Price per unit, Hide Vendor tags, Hide worthless, Currencies, Top finds, Scroll to new loot, Sort at login. Money: Large amounts, Coin icons. Item tooltips: Drop chance in tooltips, Price trend in tooltips. Item lists: Ignored items, Kept items, Watched items |
+| History | Daily farm: Daily farm, Min. time, My level. Zones: All characters. Keep: History kept, Trade log kept, Mob data kept. Export: Export History. Delete: Clear History |
+| Appearance | Skin: Skin, Border, Buttons, Lines, Tabs, Sunken list. Fonts: Font, Font outline, Font shadow, List text, Totals text, Section titles. Colors: Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Reset colors, Delete color preset |
+| Profiles | Active profile: Profile. Create: New, Copy. Share: Export, Import. Manage: Rename, Reset profile, Delete profile |
+
+The tooltip of a shortened name shows its full one (When AFK is "Pause when
+AFK").
 
 **Skin** changes the shape of the window at once: its border, buttons,
 lines and tabs, and whether the list sits in a darker sunken box.

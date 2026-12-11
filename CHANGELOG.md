@@ -13,6 +13,9 @@
 - History > Zones: filter by period (Today, 7 days, 30 days, All time); with
   Graphite also a ranking of your best zones by gold per hour.
 - New Underline tab shape (labels with a line under the chosen one).
+- Options: clearer pages and sections (new page Gold & value, Price sources and
+  Loot list), one setting per row, switches and dropdown arrows, red delete
+  buttons.
 
 ## v0.9.5
 

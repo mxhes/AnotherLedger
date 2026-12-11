@@ -108,11 +108,19 @@ draws it. Nothing redraws while the window is hidden; it catches up on show.
 Each of these is one call in one place; the UI never names them.
 
 - **Option**: a default in `DB.defaults.settings`, then `Options.define({ key,
-  category, type, label, tooltip, ..., apply })` in `Options.lua`. `label` is
-  short (24 characters at most, a test checks it); `tooltip` says what it does
-  and is shown on hover with the default. `category` is `window`, `prices`,
-  `display` (tab List), `session`, `history`, `look` (fonts and colors) or
-  `profiles`. Types: `slider` (`min`, `max`, `step`, `format`), `dropdown`
+  category, section, type, label, tooltip, ..., apply })` in `Options.lua`.
+  `label` is short (24 characters at most, a test checks it) and may lean on
+  its section heading ("When AFK" under Clock pauses); `title` (optional) is the
+  full name the tooltip shows as its title; `tooltip` says what it does and is
+  shown on hover with the default. `category` is the page (`window`,
+  `session`, `gold`, `sources`, `list`, `history`, `look`, `profiles`;
+  `Options.CATEGORIES`) and `section` one of its sections (heading ids in
+  `Options.CATEGORIES[i].sections`; an unknown one lands in a last "Other"
+  section of the page, an unknown page on a last "Other" page). The order
+  inside a section is `Options.ORDER` (a key list), then definition order.
+  Buttons may be `warn = true` (the red look; Clear History, Reset profile,
+  Delete profile, still asking in their `action`) and `apart = true` (extra
+  space above, `Options.APART_GAP`). Types: `slider` (`min`, `max`, `step`, `format`), `dropdown`
   (`choices` list or function; `aliases` maps a removed saved value to its
   successor, as `Theme.removedSkins` turns a saved Gilded skin into Classic), `checkbox`, `number` (whole number, empty =
   unlimited, optional `zeroText`), `text`, `color` (`"rrggbb"`), `button`
@@ -133,8 +141,9 @@ Each of these is one call in one place; the UI never names them.
   panel then draws its block at `Theme.options.inactiveAlpha` (still usable)
   and `Options.tooltip` adds the reason as a warning line. A new kind of
   control is one factory in `Panel.WIDGETS` (`UI/OptionsPanel.lua`) plus its
-  height in `Options.HEIGHTS`. The panel's column width, gaps and control
-  sizes are `Theme.options`.
+  row height in `Options.HEIGHTS`. The panel's column width, gaps and control
+  sizes are `Theme.options`. Saved values never depend on `category` /
+  `section`.
 - **Price source**: a file in `Sources/` (in the `.toc` after
   `Sources\Sources.lua`) ending with `ns.Sources.register({ key, label, create
   = function(env, setting) return { name, get = function(itemID, link) ... end
@@ -627,16 +636,41 @@ Each of these is one call in one place; the UI never names them.
   `Tabs.resolve` maps them to the tab and sub-tab, so `Ledger.setTab("bank")`
   and a saved `db.tab` from before open the sub-tab (the login rewrites
   `db.tab` / `db.subtab.inventory`).
-- **Option headings**: a spec's `heading` is drawn above it
-  (`Options.layout` returns `heads`); `newColumn` starts the next column, and
-  a section with one breaks its columns only there (Appearance: Colors).
-- **Options categories**: a list down the left side (`Panel.nav`, one button
-  per `Options.sections()` entry, colors from `Panel.navLook`: the chosen one
-  filled with a `tabBorderSelected` bar, the same for every skin), a divider,
-  then the section's options in two columns. The list is `Theme.options.navWidth`
-  wide or as wide as its longest label (`Panel.navWidth`).
+- **Options pages and sections**: `Options.sections()` returns the pages in
+  `Options.CATEGORIES` order, each `{ id, label, specs, groups }`; `groups` are
+  its sections `{ id, label, specs }` (empty ones left out). A list down the
+  left side (`Panel.nav`, one button per page, colors from `Panel.navLook`:
+  the chosen one filled with a `tabBorderSelected` bar, the same for every
+  skin), a divider, then the page's sections in two columns. The list is
+  `Theme.options.navWidth` wide or as wide as its longest label
+  (`Panel.navWidth`; the overflow test keeps English and German inside the
+  default width).
+- **Options panel layout** (pure, `Options.lua`): `Options.groupLayout(group)`
+  gives a section's height and the top of each row below its heading (rows
+  `Options.GAP` apart, an `apart` button `Options.APART_GAP` more).
+  `Options.balance(heights, columns, gap)` cuts the section heights, in order,
+  into at most `columns` runs of neighbors so the tallest column is as low as
+  possible (on a tie the left column is fuller): a section never splits and
+  the order reads top to bottom, left column first. `Options.pageLayout(groups,
+  columns)` returns the column and top of every section and row. A page that is
+  too tall for the screen makes the panel taller; there is no scrolling.
+- **Options rows** (`UI/OptionsPanel.lua`): one option per row, the label left
+  and the control right-aligned (`Panel.WIDGETS`): a dropdown is a
+  `Widgets.button` with `{ field = true, chevron = true }` (a small down arrow
+  in every skin; with the Blizzard buttons the arrow is always there), a slider
+  shows its value text right of the track (as wide as its longest value), a
+  number box is `Theme.options.numberBox` wide, an action button spans the
+  row. `Panel.heading` draws a section heading: the name in capitals
+  (`ns.Util.upper`, small font, `colors.gold`) over a 1 px `colors.divider` line.
+- **Switch** (`Widgets.switch(parent, text, width)`): the checkbox options.
+  The whole row, label and pill, is one button (`kind = "switch"`, `:SetChecked`
+  / `:GetChecked`, `onToggle(on)`, `onEnter` / `onLeave` for the tooltip). The
+  pill and the knob are `Widgets.roundedBox`es (a radius is clamped to the
+  box, so a small pill stays round); `Widgets.switchLook(on, hovered)` is the
+  pure look: track `goldLine` when on, `buttonEdge` (fainter, lit on hover)
+  when off, knob `panelTint`. Sizes: `Theme.options.switch*`.
 - **Options window height**: `Panel.tabbedHeight(section, columns, count)` per
-  section (at least the list's height);
+  page (at least the list's height);
   `tabbed.select` calls `tabbed.onResize`, which re-anchors a CENTER-placed
   panel by its TOP and sets the height. `db.optionsWindow` = `{ x, top }`
   (offset of the top edge's middle from the screen's top middle); an older

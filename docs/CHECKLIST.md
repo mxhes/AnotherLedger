@@ -8,6 +8,23 @@ and remove both once it is confirmed.
 
 ## Open checks
 
+- [ ] **Options window layout** (`UI/OptionsPanel.lua`, `Options.pageLayout`,
+  `Widgets.switch`, `Widgets.button` chevron): open the options in English and
+  German and visit all eight pages (Window, Sessions, Gold & value, Price
+  sources, Loot list, History, Appearance, Profiles): the headings are in
+  capitals over a thin line, one setting per row (label left, control right),
+  two columns with no section cut in two, nothing clipped or overlapping, the
+  page list as wide as its longest name, and the window grows and shrinks with
+  the page. Every on/off option is a switch that flips with a click on the pill
+  or on its name, shows its tooltip on hover and is lit gold when on. Dropdowns
+  show a small arrow at the right end and open their menu; sliders show their
+  value right of the track (also "+25% over vendor"); Min. time, History kept
+  and the other number boxes still take typing. The red buttons (Clear History,
+  Reset profile, Delete profile) are red and still ask first; the item-list
+  buttons open their menus. Check Graphite (the rounded pill and knob), Modern,
+  Blizzard (dark fields with the game's arrow, off and on switches still
+  differ) and Classic; colors follow a changed color preset live. Not run in
+  the client yet.
 - [ ] **Graphite as the default** (`DB.defaults.settings.skin`, `Profiles`
   encode / decode): a fresh install (delete `AnotherLedgerDB`, or New profile /
   Reset profile) starts in Graphite on the first login without a /reload, with
