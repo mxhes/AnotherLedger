@@ -8,8 +8,6 @@ ns.UI = ns.UI or {}
 -- comes from StatTiles.lua (pure); UI/Summary.lua owns this and decides when
 -- they show. Client-only widgets: every WoW global is touched inside
 -- functions only; StatGrid.rects is pure.
--- UNVERIFIED (check in client): the whole look and fit of the tiles and the bar,
--- and SetFontObject with a font object's name (docs/CHECKLIST.md).
 local StatGrid = {}
 ns.UI.StatGrid = StatGrid
 
