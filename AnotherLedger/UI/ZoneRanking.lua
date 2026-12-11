@@ -13,8 +13,6 @@ ns.UI = ns.UI or {}
 -- (view.ranking, ViewZones.lua). The period itself (db.settings.zonePeriod) is
 -- UI/RowSwitch.lua's ZonePeriod. Client-only widgets: every WoW global is
 -- touched inside functions only; the sizes and the fit rule are pure.
--- UNVERIFIED (check in client): the whole look and fit of the pills and rows
--- and the hover / click on a row (docs/CHECKLIST.md).
 local ZoneRanking = {}
 ns.UI.ZoneRanking = ZoneRanking
 
