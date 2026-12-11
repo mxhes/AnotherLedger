@@ -25,6 +25,14 @@ and remove both once it is confirmed.
   Blizzard (dark fields with the game's arrow, off and on switches still
   differ) and Classic; colors follow a changed color preset live. Not run in
   the client yet.
+- [ ] **AnotherLedger color preset removed** (`DB.migrateSettings`,
+  `DB.migratePresets`, `Theme.colors` = Graphite): a profile saved on the old
+  brown AnotherLedger preset (SavedVariables with `colorPreset = "anotherledger"`)
+  loads as Graphite with the Graphite colors, not "(edited)"; a color you had
+  changed on top of it is kept and then shows "(edited)"; an own preset saved on
+  it keeps its colors. The preset list starts with Graphite and has no
+  AnotherLedger entry. Picking Classic, Forge and Slate sets the Graphite
+  colors (their font stays). Not run in the client yet.
 - [ ] **Graphite as the default** (`DB.defaults.settings.skin`, `Profiles`
   encode / decode): a fresh install (delete `AnotherLedgerDB`, or New profile /
   Reset profile) starts in Graphite on the first login without a /reload, with
@@ -63,8 +71,8 @@ and remove both once it is confirmed.
   Brightness and re-anchors when the Border changes; after /reload it is there.
   The rule sits in the top 2 px of the filter row: no filter covers it. Not
   run in the client yet.
-- [ ] **Surface color in each preset** (Color preset: AnotherLedger, Blizzard,
-  Midnight, Polaris, TSM-style, Graphite): the stat tiles, cards, ranking
+- [ ] **Surface color in each preset** (Color preset: Graphite, Blizzard,
+  Midnight, Polaris, TSM-style): the stat tiles, cards, ranking
   rows, inactive pills, header bar and the status / footer bars are a little
   lighter than the window in the preset's hue (Blizzard warm brown, not red),
   the text and hints on them are readable; **Surface** in Colors changes them

@@ -517,12 +517,17 @@ h.test("Options: color defaults match the theme colors they set", function()
   end
 end)
 
-h.test("Options: default colors (Polaris) are white text, pale vendor, blue AH, grey destroy", function()
+h.test("Options: default colors (Graphite) are soft white text, gold vendor, blue AH, red destroy", function()
   local d = function(k) return O.defaultFor(k) end
-  h.eq(d("colorText"), "ffffff")
-  h.eq(d("colorVendor"), "e0e6f0")
-  h.eq(d("colorAuction"), "80d1ff")
-  h.eq(d("colorDestroy"), "b3b3b3")
+  h.eq(d("colorText"), "ececec")
+  h.eq(d("colorVendor"), "f2c14e")
+  h.eq(d("colorAuction"), "8cc4ff")
+  h.eq(d("colorDestroy"), "ff9b8f")
+  h.eq(d("colorSurface"), "202227")
+  -- the saved defaults are the Graphite preset's colors
+  for _, o in ipairs(O.COLOR_OPTIONS) do
+    h.eq(ns.DB.defaults.settings[o[1]], ns.Theme.preset("graphite").colors[o[4][1]], o[1])
+  end
   h.eq(ns.Theme.colors.tipValue, { 1, 1, 1, 1 })
 end)
 
@@ -531,7 +536,7 @@ h.test("Options.normalize: a color takes rrggbb (any case, # allowed), else the 
   h.eq(O.normalize(spec, "FF8000"), "ff8000")
   h.eq(O.normalize(spec, " #00aaFF "), "00aaff")
   for _, bad in ipairs({ "fff", "zzzzzz", "ff80001", 5, false }) do
-    h.eq(O.normalize(spec, bad), "e0e6f0", tostring(bad))
+    h.eq(O.normalize(spec, bad), "f2c14e", tostring(bad))
   end
   h.eq(O.valueText(spec, "ff8000"), "#FF8000")
 end)
@@ -568,12 +573,15 @@ h.test("colorPreset is the first color option of Look: five presets and Save as 
   h.eq(first.type, "dropdown")
   local values = {}
   for _, c in ipairs(O.choices(first)) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "graphite", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", O.CUSTOM })
   h.eq(#first.label <= 24, true)
   h.eq(O.defaultFor("colorPreset"), "graphite")
   -- The save entry is never a stored value; the removed Parchment neither.
   h.eq(O.normalize(first, O.CUSTOM), "graphite")
   h.eq(O.normalize(first, "parchment"), "graphite")
+  -- the removed AnotherLedger preset reads as Graphite
+  h.eq(O.normalize(first, "anotherledger"), "graphite")
+  h.eq(ns.Theme.preset("anotherledger"), nil)
 end)
 
 h.test("picking a preset writes the 11 colors", function()
@@ -585,7 +593,7 @@ h.test("picking a preset writes the 11 colors", function()
   end
   h.eq(hex("panelTint"), presetHex("midnight", "panelTint"))
   h.eq(hex("divider"), presetHex("midnight", "divider"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -604,7 +612,7 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   -- listed after the built-in ones, before the save entry
   local values = {}
   for _, c in ipairs(O.choices(O.spec("colorPreset"))) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "graphite", "user:Mine", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", "user:Mine", O.CUSTOM })
   -- another preset, then back: the own colors on the base's other colors
   O.pick(d, "colorPreset", "tsm")
   h.eq(d.settings.colorText, presetHex("tsm", "ink"))
@@ -613,7 +621,7 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   h.eq(d.settings.colorBackground, presetHex("midnight", "panelTint"))
   h.eq(hex("divider"), presetHex("midnight", "divider"))
   h.eq(hex("ink"), "123456")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -633,7 +641,7 @@ h.test("own color preset: names are checked, a taken one needs replace", functio
   h.eq(O.saveColorPreset(d, "MINE", true), "user:Mine")
   h.eq(#d.colorPresets, 1)
   h.eq(d.colorPresets[1].colors.colorText, "abcdef")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -653,7 +661,7 @@ h.test("own color preset: delete keeps every profile's colors", function()
   h.eq(d.profiles.Other.colorBorder, "112233")
   h.eq(d.profiles.Other.colorText, presetHex("blizzard", "ink"))
   h.eq(O.presetEdited(d.settings), true)
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -667,7 +675,7 @@ h.test("Save as preset opens a name prompt and stores nothing itself", function(
   asked("Night")
   h.eq(d.settings.colorPreset, "user:Night")
   ns.UI = savedUI
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -679,7 +687,7 @@ h.test("applyAll keeps tweaks over preset", function()
   h.eq(hex("panelTint"), presetHex("tsm", "panelTint"))
   h.eq(hex("divider"), presetHex("tsm", "divider"))
   h.eq(d.settings.colorText, "ff0000")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -691,7 +699,7 @@ h.test("edited marker after a color tweak", function()
   h.eq(O.valueText(spec, "midnight"), "Midnight")
   O.set(d, "colorText", "ff0000")
   h.eq(O.valueText(spec, "midnight"), "Midnight (edited)")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -701,7 +709,7 @@ h.test("color default is the active preset's color", function()
   O.pick(d, "colorPreset", "midnight")
   h.eq(O.defaultFor("colorBackground"), presetHex("midnight", "panelTint"))
   h.eq(O.defaultFor("colorBackground", { colorPreset = "tsm" }), presetHex("tsm", "panelTint"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -716,7 +724,7 @@ h.test("Reset colors goes back to the chosen preset's colors", function()
   h.eq(d.settings.colorText, presetHex("midnight", "ink"))
   h.eq(O.presetEdited(d.settings), false)
   h.eq(hex("panelTint"), presetHex("midnight", "panelTint"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 

@@ -60,6 +60,10 @@ function Profiles.init(db, chardb)
   end
   if type(db.profiles) ~= "table" then db.profiles = {} end
   if type(db.profiles[Profiles.DEFAULT]) ~= "table" then db.profiles[Profiles.DEFAULT] = {} end
+  -- Every profile, not only the one in use (so an export of another one is
+  -- right too), and the own color presets.
+  for _, settings in pairs(db.profiles) do ns.DB.migrateSettings(settings) end
+  ns.DB.migratePresets(db)
   local wanted = type(chardb) == "table" and chardb.profile or nil
   local name = find(db, wanted)
   -- A profile another character renamed: follow its new name.
@@ -306,7 +310,10 @@ function Profiles.decode(text)
     local spec = key and O.spec(key)
     local value -- may be false
     if spec and portable(spec) then value = parse(spec, unescape(raw)) end
-    if LEGACY[key] and (raw == "t" or raw == "f") then
+    if key == "colorPreset" and unescape(raw) == "anotherledger" then
+      out[key] = "anotherledger" -- DB.migrateSettings turns it into Graphite
+      taken = taken + 1
+    elseif LEGACY[key] and (raw == "t" or raw == "f") then
       out[key] = raw == "t" -- DB.migrateSettings turns it into today's option
       taken = taken + 1
     elseif value ~= nil and O.normalize(spec, value) == value then

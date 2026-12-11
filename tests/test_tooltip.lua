@@ -76,7 +76,8 @@ h.test("Tooltip.barsText: bars scaled to the highest, bottoms lined up", functio
   local path = ns.Theme.textures.graphBar
   local text = Tip.barsText({ 0, 50, 100 })
   local bars = {}
-  for bh, w, y in text:gmatch("|T[^:]+:(%d+):(%d+):0:(%-?%d+):8:8:0:8:0:8:255:209:0|t") do
+  -- the bars take the color of Theme.colors.gold (f2b632)
+  for bh, w, y in text:gmatch("|T[^:]+:(%d+):(%d+):0:(%-?%d+):8:8:0:8:0:8:242:182:50|t") do
     bars[#bars + 1] = { tonumber(bh), tonumber(w), tonumber(y) }
   end
   h.eq(bars, { { 1, 10, -17 }, { 18, 10, -9 }, { 36, 10, 0 } })

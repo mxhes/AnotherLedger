@@ -17,9 +17,9 @@ h.test("DB.defaults shape", function()
     showMarket = true, saleRateGood = 0.5, saleRateOk = 0.1, scanPrice = "market", scanReminder = true, soldHigh = 100, soldMedium = 10,
     skin = "graphite", skinBorder = "rounded", skinButtons = "flat", skinLines = "plain",
     skinListBox = true, skinTabs = "underline",
-    colorPreset = "graphite", colorText = "ffffff", colorTitles = "e6ba66", colorHints = "9aa8bd", colorVendor = "e0e6f0",
-    colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e", colorBackground = "1c2234",
-    colorBorder = "3a4566", colorButtons = "232a40", colorSurface = "262d44" })
+    colorPreset = "graphite", colorText = "ececec", colorTitles = "f2b632", colorHints = "9aa0aa", colorVendor = "f2c14e",
+    colorAuction = "8cc4ff", colorDestroy = "ff9b8f", colorTipLabels = "b8bdc6", colorBackground = "17181b",
+    colorBorder = "3a3d44", colorButtons = "202227", colorSurface = "202227" })
   h.eq(d.window, { point = "CENTER", x = 0, y = 0, width = 420, height = 440, hidden = false,
     compact = { width = 260, height = 210 } })
   h.eq(d.mode, "full")
@@ -115,4 +115,30 @@ h.test("migrateSettings turns the two raw gold checkboxes into the dropdown", fu
   h.eq(M({ alpha = 0.5 }), { alpha = 0.5 }) -- a fresh profile keeps the default
   h.eq(M({ rawGold = "off", includeGold = true }), { rawGold = "off" }) -- already migrated
   h.eq(M(nil), nil)
+end)
+
+h.test("migrateSettings: the removed AnotherLedger preset becomes Graphite, its own colors go, edited ones stay", function()
+  local M = ns.DB.migrateSettings
+  local got = M({ colorPreset = "anotherledger", colorText = "ffffff", colorTitles = "FFD100",
+    colorBackground = "#261a0f", colorBorder = "8c6b3d", colorSurface = "362416",
+    colorVendor = "ff0000", colorAuction = "80d1ff", alpha = 0.5 })
+  -- the old preset's values are dropped (they follow Graphite now), the edit stays
+  h.eq(got, { colorPreset = "graphite", colorVendor = "ff0000", alpha = 0.5 })
+  -- every color of the old preset, written out by picking it
+  got = M({ colorPreset = "anotherledger", colorText = "ffffff", colorTitles = "ffd100", colorHints = "ada18c",
+    colorVendor = "eddeb8", colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e",
+    colorBackground = "261a0f", colorBorder = "8c6b3d", colorButtons = "1a120a", colorSurface = "362416" })
+  h.eq(got, { colorPreset = "graphite" })
+  -- other presets keep their colors, even ones equal to the old values
+  h.eq(M({ colorPreset = "polaris", colorText = "ffffff" }), { colorPreset = "polaris", colorText = "ffffff" })
+  h.eq(M({ colorPreset = "graphite", colorSurface = "362416" }), { colorPreset = "graphite", colorSurface = "362416" })
+end)
+
+h.test("migratePresets: own presets on the AnotherLedger preset stand on Graphite", function()
+  local db = { colorPresets = { { name = "A", base = "anotherledger", colors = { colorText = "123456" } },
+    { name = "B", base = "polaris", colors = {} }, "junk" } }
+  ns.DB.migratePresets(db)
+  h.eq(db.colorPresets[1], { name = "A", base = "graphite", colors = { colorText = "123456" } })
+  h.eq(db.colorPresets[2].base, "polaris")
+  ns.DB.migratePresets({}); ns.DB.migratePresets(nil) -- nothing to do, no error
 end)

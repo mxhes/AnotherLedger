@@ -435,7 +435,7 @@ badge, the title in the frame's title bar with the close button in its
 corner, a dark stone background, red buttons, dark input fields and filled
 tabs. The compact window wears the Game Menu's frame with the title on a
 plate. Picking Blizzard also sets the **Friz Quadrata** font and the
-**Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
+**Blizzard** colors. **Classic** is the look the addon had before (with the Graphite colors, like Forge and Slate). **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
 **Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines and tabs that are
 labels with a gold line under the chosen one. In every skin the Vendor, Auction and Destroy tags are small filled chips in
@@ -451,13 +451,14 @@ updating the addon, restart the game once (not just /reload) so it finds the
 new skin textures.
 
 **Color preset** changes the whole look at once: the window, the lines, the
-tabs, the buttons and the scrollbar. **AnotherLedger** is the dark leather look,
+tabs, the buttons and the scrollbar. **Graphite** (the default of new profiles) is neutral charcoal with a
+gold accent and three clearly different Vendor, Auction and Destroy colors,
 **Blizzard** is charcoal and bronze with muted gold titles and red buttons
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
 sky blue accents (the Modern skin's colors), **TSM-style** is slate with a
-gold-orange accent and **Graphite** (the default of new profiles) is neutral charcoal with a gold accent and
-three clearly different Vendor, Auction and Destroy colors. Item
-quality and coin colors always stay the game's own. Buttons are light on top
+gold-orange accent. The old brown **AnotherLedger** preset is gone: a profile
+that used it now has the Graphite colors (colors you had changed on top of it
+stay). Item quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
 **Button background** sets their color. **Surface** sets the fill of the stat
 tiles, the Top finds cards, the zone ranking rows, the inactive period pills,

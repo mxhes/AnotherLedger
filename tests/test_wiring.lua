@@ -5732,17 +5732,19 @@ h.test("wiring: compact keeps the empty-list reason, the Daily farm line and the
   h.eq(ctx.errors, {})
 end)
 
-h.test("wiring: picking Modern sets its font and colors; another skin keeps them", function()
+h.test("wiring: picking a skin sets its colors, Modern and Slate differ; an old AnotherLedger profile is Graphite", function()
   -- A profile saved by an older version (no skinTabs yet); db.settings is
   -- only the login alias of the active profile, so it is not seeded.
   local ctx = boot({ db = { profilesMigrated = true, profiles = {
     Default = { skin = "classic", colorPreset = "anotherledger", fontFace = "default" } } } })
   startWorld(ctx, false)
   local ns, T = ctx.ns, ctx.ns.Theme
-  -- a profile saved before keeps its look
+  -- a profile saved before keeps its look; the removed AnotherLedger colors are Graphite
   h.eq(T.style.border, "round"); h.eq(T.style.tabs, "folder")
   h.eq(ns.Options.get(ns.db, "fontFace"), "default")
-  h.eq(ns.Options.get(ns.db, "colorPreset"), "anotherledger")
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.db.settings.colorPreset, "graphite")
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
   ns.Options.pick(ns.db, "colorText", "ff0000")
   ns.Options.pick(ns.db, "skin", "modern")
   h.eq(T.style.tabs, "pills"); h.eq(T.style.lines, "zebra")
@@ -5752,8 +5754,10 @@ h.test("wiring: picking Modern sets its font and colors; another skin keeps them
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
   ns.Options.pick(ns.db, "skin", "slate")
   h.eq(T.style.border, "thin"); h.eq(T.style.tabs, "folder")
-  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
-  h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter) -- the font stays
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite") -- the colors are Graphite's
+  h.eq(ns.Options.get(ns.db, "colorText"), "ececec")
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
   h.eq(ctx.errors, {})
 end)
 

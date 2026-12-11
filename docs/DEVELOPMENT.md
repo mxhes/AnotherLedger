@@ -192,8 +192,14 @@ Each of these is one call in one place; the UI never names them.
 ## How things work
 
 - **Color presets**: `Theme.presets` (`id`, `label`, `colors` = every
-  `Theme.colors` key except `Theme.FIXED_COLORS` as `"rrggbb"`). The
-  `anotherledger` entry is built from `Theme.colors` at load.
+  `Theme.colors` key except `Theme.FIXED_COLORS` as `"rrggbb"`). `Theme.colors`
+  are the Graphite colors (the base every preset falls back to) and the first
+  preset, `graphite`, is built from them at load, so it cannot drift. The
+  brown `anotherledger` preset was removed: `DB.migrateSettings` turns a
+  profile on it into `graphite` (see below); an unknown id applies the first
+  preset. Every skin names a `preset` (Classic, Forge and Slate: `graphite`),
+  which picking the skin applies. The defaults of the single colors in
+  `DB.defaults.settings` are Graphite's.
   `Theme.applyPreset(id)` sets them in place. The option `colorPreset` comes
   first in Colors, so `Options.applyAll` lays down the palette and the single
   colors go on top (its `apply` also re-applies the stored single colors).
@@ -225,7 +231,8 @@ Each of these is one call in one place; the UI never names them.
   `AnotherLedgerDB.profiles[name]` holds the
   options; `AnotherLedgerCharDB.profile` names the character's (Default when
   missing or deleted). At `ADDON_LOADED`, after `DB.migrateAccount`,
-  `Profiles.init` points `AnotherLedgerDB.settings` at the active profile (filled
+  `Profiles.init` first migrates every profile (`DB.migrateSettings`) and the
+  own color presets (`DB.migratePresets`), then points `AnotherLedgerDB.settings` at the active profile (filled
   with defaults except the single colors, whose default is the preset), so
   every `Options.get(ns.db, key)` reads it; at `PLAYER_LOGOUT`
   `Profiles.beforeLogout` clears that alias so the profile is saved once.
@@ -234,7 +241,8 @@ Each of these is one call in one place; the UI never names them.
   values that differ from the default (except `skin` and `colorPreset`, always
   written: the default skin changed twice, so a string says what it was made
   with; `decode` reads a string without them as exported before Graphite, i.e.
-  `skin = "modern"`, `colorPreset = "polaris"`), booleans `t` / `f`, numbers in full,
+  `skin = "modern"`, `colorPreset = "polaris"`; `colorPreset=anotherledger` is
+  read as Graphite through `DB.migrateSettings`), booleans `t` / `f`, numbers in full,
   `% ; =` percent-encoded; decode takes a value only if `Options.normalize`
   keeps it as it is. The import paste box is `UI/Export.lua` in edit mode
   (`Export.edit(title, onAccept)`).
@@ -336,7 +344,13 @@ Each of these is one call in one place; the UI never names them.
   gold counts in the totals both come from the option `rawGold`
   (`Util.rawGold()` -> counted, row; `Util.goldCounted()`). `DB.migrateSettings`
   turns the old `includeGold` / `showFooterGold` booleans into it (in
-  `Profiles.point` and on profile import).
+  `Profiles.point` and on profile import). It also moves a profile with
+  `colorPreset = "anotherledger"` to `"graphite"` and removes the single colors
+  that still hold the old preset's values (they then follow Graphite); colors
+  the player changed on top stay (the preset shows "(edited)").
+  `DB.migratePresets` sets an own preset's `base = "anotherledger"` to
+  `"graphite"`. The `colorPreset` option also lists `anotherledger` in its
+  `aliases`.
 - **Item keys**: `LootParse.itemKey(link)` is the item ID for plain items and
   `"<id>:<sorted bonus IDs>"` for variants; every item map, the price cache and
   row keys use it. Price lookups take `(itemID, link)`.

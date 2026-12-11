@@ -7,7 +7,7 @@ Theme.textures = {
   -- The addon's logo (ledger book with the AL coin): minimap and broker icon.
   -- Drawn by tools/render_logo.py; no extension, the client finds the .tga.
   logo = "Interface\\AddOns\\AnotherLedger\\Media\\Logo",
-  -- No certain retail leather path; a flat tile tinted with colors.panelTint.
+  -- A flat white tile tinted with colors.panelTint.
   parchment = "Interface\\Buttons\\WHITE8X8",
   -- Rounded window edge (tinted with colors.panelBorder); the fill sits inside
   -- its curve (sizes.backdropInset), so the corners read round.
@@ -114,90 +114,96 @@ end
 Theme.fontPx = { statLabel = 10, statValue = 22, statValueSmall = 14, statSub = 11, statBar = 12, statBarBold = 12,
   compactStatLabel = 10, compactStatValue = 16, compactBar = 11 }
 
--- Dark leather look: a dark warm brown panel with light text and the real,
--- bright game coin / quality colors. tests/test_theme.lua pins the contrast.
+-- The base colors, the Graphite look: charcoal panel, gold accents, light
+-- text and the real, bright game coin colors. Every color preset falls back
+-- to these for a color it leaves out. tests/test_theme.lua pins the contrast.
+local function hexColor(hex, alpha)
+  return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
+    tonumber(hex:sub(5, 6), 16) / 255, alpha or 1 }
+end
+
 Theme.colors = {
-  -- Body text: white. The colors the "Colors" options change (Options.lua,
+  -- Body text: soft white. The colors the "Colors" options change (Options.lua,
   -- COLOR_OPTIONS) are overwritten in place by Theme.setColor; their defaults
   -- in DB.defaults.settings match these values (tests/test_options.lua).
-  ink = { 1, 1, 1, 1 },
-  -- Age tag of stale prices: bright orange (ff8a4a).
-  stale = { 1.00, 0.54, 0.29, 1 },
-  -- Section title (Top finds): white.
-  sectionTitle = { 1, 1, 1, 1 },
+  ink = hexColor("ececec"),
+  -- Age tag of stale prices: bright orange.
+  stale = hexColor("ff8a4a"),
+  -- Section title (Top finds).
+  sectionTitle = hexColor("ececec"),
   -- Label of the line that holds a row's value (best of vendor / AH / DE).
-  best = { 1.00, 0.82, 0.00, 1 },
+  best = hexColor("f2b632"),
   -- Daily farm strip text (header row between the filters and the tabs).
-  dailyFarm = { 1.00, 0.82, 0.00, 1 },
-  -- The in-game gold (ffd100).
-  gold = { 1.00, 0.82, 0.00, 1 },
-  -- Bright gold for lines (divider, edge, filter underline); not for text.
-  goldLine = { 1.00, 0.82, 0.20, 1 },
-  -- Divider between the footer summaries and Top finds below them (goldLine at
-  -- partial alpha). Window stack, top to bottom: header, list, footer, Top finds.
-  divider = { 1.00, 0.82, 0.20, 0.85 },
-  -- Row flash: soft warm glow, strong one brighter (alpha highlight on dark).
-  -- Thin line between ledger rows: goldLine at low alpha (quiet but visible).
-  rowSeparator = { 1.00, 0.82, 0.20, 0.20 },
-  flashNormal = { 1.00, 0.90, 0.60, 0.22 },
-  flashStrong = { 1.00, 0.80, 0.35, 0.45 },
-  -- Dark warm leather brown.
-  -- Fully opaque: the Opacity option scales this alpha, so 100% is solid.
-  panelTint = { 0.15, 0.10, 0.06, 1 },
-  -- Border tint (a shade lighter and warmer than the panel so the frame reads).
-  panelBorder = { 0.55, 0.42, 0.24, 1 },
-  -- Real game coin colors.
-  moneyGold = { 1.00, 0.82, 0.00, 1 },   -- ffd100
-  moneySilver = { 0.780, 0.780, 0.812, 1 }, -- c7c7cf
-  moneyCopper = { 0.929, 0.647, 0.373, 1 }, -- eda55f
-  hint = { 0.68, 0.63, 0.55, 1 },
+  dailyFarm = hexColor("f2b632"),
+  -- Gold accent (totals, titles).
+  gold = hexColor("f2b632"),
+  -- Gold for lines (filter underline); not for text.
+  goldLine = hexColor("f2b632"),
+  -- Divider between the footer summaries and Top finds below them (a quiet
+  -- grey line). Window stack, top to bottom: header, list, footer, Top finds.
+  divider = hexColor("2e3036", 0.85),
+  -- Thin line between ledger rows: quiet but visible.
+  rowSeparator = hexColor("2e3036", 0.20),
+  -- Row flash: soft gold glow, strong one brighter (alpha highlight on dark).
+  flashNormal = hexColor("f2c96b", 0.22),
+  flashStrong = hexColor("f2b632", 0.45),
+  -- Charcoal panel. Fully opaque: the Opacity option scales this alpha, so
+  -- 100% is solid.
+  panelTint = hexColor("17181b"),
+  -- Border tint (a shade lighter than the panel so the frame reads).
+  panelBorder = hexColor("3a3d44"),
+  -- Real game coin colors (fixed: no preset changes them).
+  moneyGold = hexColor("ffd100"),
+  moneySilver = hexColor("c7c7cf"),
+  moneyCopper = hexColor("eda55f"),
+  hint = hexColor("9aa0aa"),
   -- TSM sale info under the item name: good / high, ok / medium, bad / low.
-  marketGood = { 0.45, 0.85, 0.35, 1 },
-  marketOk = { 0.95, 0.80, 0.40, 1 },
-  marketBad = { 0.95, 0.38, 0.32, 1 },
+  marketGood = hexColor("5fd35f"),
+  marketOk = hexColor("f2c14e"),
+  marketBad = hexColor("ff8a80"),
   -- Source tags of a row's value (frame and text) and the Vendor / AH /
-  -- Destroy labels of tooltips: cream, blue, grey.
-  tagVendor = { 0.93, 0.87, 0.72, 1 },
-  tagAh = { 0.50, 0.82, 1.00, 1 },
-  tagDe = { 0.70, 0.70, 0.70, 1 },
-  -- Bronze dark buttons (Widgets.buttonColors) and input boxes.
-  buttonFill = { 0.10, 0.07, 0.04, 0.95 },
+  -- Destroy labels of tooltips: gold, blue, red.
+  tagVendor = hexColor("f2c14e"),
+  tagAh = hexColor("8cc4ff"),
+  tagDe = hexColor("ff9b8f"),
+  -- Buttons and input boxes.
+  buttonFill = hexColor("202227", 0.95),
   -- Fill of the raised surfaces: stat tiles, Top finds cards, ranking rows,
   -- the idle period pills, the header bar and the status / footer bars. A
   -- little lighter than the panel so they read raised.
-  surface = { 0.21, 0.14, 0.085, 1 },
-  buttonEdge = { 0.55, 0.42, 0.24, 1 },
-  buttonEdgeHover = { 1.00, 0.82, 0.20, 1 },
-  buttonText = { 1, 1, 1, 1 },
-  buttonTextDisabled = { 0.50, 0.46, 0.38, 1 },
-  buttonWarnEdge = { 0.62, 0.24, 0.17, 1 },
-  buttonWarnEdgeHover = { 0.90, 0.36, 0.26, 1 },
-  buttonWarnText = { 1.00, 0.70, 0.62, 1 },
-  inputFill = { 0.06, 0.04, 0.02, 0.95 },
+  surface = hexColor("202227"),
+  buttonEdge = hexColor("3a3d44"),
+  buttonEdgeHover = hexColor("f2b632"),
+  buttonText = hexColor("ececec"),
+  buttonTextDisabled = hexColor("6b6f78"),
+  buttonWarnEdge = hexColor("9e3d2b"),
+  buttonWarnEdgeHover = hexColor("e65c42"),
+  buttonWarnText = hexColor("ffb39e"),
+  inputFill = hexColor("111214", 0.95),
   -- Column titles of the footer table (Value, /h): the hint color.
-  columnTitle = { 0.68, 0.63, 0.55, 1 },
+  columnTitle = hexColor("9aa0aa"),
   -- Tab buttons: no fill of their own (they show the window background, so its
-  -- opacity / brightness options apply), a thin tan edge on top and both sides,
-  -- open at the bottom; the selected tab has a bright gold edge and a gold glow
-  -- falling from its top edge. tabBorder is also the line under the tab row.
-  tabBorder = { 0.62, 0.56, 0.45, 1 },
-  tabBorderHover = { 0.86, 0.76, 0.52, 1 },
-  tabBorderSelected = { 1.00, 0.82, 0.00, 1 },
-  tabGlow = { 1.00, 0.84, 0.10, 0.55 },
-  tabText = { 0.86, 0.86, 0.86, 1 },
-  tabTextSelected = { 1, 1, 1, 1 },
-  -- Rich tooltips (Tooltip.render): gold title and sub-headings, tan labels,
-  -- white values (coins in the game colors), quiet notes, red warnings and
+  -- opacity / brightness options apply); the selected tab has a gold edge and
+  -- a gold glow falling from its top edge. tabBorder is also the line under
+  -- the tab row.
+  tabBorder = hexColor("2e3036"),
+  tabBorderHover = hexColor("6b6f78"),
+  tabBorderSelected = hexColor("f2b632"),
+  tabGlow = hexColor("f2b632", 0.55),
+  tabText = hexColor("9aa0aa"),
+  tabTextSelected = hexColor("ececec"),
+  -- Rich tooltips (Tooltip.render): gold title and sub-headings, grey labels,
+  -- light values (coins in the game colors), quiet notes, red warnings and
   -- green click hints, like the game's own tooltips.
-  tipTitle = { 1.00, 0.82, 0.00, 1 },
-  tipSection = { 1.00, 0.82, 0.00, 1 },
-  tipLabel = { 0.80, 0.74, 0.62, 1 },
-  tipValue = { 1, 1, 1, 1 },
-  tipNote = { 0.68, 0.63, 0.55, 1 },
-  tipWarn = { 0.95, 0.38, 0.32, 1 },
-  tipHint = { 0.25, 0.90, 0.25, 1 },
-  scrollTrack = { 0.93, 0.87, 0.72, 0.10 },
-  scrollThumb = { 0.93, 0.87, 0.72, 0.45 },
+  tipTitle = hexColor("f2b632"),
+  tipSection = hexColor("f2b632"),
+  tipLabel = hexColor("b8bdc6"),
+  tipValue = hexColor("ffffff"),
+  tipNote = hexColor("ada18c"),
+  tipWarn = hexColor("f26152"),
+  tipHint = hexColor("40e640"),
+  scrollTrack = hexColor("2e3036", 0.10),
+  scrollThumb = hexColor("6b6f78", 0.45),
 }
 
 -- ---------------------------------------------------------------------------
@@ -222,7 +228,9 @@ local function withTips(colors, tips)
 end
 
 Theme.presets = {
-  { id = "anotherledger", label = "AnotherLedger", colors = {} }, -- filled from Theme.colors below
+  -- Graphite: the base colors above (filled from Theme.colors below, so it
+  -- can never drift from them); the default of new profiles.
+  { id = "graphite", label = "Graphite", colors = {} },
   -- The Blizzard skin's colors, shared with AnotherHUD and AnotherBars:
   -- charcoal panel, bronze border, muted gold titles, Blizzard red buttons.
   { id = "blizzard", label = "Blizzard", colors = withTips({
@@ -279,22 +287,9 @@ Theme.presets = {
     tabBorder = "3a4a50", tabBorderHover = "8fa3a8", tabBorderSelected = "f0b429", tabGlow = "f0b429",
     tabText = "c8d0d2", tabTextSelected = "ffffff", scrollTrack = "c8d0d2", scrollThumb = "8fa3a8",
   }, { tipTitle = "f0b429", tipSection = "f0b429" }) },
-  { id = "graphite", label = "Graphite", colors = withTips({
-    ink = "ececec", stale = "ff8a4a", sectionTitle = "ececec", best = "f2b632", dailyFarm = "f2b632",
-    gold = "f2b632", goldLine = "f2b632", divider = "2e3036", rowSeparator = "2e3036",
-    flashNormal = "f2c96b", flashStrong = "f2b632",
-    panelTint = "17181b", surface = "202227", panelBorder = "3a3d44", hint = "9aa0aa", columnTitle = "9aa0aa",
-    marketGood = "5fd35f", marketOk = "f2c14e", marketBad = "ff8a80",
-    tagVendor = "f2c14e", tagAh = "8cc4ff", tagDe = "ff9b8f",
-    buttonFill = "202227", buttonEdge = "3a3d44", buttonEdgeHover = "f2b632", buttonText = "ececec",
-    buttonTextDisabled = "6b6f78", buttonWarnEdge = "9e3d2b", buttonWarnEdgeHover = "e65c42",
-    buttonWarnText = "ffb39e", inputFill = "111214",
-    tabBorder = "2e3036", tabBorderHover = "6b6f78", tabBorderSelected = "f2b632", tabGlow = "f2b632",
-    tabText = "9aa0aa", tabTextSelected = "ececec", scrollTrack = "2e3036", scrollThumb = "6b6f78",
-  }, { tipTitle = "f2b632", tipSection = "f2b632", tipLabel = "b8bdc6" }) },
 }
 
-do -- AnotherLedger = the colors above, so it can never drift from them.
+do -- Graphite = the base colors, so it can never drift from them.
   local own = Theme.presets[1].colors
   for key, c in pairs(Theme.colors) do
     if not Theme.FIXED_COLORS[key] then
@@ -716,7 +711,7 @@ function Theme.preset(id)
 end
 
 -- Sets every color of the preset `id` in place (alpha kept); an unknown id
--- gets the AnotherLedger look. Returns { [color table] = true } of the colors set
+-- gets the Graphite look. Returns { [color table] = true } of the colors set
 -- (for Widgets.recolor).
 function Theme.applyPreset(id)
   local p = Theme.preset(id) or Theme.presets[1]
@@ -746,9 +741,9 @@ Theme.skinParts = {
 }
 
 -- Graphite is the default of new profiles (DB.defaults); Modern is the look
--- before it and Classic the one before that. Modern, Graphite and Blizzard
--- also bring their font (option "fontFace") and color preset ("colorPreset"):
--- `font` / `preset`, set when the skin is picked.
+-- before it and Classic the one before that. Every skin brings a color preset
+-- ("colorPreset") and Modern, Graphite and Blizzard also a font (option
+-- "fontFace"): `preset` / `font`, set when the skin is picked.
 Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
@@ -762,11 +757,11 @@ Theme.skins = {
     lines = "zebra", listBox = true, tabs = "blizzard",
     font = "Fonts\\FRIZQT__.TTF", preset = "blizzard" },
   { id = "classic", label = "Classic", border = "round", buttons = "bronze",
-    lines = "gold", listBox = false, tabs = "folder" },
+    lines = "gold", listBox = false, tabs = "folder", preset = "graphite" },
   { id = "forge", label = "Forge", border = "bevel", buttons = "raised",
-    lines = "groove", listBox = true, tabs = "folder" },
+    lines = "groove", listBox = true, tabs = "folder", preset = "graphite" },
   { id = "slate", label = "Slate", border = "thin", buttons = "flat",
-    lines = "plain", listBox = false, tabs = "folder" },
+    lines = "plain", listBox = false, tabs = "folder", preset = "graphite" },
 }
 
 -- How the styles shade the theme colors: the dark edge lines, the groove's

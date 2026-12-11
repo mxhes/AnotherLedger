@@ -708,7 +708,7 @@ ns.Locale.register("deDE", {
   ["Buttons"] = "Knöpfe",
   ["Lines"] = "Linien",
   ["Sunken list"] = "Vertiefte Liste",
-  ["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."] = "Setzt Rahmen, Knöpfe, Linien, Tabs und Listenkasten auf einmal. Jeder Skin zeigt dasselbe Layout, er ändert nur das Aussehen. Modern, Graphit und Blizzard setzen dazu ihre Schrift und Farben, die anderen behalten deine. Einzelne Teile kannst du danach ändern.",
+  ["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Every skin also sets its colors; Modern, Graphite and Blizzard their font too. You can change single parts afterwards."] = "Setzt Rahmen, Knöpfe, Linien, Tabs und Listenkasten auf einmal. Jeder Skin zeigt dasselbe Layout, er ändert nur das Aussehen. Jeder Skin setzt auch seine Farben, Modern, Graphit und Blizzard zusätzlich ihre Schrift. Einzelne Teile kannst du danach ändern.",
   ["Modern"] = "Modern",
   ["Rounded"] = "Abgerundet",
   ["Zebra"] = "Zebra",

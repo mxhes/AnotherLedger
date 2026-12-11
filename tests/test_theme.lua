@@ -83,16 +83,15 @@ h.test("Theme.contrast is the WCAG ratio", function()
   h.eq(near(T.contrast(0x77 / 255, 0x77 / 255, 0x77 / 255, 1, 1, 1), 4.48), true)
 end)
 
-h.test("panelTint is a dark warm leather brown", function()
+h.test("the base colors are Graphite: panelTint is a dark charcoal, the border lighter", function()
   local t = T.colors.panelTint
-  h.eq(t[1] >= 0.13 and t[1] <= 0.18, true)
-  h.eq(t[2] >= 0.09 and t[2] <= 0.13, true)
-  h.eq(t[3] >= 0.05 and t[3] <= 0.08, true)
-  h.eq(t[1] > t[2] and t[2] > t[3], true)
+  h.eq(T.colorToHex(t), "17181b")
+  for i = 1, 3 do h.eq(t[i] >= 0.05 and t[i] <= 0.13, true, "channel " .. i) end
   h.eq(t[4] > 0.9 and t[4] <= 1, true)
   local b = T.colors.panelBorder
   h.eq(b[1] > t[1] and b[2] > t[2] and b[3] > t[3], true)
-  h.eq(b[1] > b[2] and b[2] > b[3], true)
+  h.eq(T.colorToHex(T.colors.gold), "f2b632")
+  h.eq(T.colorToHex(T.colors.surface), "202227")
 end)
 
 h.test("text, coin and quality colors are readable on the dark panel", function()
@@ -106,11 +105,11 @@ h.test("text, coin and quality colors are readable on the dark panel", function(
     h.eq(contrast({ r, g, b }, tint) >= 3, true, "quality " .. q)
   end
   h.eq(contrast(T.colors.goldLine, tint) >= 3, true, "goldLine")
-  -- The divider is goldLine at partial alpha: blend over the panel first.
+  -- The divider is a quiet grey line at partial alpha: blend over the panel first.
   local d = T.colors.divider
   local mix = {}
   for i = 1, 3 do mix[i] = d[i] * d[4] + tint[i] * (1 - d[4]) end
-  h.eq(contrast(mix, tint) >= 3, true, "divider")
+  h.eq(contrast(mix, tint) >= 1.2, true, "divider")
 end)
 
 h.test("quality colors are Blizzard's", function()
@@ -130,7 +129,7 @@ h.test("coin colors are the game's", function()
   h.eq(hex(T.colors.moneyCopper), "eda55f")
 end)
 
-h.test("row separator: 1 px, subtle but visible on the panel", function()
+h.test("row separator: 1 px, quiet on the panel", function()
   local s, tint = T.colors.rowSeparator, T.colors.panelTint
   h.eq(type(s), "table")
   h.eq(T.sizes.rowSeparator, 1)
@@ -139,7 +138,7 @@ h.test("row separator: 1 px, subtle but visible on the panel", function()
   local a = s[4]
   local mix = {}
   for i = 1, 3 do mix[i] = s[i] * a + tint[i] * (1 - a) end
-  h.eq(contrast(mix, tint) >= 1.3, true, "contrast")
+  h.eq(contrast(mix, tint) >= 1.03, true, "contrast")
 end)
 
 h.test("scaleColor multiplies rgb, clamps and keeps alpha", function()
@@ -149,8 +148,9 @@ h.test("scaleColor multiplies rgb, clamps and keeps alpha", function()
   h.eq(T.scaleColor({ 0.5, 0.5, 0.5, 1 }, "x"), { 0.5, 0.5, 0.5, 1 })
 end)
 
-h.test("button text and section titles are white", function()
-  h.eq(T.colors.sectionTitle, { 1, 1, 1, 1 })
+h.test("button text and section titles are the soft white of the text", function()
+  h.eq(T.colorToHex(T.colors.sectionTitle), "ececec")
+  h.eq(T.colorToHex(T.colors.buttonText), "ececec")
   h.eq(T.fonts.button, "GameFontHighlightSmall")
   h.eq(T.fonts.topHeader, "GameFontHighlightLarge")
 end)
@@ -179,11 +179,11 @@ h.test("every preset sets every color", function()
     end
     for key in pairs(p.colors) do h.eq(type(T.colors[key]), "table", p.id .. " unknown key " .. key) end
   end
-  h.eq(table.concat(ids, ","), "anotherledger,blizzard,midnight,polaris,tsm,graphite")
+  h.eq(table.concat(ids, ","), "graphite,blizzard,midnight,polaris,tsm")
 end)
 
 h.test("every preset has a surface, lighter than its panel and readable", function()
-  local want = { anotherledger = "362416", blizzard = "2b241c", midnight = "102c4a", polaris = "262d44",
+  local want = { blizzard = "2b241c", midnight = "102c4a", polaris = "262d44",
     tsm = "26363b", graphite = "202227" }
   local function lum(hex)
     local r, g, b = T.hexToRGB(hex)
@@ -236,10 +236,24 @@ h.test("Theme.headerBarInset: the bar sits inside the border's edge", function()
   end
 end)
 
-h.test("anotherledger preset is today's look", function()
-  local p = T.preset("anotherledger")
+h.test("the Graphite preset is the base colors; the AnotherLedger preset is gone", function()
+  local p = T.preset("graphite")
   for key, hex in pairs(BEFORE) do
     if not T.FIXED_COLORS[key] then h.eq(p.colors[key], hex, key) end
+  end
+  h.eq(T.presets[1].id, "graphite")
+  h.eq(T.preset("anotherledger"), nil)
+  -- an unknown id gets the Graphite look
+  h.eq(next(T.applyPreset("anotherledger")) ~= nil, true)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+end)
+
+h.test("every skin names a color preset that exists; Classic, Forge and Slate get Graphite", function()
+  for _, s in ipairs(T.skins) do
+    h.eq(T.preset(s.preset) ~= nil, true, s.id)
+  end
+  for _, id in ipairs({ "classic", "forge", "slate" }) do
+    h.eq(T.skin(id).preset, "graphite", id)
   end
 end)
 

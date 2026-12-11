@@ -5,6 +5,8 @@
 - New Graphite skin and color preset: charcoal with a gold accent, and the
   default for new profiles. Existing profiles keep their skin; pick Graphite
   under Skin.
+- The AnotherLedger color preset is gone: profiles that used it, and the
+  Classic, Forge and Slate skins, now have the Graphite colors.
 - Every skin has the new layout: chips, Top finds cards, Session tiles, compact
   strip, a bar behind the title.
 - New color Surface for the tiles, cards, ranking rows, pills and bars.

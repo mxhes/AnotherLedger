@@ -101,7 +101,7 @@ function Options.userPreset(id)
 end
 
 -- The Theme.presets id a preset stands on: itself, or an own preset's base
--- (unknown: the first preset, the AnotherLedger look).
+-- (unknown: the first preset, Graphite).
 function Options.basePreset(id)
   local own = Options.userPreset(id)
   if own then id = own.base end
@@ -216,7 +216,7 @@ end
 Options.define({
   key = "skin", category = "look", section = "skin", type = "dropdown", label = L["Skin"],
   aliases = ns.Theme.removedSkins, -- a saved Gilded skin reads as Classic
-  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
+  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Every skin also sets its colors; Modern, Graphite and Blizzard their font too. You can change single parts afterwards."],
   choices = function()
     local out = {}
     for _, s in ipairs(ns.Theme.skins) do out[#out + 1] = { value = s.id, label = SKIN_LABELS[s.id] or s.label } end
@@ -278,6 +278,7 @@ end
 -- the current colors as an own preset.
 Options.define({
   key = "colorPreset", category = "look", section = "colors", type = "dropdown", label = L["Color preset"],
+  aliases = { anotherledger = "graphite" }, -- the removed brown preset (DB.migrateSettings)
   tooltip = L["Sets the whole look of the window, the buttons and the tooltips at once. You can change single colors afterwards and save them as your own preset with the last entry."],
   choices = function()
     local out = {}

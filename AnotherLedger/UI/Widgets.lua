@@ -1049,7 +1049,7 @@ function Widgets.addMagnifier(e, x)
   return true
 end
 
--- The dark leather backdrop of the ledger window and the options panel.
+-- The dark backdrop of the ledger window and the options panel.
 -- `opaque`: full alpha. Both get the opacity / brightness options from
 -- Window.applyLook afterwards.
 -- The border and background follow the skin (Theme.style): Round is the

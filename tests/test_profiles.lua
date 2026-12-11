@@ -366,3 +366,38 @@ h.test("validName counts characters, not bytes; numbers export exactly", functio
   local line = P.encode({ goalGold = 3000000000 })
   h.eq(line:find("3000000000", 1, true) ~= nil, true)
 end)
+
+h.test("a saved profile on the removed AnotherLedger preset loads as Graphite, every profile at login", function()
+  local db = { settings = {}, profilesMigrated = true, profiles = {
+    [P.DEFAULT] = { skin = "classic", colorPreset = "anotherledger", colorText = "ffffff",
+      colorBackground = "261a0f", colorTitles = "00ff00" },
+    Other = { colorPreset = "anotherledger", colorSurface = "362416" } },
+    colorPresets = { { name = "Mine", base = "anotherledger", colors = { colorText = "123456" } } } }
+  ns.db = db
+  P.init(db, {})
+  h.eq(db.settings.colorPreset, "graphite")
+  h.eq(db.settings.colorText, nil) -- the old preset's color follows the preset
+  h.eq(db.settings.colorBackground, nil)
+  h.eq(O.get(db, "colorBackground"), "17181b")
+  h.eq(O.get(db, "colorText"), "ececec")
+  -- a color edited on top is kept (and the preset shows it as edited)
+  h.eq(db.settings.colorTitles, "00ff00")
+  h.eq(O.presetEdited(db.settings), true)
+  -- the profile that is not in use was migrated too
+  h.eq(db.profiles.Other, { colorPreset = "graphite" })
+  -- an own preset on it stands on Graphite
+  h.eq(db.colorPresets[1].base, "graphite")
+  h.eq(O.basePreset("user:Mine"), "graphite")
+  ns.db = nil
+end)
+
+h.test("decode: a string made on the AnotherLedger preset reads as Graphite", function()
+  local back, taken = P.decode("LP1:alpha=0.5;colorPreset=anotherledger;skin=classic")
+  h.eq(back, { alpha = 0.5, colorPreset = "graphite", skin = "classic" })
+  h.eq(taken, 3)
+  -- its own colors (as written by hand) go, an edited one stays
+  back = P.decode("LP1:colorPreset=anotherledger;colorText=ffffff;colorVendor=ff0000")
+  h.eq(back, { colorPreset = "graphite", colorVendor = "ff0000", skin = "modern" })
+  -- no color preset at all is still the old default, Polaris
+  h.eq(P.decode("LP1:alpha=0.5").colorPreset, "polaris")
+end)
