@@ -688,4 +688,13 @@ ns.Locale.register("deDE", {
   ["Shape of every button: Bronze is shaded, Raised has a light top and a dark bottom edge, Flat is one color with a thin edge, Blizzard is the game's red button."] = "Form aller Knöpfe: Bronze ist schattiert, Erhaben hat oben eine helle und unten eine dunkle Kante, Flach ist einfarbig mit dünnem Rand, Blizzard ist der rote Knopf des Spiels.",
   ["Lines between the rows, under the tabs and above Top finds. Zebra shades every other row instead of lines between them."] = "Linien zwischen den Zeilen, unter den Tabs und über Beste Funde. Zebra tönt jede zweite Zeile, statt Linien dazwischen zu ziehen.",
   ["Draws a darker sunken box behind the list rows."] = "Zeichnet einen dunkleren, vertieften Kasten hinter die Listenzeilen.",
+
+  -- Stat tiles and footer bar (skin Graphite, Session tab)
+  ["Goal"] = "Ziel",
+  ["Loot"] = "Beute",
+  ["Running"] = "Läuft",
+  ["of %s"] = "von %s",
+  ["raw"] = "roh",
+  ["Zone: "] = "Gebiet: ",
+  ["Best today: "] = "Bestwert heute: ",
 })

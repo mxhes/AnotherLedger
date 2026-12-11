@@ -400,10 +400,18 @@ local function build(db)
   -- Top finds box at the very bottom, under the summaries; collapsed (hidden,
   -- ~0 high) until Summary sizes it. Stack from the bottom: topBox, footer
   -- (the three summaries), list area, header.
+  -- Under it the status bar (skin Graphite, Session tab; UI/StatGrid.lua):
+  -- the window's very bottom strip, collapsed like the Top finds box.
+  local statusBar = CreateFrame("Frame", nil, frame)
+  statusBar:SetHeight(TOPBOX_EMPTY)
+  statusBar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", inset, inset)
+  statusBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+  statusBar:Hide()
+
   local topBox = CreateFrame("Frame", nil, frame)
   topBox:SetHeight(TOPBOX_EMPTY)
-  topBox:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", inset, inset)
-  topBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+  topBox:SetPoint("BOTTOMLEFT", statusBar, "TOPLEFT", 0, 0)
+  topBox:SetPoint("BOTTOMRIGHT", statusBar, "TOPRIGHT", 0, 0)
   topBox:Hide()
 
   local footer = CreateFrame("Frame", nil, frame)
@@ -500,6 +508,7 @@ local function build(db)
 
   frame.header = header
   frame.topBox = topBox
+  frame.statusBar = statusBar
   frame.listArea = listArea
   frame.listBox = listBox
   ns.UI.Widgets.onSkin(Window.applyListBox)
@@ -647,7 +656,7 @@ function Window.applySizes()
 end
 
 -- The optional parts shown right now: sub-tab row, Daily farm row, Top finds.
-local optionalRows = { subtab = false, farm = false, topBox = false }
+local optionalRows = { subtab = false, farm = false, topBox = false, statusBar = false }
 
 -- Pure. Which parts of the window a mode shows. Full: the filter and tab rows,
 -- list and footer (the Daily farm row, sub-tab row and Top finds follow their
@@ -726,6 +735,7 @@ function Window.applyMode(mode)
   frame.listArea:SetShown(parts.listArea)
   frame.footer:SetShown(parts.footer)
   frame.topBox:SetShown(full and optionalRows.topBox)
+  frame.statusBar:SetShown(full and optionalRows.statusBar)
   frame.compact:SetShown(parts.compact)
   Window.applyListBox()
   applyHeaderHeight()
@@ -812,6 +822,22 @@ function Window.setTopBoxHeight(h)
   else
     frame.topBox:SetHeight(h)
     frame.topBox:SetShown(not compact())
+  end
+end
+
+-- Resizes the status bar under Top finds (the Session tab's zone and best
+-- today in skin Graphite); 0 collapses it. The Top finds box sits on it.
+function Window.setStatusBarHeight(h)
+  local frame = Window.frame
+  if not frame or not frame.statusBar then return end
+  h = tonumber(h) or 0
+  optionalRows.statusBar = h > 0
+  if h <= 0 then
+    frame.statusBar:SetHeight(TOPBOX_EMPTY)
+    frame.statusBar:Hide()
+  else
+    frame.statusBar:SetHeight(h)
+    frame.statusBar:SetShown(not compact())
   end
 end
 

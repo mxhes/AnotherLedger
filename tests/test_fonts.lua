@@ -73,6 +73,39 @@ h.test("Fonts.install: a larger totals size grows the footer table and the minim
   h.eq(s.minHeight, ns.UI.Summary.requiredWindowHeight())
 end)
 
+h.test("Fonts.install: the stat tile fonts have their own px size and follow the totals size", function()
+  local ns = load()
+  local created = {}
+  _G.CreateFont = function(name)
+    local f = {}
+    function f:CopyFontObject() end
+    function f:GetFont() return "file.ttf", 12, "" end
+    function f:SetFont(file, size, flags) self.file, self.size, self.flags = file, size, flags end
+    created[name] = f
+    return f
+  end
+  _G.GameFontHighlight, _G.GameFontHighlightSmall = _G.CreateFont("a"), _G.CreateFont("b")
+  local ok, err = pcall(function()
+    ns.UI.Fonts.install({ settings = {} })
+  end)
+  assert(ok, err)
+  local s = ns.Theme.sizes
+  h.eq(ns.Theme.fonts.statValue, "AnotherLedgerStatValue")
+  h.eq(created.AnotherLedgerStatValue.size, 22)
+  h.eq(created.AnotherLedgerStatValue.file, ns.Theme.fontFiles.interSemiBold) -- pinned semibold
+  h.eq(created.AnotherLedgerStatLabel.size, 10)
+  h.eq(created.AnotherLedgerStatSub.size, 11)
+  h.eq(created.AnotherLedgerStatSub.file ~= ns.Theme.fontFiles.interSemiBold, true)
+  h.eq(s.statValueHeight, 24)
+  -- a larger totals size scales the fonts and the tile heights
+  ns.UI.Fonts.applySizes({ settings = { fontSizeTotals = 15 } })
+  _G.CreateFont, _G.GameFontHighlight, _G.GameFontHighlightSmall = nil, nil, nil
+  h.near(created.AnotherLedgerStatValue.size, 22 * 15 / 12)
+  h.eq(s.statValueHeight, 30) -- 24 * 15 / 12
+  h.eq(s.statBarHeight, 30)
+  h.eq(s.statLabelHeight, 15)
+end)
+
 h.test("Fonts.install: the largest totals size widens the table columns and the minimum width", function()
   local ns = load()
   _G.CreateFont = function()

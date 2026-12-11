@@ -5224,7 +5224,7 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   local ns, T = ctx.ns, ctx.ns.Theme
   h.eq(ns.Options.get(ns.db, "skin"), "modern")
   h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-    headerBar = false, filledTags = false, topCards = false })
+    headerBar = false, filledTags = false, topCards = false, statTiles = false })
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
@@ -5344,6 +5344,126 @@ h.test("wiring: Graphite draws filled source chips and Top finds cards; the othe
   L.refresh()
   h.eq(L.list.pool[1].srcBox.filled, false)
   h.eq(s.rows[1].plain:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: Graphite shows stat tiles and a status bar on the Session tab only; the other skins keep the table", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, W, ST, s = ns.UI.Ledger, ns.UI.Window, ns.StatTiles, ns.UI.Summary.instance
+  local frame = W.frame
+  L.refresh()
+  -- Modern: the value table, no tiles, no status bar
+  h.eq(s.layout.tiles, nil)
+  h.eq(s.cells.total.frame:IsShown(), true); h.eq(s.titles.frame:IsShown(), true)
+  h.eq(s.grid.block:IsShown(), false)
+  h.eq(frame.statusBar:IsShown(), false)
+  h.eq(frame.footer._h, ns.UI.Summary.tableLayout(L.view).height)
+  -- Graphite: tiles instead of the table
+  ns.Options.pick(ns.db, "skin", "graphite")
+  frame:SetSize(380, 520)
+  L.refresh()
+  h.eq(s.layout.tiles, "grid")
+  h.eq(s.grid.block:IsShown(), true)
+  h.eq(s.cells.total.frame:IsShown(), false); h.eq(s.cells.items.frame:IsShown(), false)
+  h.eq(s.titles.frame:IsShown(), false)
+  h.eq(frame.footer._h, s.layout.height)
+  local tiles = s.grid.tiles
+  h.eq(tiles[1].label:GetText(), "GOLD/H")
+  h.eq(tiles[2].label:GetText(), "SESSION")
+  h.eq(tiles[3].label:GetText(), "TOTAL")
+  h.eq(tiles[4].label:GetText(), "LOOT")
+  h.eq(tiles[2].text:GetText(), "00:00:00")
+  h.eq(tiles[2].sub:GetText():find(ns.L["Running"], 1, true) ~= nil, true)
+  h.eq(tiles[4].text:GetText(), "4") -- 3 + 1 items looted
+  for i = 1, 4 do h.eq(tiles[i].frame:IsShown(), true) end
+  h.eq(tiles[1].frame._w > 100, true) -- a column of the 300 px footer (the fakes' width)
+  -- the status bar sits under Top finds with the zone and best today (em dash: no rate yet)
+  h.eq(frame.statusBar:IsShown(), true); h.eq(frame.statusBar._h, T.sizes.statBarHeight)
+  h.eq(s.grid.bar.zoneLabel:GetText(), ns.L["Zone: "])
+  h.eq(s.grid.bar.bestLabel:GetText(), ns.L["Best today: "])
+  h.eq(s.grid.bar.suffix:GetText(), "")
+  -- a zone change shows on the next draw; the clock tick updates the tiles
+  ns.session.at = { zone = "Waking Shores", sub = "Waking Shores" }
+  L.refresh()
+  h.eq(s.grid.bar.zone:GetText(), "Waking Shores")
+  h.eq(s.layout.gridHeight, ST.gridHeight("grid", false))
+  -- a goal replaces the item count and makes the grid's second row taller
+  ns.Options.set(ns.db, "goalGold", 1000)
+  L.refresh()
+  h.eq(tiles[4].label:GetText(), "GOAL")
+  h.eq(tiles[4].track:IsShown(), true)
+  h.eq(s.layout.gridHeight, ST.gridHeight("grid", true))
+  h.eq(frame.footer._h, s.layout.height)
+  ns.Options.set(ns.db, "goalGold", 0)
+  -- unpriced items: the notes line stays under the tiles and still lists them first on click
+  L.refresh()
+  h.eq(s.layout.notes, ns.UI.Summary.notesText(L.view) ~= nil)
+  -- a short window: one row of four small tiles, the minimum height unchanged
+  frame:SetSize(380, T.sizes.minHeight)
+  L.refresh()
+  h.eq(s.layout.tiles, "row")
+  h.eq(s.layout.gridHeight, ST.tileHeight("row"))
+  h.eq(frame.footer._h, s.layout.height)
+  h.eq(tiles[1].sub:IsShown(), false); h.eq(tiles[1].track:IsShown(), false)
+  h.eq(tiles[1].frame._h, ST.tileHeight("row"))
+  h.eq(T.sizes.minHeight, ns.UI.Summary.requiredWindowHeight())
+  h.eq(T.sizes.minHeight, 24 + 84 + ns.UI.Summary.topBoxHeight(3) + 4 * T.sizes.rowHeight + 72)
+  frame:SetSize(380, 520)
+  L.refresh()
+  h.eq(s.layout.tiles, "grid")
+  -- the other tabs keep the table (and have no status bar)
+  L.setTab("history")
+  h.eq(s.layout.tiles, nil)
+  h.eq(s.cells.total.frame:IsShown(), true); h.eq(s.titles.frame:IsShown(), true)
+  h.eq(s.grid.block:IsShown(), false)
+  h.eq(frame.statusBar:IsShown(), false)
+  h.eq(frame.footer._h, ns.UI.Summary.tableLayout(L.view).height)
+  L.setTab("inventory")
+  h.eq(s.layout.tiles, nil); h.eq(s.grid.block:IsShown(), false)
+  L.setTab("session")
+  h.eq(s.layout.tiles, "grid"); h.eq(frame.statusBar:IsShown(), true)
+  -- back to Modern at once, and to Graphite again, without leftovers
+  ns.Options.pick(ns.db, "skin", "modern")
+  L.refresh()
+  h.eq(s.layout.tiles, nil)
+  h.eq(s.cells.total.frame:IsShown(), true); h.eq(s.grid.block:IsShown(), false)
+  h.eq(frame.statusBar:IsShown(), false)
+  h.eq(frame.footer._h, ns.UI.Summary.tableLayout(L.view).height)
+  h.eq(T.sizes.minHeight, 388)
+  ns.Options.pick(ns.db, "skin", "graphite")
+  frame:SetSize(380, 520) -- the fake screen is 300 px high: the pick clamped the window
+  L.refresh()
+  h.eq(s.layout.tiles, "grid"); h.eq(frame.statusBar:IsShown(), true)
+  ns.Options.pick(ns.db, "skin", "blizzard")
+  L.refresh()
+  h.eq(s.layout.tiles, nil); h.eq(frame.statusBar:IsShown(), false)
+  -- compact mode hides the bar with the rest of the full layout
+  ns.Options.pick(ns.db, "skin", "graphite")
+  slash(ctx, "compact")
+  h.eq(frame.statusBar:IsShown(), false)
+  slash(ctx, "compact")
+  h.eq(frame.statusBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the Graphite status bar's best today counts today's saved sessions and the running one", function()
+  local ctx = boot({ now = 1796000000 })
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  local L, ST, s = ns.UI.Ledger, ns.StatTiles, ns.UI.Summary.instance
+  ns.Options.pick(ns.db, "skin", "graphite")
+  local now = ctx.now
+  ns.chardb.history = { { startedAt = now - 3600, elapsed = 3600, gold = 0, nItems = 1, vendor = 300 * 10000,
+    ah = 300 * 10000, best = 300 * 10000, items = {} } }
+  ns.History.changed()
+  L.refresh()
+  h.eq(s.grid.bar.suffix:GetText(), "/h")
+  h.eq(s.grid.bar.best.full:find("300", 1, true) ~= nil, true)
+  h.eq(ST.bestSaved(ns.chardb.history, { now = now, dateFn = os.date, includeGold = true, questGold = true }), 300 * 10000)
   h.eq(ctx.errors, {})
 end)
 

@@ -21,8 +21,11 @@ ns.UI.Fonts = Fonts
 -- keys (pixel heights) that scale with it.
 Fonts.GROUPS = {
   { option = "fontSizeRows", nominal = 12, fonts = { "body", "rowSmall", "sourceTag", "chipTag" }, sizes = { "rowHeight", "iconSize" } },
-  { option = "fontSizeTotals", nominal = 12, fonts = { "summary", "summaryMarker", "topRow", "topCardBold" },
-    sizes = { "footerRowHeight", "footerNoteHeight", "topRowHeight", "topCardHeight", "topCardIcon" } },
+  { option = "fontSizeTotals", nominal = 12,
+    fonts = { "summary", "summaryMarker", "topRow", "topCardBold", "statLabel", "statValue", "statValueSmall",
+      "statSub", "statBar", "statBarBold" },
+    sizes = { "footerRowHeight", "footerNoteHeight", "topRowHeight", "topCardHeight", "topCardIcon",
+      "statLabelHeight", "statValueHeight", "statValueSmallHeight", "statSubHeight", "statBarHeight" } },
   { option = "fontSizeTitles", nominal = 16, fonts = { "topHeader" }, sizes = { "topHeaderHeight" } },
 }
 
@@ -201,6 +204,9 @@ local function ownFont(key, baseName)
   font:CopyFontObject(base)
   local file, size, flags = base:GetFont()
   if not (file and size) then return nil end
+  -- A font with a px size of its own (Theme.fontPx) only borrows the file.
+  local own = ns.Theme.fontPx and ns.Theme.fontPx[key]
+  if type(own) == "number" then size = own end
   local pinned = ns.Theme.fontFiles and ns.Theme.fontFiles[key] or nil
   objects[key] = { font = font, file = file, size = size, gameSize = size, flags = flags, pinned = pinned,
     shadow = gameShadow(base) }

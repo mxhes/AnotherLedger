@@ -55,6 +55,17 @@ Theme.fonts = {
   -- Name and value of a Top finds card (skin Graphite, Theme.style.topCards):
   -- the totals font's size in semibold.
   topCardBold = "GameFontHighlight",
+  -- Stat tiles and the footer bar of the Session tab (skin Graphite,
+  -- Theme.style.statTiles): label, value (big and, in the one-row layout,
+  -- small) and sub-line of a tile, and the bar's text. The px sizes are in
+  -- Theme.fontPx (the game font only lends its file); the labels and values
+  -- are semibold (Theme.fontFiles).
+  statLabel = "GameFontHighlightSmall",
+  statValue = "GameFontHighlight",
+  statValueSmall = "GameFontHighlight",
+  statSub = "GameFontHighlightSmall",
+  statBar = "GameFontHighlight",
+  statBarBold = "GameFontHighlight",
   -- Summary (footer table, Top finds): about 12 pt; column titles and the notes
   -- line stay small.
   summary = "GameFontHighlight",
@@ -84,6 +95,12 @@ Theme.fontFiles = {
 -- The Graphite chips and cards are semibold whatever the typeface says.
 Theme.fontFiles.chipTag = Theme.fontFiles.interSemiBold
 Theme.fontFiles.topCardBold = Theme.fontFiles.interSemiBold
+for _, key in ipairs({ "statLabel", "statValue", "statValueSmall", "statBarBold" }) do
+  Theme.fontFiles[key] = Theme.fontFiles.interSemiBold
+end
+-- Font objects with a px size of their own (the game font of the same key
+-- gives only the file); scaled by their group's size option (UI/Fonts.lua).
+Theme.fontPx = { statLabel = 10, statValue = 22, statValueSmall = 14, statSub = 11, statBar = 12, statBarBold = 12 }
 
 -- Dark leather look: a dark warm brown panel with light text and the real,
 -- bright game coin / quality colors. tests/test_theme.lua pins the contrast.
@@ -289,6 +306,10 @@ Theme.sizes = {
   -- + 4 list rows (4 * 30) + footer 72 = 388 (tests/test_summary.lua recomputes it).
   minHeight = 388,
   minListRows = 4,
+  -- The Session tab's two-row stat tiles (skin Graphite) need the list to keep
+  -- this many rows; a shorter window shows one row of small tiles instead
+  -- (Summary.tileMode).
+  statGridListRows = 3,
   -- Two text lines: name and Vendor, then Best (the better of AH and DE). The
   -- icon scales with the list text size (UI/Fonts.lua) like the row height.
   rowHeight = 30,
@@ -398,6 +419,25 @@ Theme.sizes = {
   chipPad = 6,
   chipPadY = 2,
   chipCapRatio = 0.73,
+  -- Stat tiles (skin Graphite, Theme.style.statTiles; Session tab): the line
+  -- heights of the label, the value (big, or small in the one-row layout)
+  -- and the sub-line, and the footer bar's height; they scale with the totals
+  -- font (UI/Fonts.lua). The rest is fixed: padding inside a tile, gap between
+  -- tiles (two rows / one row of four), the goal bar and its gap above, the
+  -- bar's padding and the gap between its zone and its best today.
+  statLabelHeight = 12,
+  statValueHeight = 24,
+  statValueSmallHeight = 18,
+  statSubHeight = 13,
+  statBarHeight = 24,
+  statPadX = 8,
+  statPadY = 5,
+  statGap = 6,
+  statGapSmall = 4,
+  statGoalBar = 6,
+  statGoalBarGap = 3,
+  statBarPad = 8,
+  statBarGap = 12,
   dividerHeight = 2,
   -- Estimated average glyph widths in FRIZQT (px) of the 12 pt summary font and
   -- the 10 pt marker font; Summary.tableWorstWidth() budgets with them.
@@ -650,7 +690,7 @@ Theme.skins = {
   -- title strip sits on a bar (`headerBar`, a property of the skin only).
   { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
     tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite",
-    headerBar = true, filledTags = true, topCards = true },
+    headerBar = true, filledTags = true, topCards = true, statTiles = true },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -734,9 +774,9 @@ Theme.blizzard = {
 -- The active picks; the options write them with Theme.setStyle.
 -- The skin-only flags (Theme.SKIN_FLAGS) are set by the skin option only, from
 -- the skin's own fields (Graphite has all of them), not by a part.
-Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards" }
+Theme.SKIN_FLAGS = { "headerBar", "filledTags", "topCards", "statTiles" }
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
-  headerBar = false, filledTags = false, topCards = false }
+  headerBar = false, filledTags = false, topCards = false, statTiles = false }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).

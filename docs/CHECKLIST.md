@@ -61,6 +61,37 @@ and remove both once it is confirmed.
   Live skin switching: the other skins show the plain lines again. Not run in
   the client yet.
 
+- [ ] **Graphite stat tiles and status bar** (Skin > Graphite, Session tab): the
+  footer table is replaced by four tiles. At the default size (380x520, also
+  with the Daily farm row showing) two rows: Gold/h (gold, the Total rate;
+  items/h and raw gold/h under it), Session (the clock; Running with a green
+  dot, Paused when stopped, Resting / Traveling with the city and travel
+  pause), Total (items plus raw gold; items and raw gold under it) and Loot
+  (item count and "N without AH price") or, with a Session goal (gold), Goal
+  (percent, a gold bar, "of 500g"; "Goal reached" at 100%). English and
+  German: nothing clipped at the default and the minimum width (350), a
+  long value like `12345g` still fits (the rounded amount takes over when the
+  exact one is too wide); the one-row tiles (value and label only) at the
+  minimum size. Shrink the window height: the tiles switch to one row of four
+  small ones, the list keeps its rows, the minimum height is still 414, and
+  growing the window brings the two rows back. The notes line (filtered,
+  unpriced, goal) stays under the tiles; clicking the unpriced count lists
+  those items first, again for the normal sort; hovering the tiles shows the
+  vendor / AH / best tooltip with the rates and the unpriced names. Option
+  Raw gold: Raw gold row (items/h and raw gold/h), Total only and the other
+  two (items only under Gold/h and Total); Count quest gold off; Coin icons
+  and Large amounts apply to every amount; the Totals text size option
+  scales the tiles and the bar (nothing clipped at the largest size). Start /
+  Stop and the city pause change the Session tile at once. The History,
+  Bags / Bank and Trade tabs keep the table and have no bottom bar. The
+  bottom bar (under Top finds, `buttonFill` with a line on top) shows
+  "Zone:" with the zone you are in (it updates within a few seconds of
+  changing zone, and when stopped at the next redraw) and "Best today:" with
+  the best gold per hour among today's saved sessions and the running one (a
+  dash before any session has a rate); the right end clears the resize grip;
+  a long zone name is cut. Switching skins back and forth leaves nothing
+  behind (the table returns, the bar is gone). Not run in the client yet.
+
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs

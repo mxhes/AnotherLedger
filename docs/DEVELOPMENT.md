@@ -51,6 +51,7 @@ only inside functions.
 | `View.lua` | the rows and totals a tab shows (Session, Inventory's Bags and Bank, History sessions), the compact view, the session CSV; its shared helpers are `View.internal` (only for the two files below) |
 | `ViewZones.lua` | History Zones and Mobs, the Daily farm pick, their CSV export, the drop index of the item tooltips |
 | `ViewTrade.lua` | the Trade tab's Items and Log views |
+| `StatTiles.lua` | the Graphite Session tab's tiles and status bar: texts, best today, heights (pure) |
 | `Waypoint.lua` | the farm spot as a `/way` line, TomTom waypoint or the game's map pin |
 | `Worth.lua` | pure: every character's saved net worth (`AnotherLedgerDB.worth`), the list and sum for All characters, `/al worth forget` |
 | `Stats.lua` | `/al stats`, pure: the estimated saved-file size of each part (History and its mob data, scan, Trade log, price cache, the character file, the rest) |
@@ -60,6 +61,7 @@ only inside functions.
 | `UI/Coins.lua` | amounts in gold / silver / copper columns (list, compact drops, footer, Top finds) |
 | `UI/Window.lua` | the frame: header rows, list area, footer, compact area, sizes per layout |
 | `UI/Rows.lua`, `UI/Header.lua`, `UI/Summary.lua`, `UI/FilterBar.lua` | list rows, header buttons and clock, footer table and Top finds, filter bar |
+| `UI/StatGrid.lua` | the Graphite stat tiles and the status bar (widgets) |
 | `UI/Tabs.lua` | tab registry and tab buttons |
 | `UI/DailyFarm.lua`, `UI/Compact.lua` | the Daily strip; the compact layout's body |
 | `UI/OptionsPanel.lua` | the options panel and the page in the game's options window |
@@ -245,7 +247,7 @@ Each of these is one call in one place; the UI never names them.
   never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
   Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
   Graphite skin also sets the skin-only flags `Theme.SKIN_FLAGS`
-  (`headerBar`, `filledTags`, `topCards`; `Theme.style` holds them, a skin
+  (`headerBar`, `filledTags`, `topCards`, `statTiles`; `Theme.style` holds them, a skin
   names the ones it has): properties of the skin, not parts (no option, not
   in `Options.SKIN_PARTS`, no "(edited)"). The `skin` option's `apply` writes
   all of them on every pick and at login (before the part options; a flag the
@@ -256,7 +258,8 @@ Each of these is one call in one place; the UI never names them.
   the Blizzard frame art is used; `Window.paintHeaderBar` (from `paintLook`)
   recolors it. `filledTags`: `Rows.setSourceTag` draws the source tags as
   filled chips (see "Source tags"). `topCards`: `UI/Summary.lua` draws the
-  Top finds as cards (see "Top finds cards"). `Summary.attach` registers a
+  Top finds as cards (see "Top finds cards"). `statTiles`: the Session tab's
+  footer shows stat tiles and a status bar (see "Stat tiles"). `Summary.attach` registers a
   `Widgets.onSkin` hook that, when `Summary.skinKey()` changed, runs
   `Fonts.applySizes` (the window minimum follows `requiredWindowHeight`) and
   `Ledger.relayout` (rows measure their tags again, cards are placed again).
@@ -765,6 +768,56 @@ Each of these is one call in one place; the UI never names them.
   (`Summary.topLines` passes `source`, `icon`, `hideTag`), the right edge
   `gripSize` clear of the window corner. The tooltip and the Shift / Ctrl-click
   stay on the row frame.
+- **Stat tiles and status bar** (skin Graphite, `Theme.style.statTiles`, Session tab
+  only): `Summary.useTiles(view)` swaps the footer table for the tiles; every
+  other tab and skin keeps the table. `Summary.tableLayout` then returns
+  `tiles` ("grid" or "row"), `rows = {}`, `rates = true` (the hover tooltip
+  keeps its vendor / AH / best sections and unpriced names), `gridHeight`,
+  `bar` and a `height` of the tiles plus the notes line, which stays under
+  them (`SetLayout` stacks it from `gridHeight`; the click that lists the
+  unpriced items first is unchanged). `StatTiles.build(view, session, now)`
+  (pure) reads the fields the table reads (`view.totals`, `gold`, `combined`,
+  `goal`, `rows`): Gold/h = `combined.bestPerHour` (the Total row's rate;
+  sub-line `totals.bestPerHour`, and `gold.perHour` when `Util.rawGold()` has
+  a Raw gold row), Session = `Session.elapsed` in the header's format
+  (`Header.formatElapsed`) with `StatTiles.sessionState` (running / paused /
+  resting / traveling), Total = `combined.best`, Goal = `View.goalPercent` /
+  `goalFraction` of `view.goal` (a minutes-only goal is not shown; the header
+  bar has it), else Loot = the sum of the non-currency rows' quantities (the
+  filtered list, like the Items value) and the unpriced count. Sub-line money
+  is `Money.format(Money.roundRate(...))`; the big value is a coin cell
+  (`UI/Coins`, so coin icons and large amounts apply) that falls back to the
+  rounded amount when the exact one does not fit the tile.
+  `UI/StatGrid.lua` draws it: four tiles (`buttonFill`, 1 px `divider` edge,
+  a goal bar in `goalLine` over a `divider` track; `StatGrid.rects` is the
+  pure geometry) in a block inside `Summary`'s table frame, which keeps the
+  mouse. Layout: `Summary.tileMode()` is "grid" (2x2, the second row taller by
+  the goal bar when a goal is set) while the window leaves the list
+  `Theme.sizes.statGridListRows` (3) rows, else "row" (one row of four small
+  tiles: value and label). It reads `Summary.window` (window and header
+  height, set in `Summary:Set` and by an `OnSizeChanged` hook that redraws
+  when the mode flips), so it is decided by the window, not by the footer it
+  changes. `Summary.requiredWindowHeight(mode, headerHeight)` is the one place
+  that knows the heights; without arguments it is the window minimum: the
+  table's 72 px footer still decides it, because one row of tiles plus the
+  status bar (`StatTiles.footerHeight("row")`) is lower, so Graphite stays at
+  414. All sizes are `Theme.sizes.stat*`; the fonts `Theme.fonts.stat*` have
+  px sizes in `Theme.fontPx` (`Fonts.ownFont` uses them instead of the game
+  font's size; label, big and small value, bar value are pinned semibold in
+  `Theme.fontFiles`) and are in the totals group of `Fonts.GROUPS`, so they
+  and the tile heights follow the "Totals text size" option. The status bar
+  is `Window.frame.statusBar` under the Top finds box (`Window.setStatusBarHeight`,
+  collapsed on the other tabs and in compact mode): zone and best today from
+  `StatTiles.footer(view, session, savedBest)`. The zone is
+  `session.at.zone` (kept by `Core.updatePlace`; it shows at the next redraw or
+  tick, there is no redraw on a zone event). `StatTiles.bestSaved(list, opts)`
+  is the best `History.perHour` among today's entries of this character's
+  saved sessions (value as the History rows have it: `History.totals` best
+  plus raw gold with the counting options; today = `opts.dateFn("%Y-%m-%d")`
+  of `startedAt`, after a cheap check that it is within the last day),
+  cached over `History.version`, the day and the options it reads; the
+  running session's Total rate counts too (`StatTiles.footer`). Letter
+  spacing of the capital labels is not possible in the client's fonts.
 - **Snap to grid** (`snapToGrid`): `Window.endDrag` runs the pure
   `Window.snapToGrid` with the Edit Mode grid spacing (lines through the screen
   center and every spacing from it, in UIParent units, converted to the

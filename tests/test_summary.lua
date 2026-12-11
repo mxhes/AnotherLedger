@@ -86,11 +86,12 @@ end)
 
 h.test("skinKey tells the Top finds and chip layouts apart", function()
   local T = ns.Theme
-  h.eq(S.skinKey(), "lines:tags")
-  T.setStyle("topCards", true); h.eq(S.skinKey(), "cards:tags")
-  T.setStyle("filledTags", true); h.eq(S.skinKey(), "cards:chips")
-  T.setStyle("topCards", false); T.setStyle("filledTags", false)
-  h.eq(S.skinKey(), "lines:tags")
+  h.eq(S.skinKey(), "lines:tags:table")
+  T.setStyle("topCards", true); h.eq(S.skinKey(), "cards:tags:table")
+  T.setStyle("filledTags", true); h.eq(S.skinKey(), "cards:chips:table")
+  T.setStyle("statTiles", true); h.eq(S.skinKey(), "cards:chips:tiles")
+  T.setStyle("topCards", false); T.setStyle("filledTags", false); T.setStyle("statTiles", false)
+  h.eq(S.skinKey(), "lines:tags:table")
 end)
 
 h.test("tableLayout: session, inventory, noCombined", function()

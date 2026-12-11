@@ -126,6 +126,17 @@ clock is stopped).
   sold on the auction house (soulbound, also gear bound by equipping it) and
   items nothing pays for are never marked or counted there.
 - **Top finds**: the three most valuable finds of the session.
+- **Graphite Session tab**: with the Graphite skin the Session tab shows four tiles in place of the table (the other tabs
+  keep it): **Gold/h** is the Total rate in gold, with the items per hour and the raw gold per hour under it (only the
+  items when Raw gold has no row of its own); **Session** is the clock, with Running, Paused (stopped), Resting or
+  Traveling under it; **Total** is the Total value (items plus raw gold as your options count them), with the items
+  and the raw gold under it; **Goal** shows how far the session goal is, with a bar and the goal under it, and
+  **Loot** takes its place without a goal: how many items you looted, and how many of them have no AH price. The note
+  line (filtered, unpriced items, goal) stays under the tiles; click the unpriced count to list those items first.
+  Hover the tiles for the vendor, auction and best split with the rates and the unpriced items. In a short window the
+  tiles become one row of four small ones (value and name only), so the list keeps its room. A bar at the very bottom
+  shows the **Zone** you are in and the **Best today**: the best gold per hour among today's saved sessions and the
+  running one (a dash until there is one).
 
 Amounts show with the game's coin icons (or as `12g 34s 56c`, see Options),
 gold, silver and copper each in its own column, so the coins line up down the
@@ -390,7 +401,8 @@ and a sunken list, like the game's profession windows.
 **Slate** is plain and square. **Graphite** is charcoal with one gold accent: flat buttons, plain lines, tabs that are
 labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Its
 Vendor, Auction and Destroy tags are small filled chips in capitals, and Top finds are slim cards with the item's icon
-(without **Item icons** the cards show no icon). The other skins keep the framed tags and the plain Top finds lines.
+(without **Item icons** the cards show no icon). On the Session tab the footer table is replaced by four stat tiles and a bar at the
+very bottom (see "Graphite Session tab" below). The other skins keep the framed tags, the plain Top finds lines and the table.
 Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After

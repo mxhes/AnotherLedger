@@ -5,7 +5,9 @@ local L = ns.L
 ns.UI = ns.UI or {}
 
 -- The footer value table (rows Items / Raw gold / Total, columns Value and per hour,
--- a notes line and a vendor / AH tooltip) and the Top finds block (topBox, at
+-- a notes line and a vendor / AH tooltip; in skin Graphite the Session tab shows
+-- the stat tiles of UI/StatGrid.lua in its place, with the same notes line and
+-- tooltip) and the Top finds block (topBox, at
 -- the bottom of the window under the footer; plain lines, or in skin Graphite
 -- (Theme.style.topCards) slim cards with the item icon and a filled source
 -- chip). Client-only widgets; every WoW
@@ -52,6 +54,7 @@ local L_SELL_SPLIT = L["Sell split"]
 local L_DESTROY = L["Destroy: "]
 local DASH = "\226\128\148" -- em dash (UTF-8)
 local MAX_TOP = 3
+local num = ns.Util.isNumber
 
 -- ---------------------------------------------------------------------------
 -- Pure helpers
@@ -114,12 +117,41 @@ function Summary.notesText(view, unpricedFirst)
   return table.concat(parts, SEP), orange
 end
 
+-- Pure. Whether the footer shows the stat tiles for `view`: skin Graphite
+-- (Theme.style.statTiles) and the Session tab. Every other tab, and every other
+-- skin, keeps the value table.
+function Summary.useTiles(view)
+  return ns.Theme.style.statTiles == true and (view or NONE).kind == "session"
+end
+
+-- The window's and its header's height as the last draw saw them (set by the
+-- widgets; false before the window exists).
+Summary.window = { height = false, header = false }
+
+-- Pure. The tiles' layout for a window as high as Summary.window says:
+-- "grid" (two rows of tiles) while the list keeps Theme.sizes.statGridListRows
+-- rows beside it, else "row" (one row of four small tiles).
+function Summary.tileMode()
+  local w = Summary.window
+  if not num(w.height) then return "grid" end
+  return w.height >= Summary.requiredWindowHeight("grid", w.header) and "grid" or "row"
+end
+
 -- Which rows, columns and lines the table shows for `view`, and its height.
 -- History and Zones show the same table as the Session tab: the listed
 -- sessions (or places) added up, with rates over their recorded time.
 function Summary.tableLayout(view)
   view = view or NONE
   local s = ns.Theme.sizes
+  -- Skin Graphite, Session tab: the stat tiles instead of the table. The notes
+  -- line stays under them and `rates` stays true for the tooltip.
+  if Summary.useTiles(view) then
+    local mode = Summary.tileMode()
+    local notes = Summary.notesText(view) ~= nil
+    local gridHeight = ns.StatTiles.gridHeight(mode, type(view.goal) == "table")
+    return { tiles = mode, rates = true, titles = false, rows = {}, notes = notes, gridHeight = gridHeight,
+      bar = s.statBarHeight, height = gridHeight + (notes and s.footerNoteHeight or 0) }
+  end
   local inventory = view.kind == "inventory"
   -- Mobs has no clock to divide by: no per hour column.
   local layout = { rates = not inventory and view.kind ~= "mobs" and not isTrade(view), titles = not inventory }
@@ -271,11 +303,22 @@ end
 -- Top finds
 
 -- Window height the list needs: chrome around the content, header, a full Top
--- finds block, `minListRows` rows and the full session footer table.
-function Summary.requiredWindowHeight()
+-- finds block, `minListRows` rows and the full session footer table. In skin
+-- Graphite the Session tab's tiles in one row plus the status bar are smaller
+-- than the table, so the minimum stays the table's.
+-- With `mode` "grid": the height from which the two-row tiles fit (the list
+-- keeps statGridListRows rows); `headerHeight` is the header as high as it is
+-- now (optional rows), default the three fixed rows.
+function Summary.requiredWindowHeight(mode, headerHeight)
   local s = ns.Theme.sizes
-  return 2 * (s.padding + 4) + s.headerHeight + Summary.topBoxHeight(MAX_TOP)
-    + s.minListRows * s.rowHeight + Summary.tableLayout(NONE).height
+  local chrome = 2 * (s.padding + 4) + (num(headerHeight) and headerHeight or s.headerHeight)
+    + Summary.topBoxHeight(MAX_TOP)
+  if mode == "grid" then return chrome + s.statGridListRows * s.rowHeight + ns.StatTiles.footerHeight("grid") end
+  local need = chrome + s.minListRows * s.rowHeight + Summary.tableLayout(NONE).height
+  if ns.Theme.style.statTiles == true then
+    need = math.max(need, chrome + s.minListRows * s.rowHeight + ns.StatTiles.footerHeight("row"))
+  end
+  return need
 end
 
 function Summary.topLines(top, formatMoney)
@@ -308,6 +351,7 @@ end
 function Summary.skinKey()
   local style = ns.Theme.style
   return (style.topCards == true and "cards" or "lines") .. ":" .. (style.filledTags == true and "chips" or "tags")
+    .. ":" .. (style.statTiles == true and "tiles" or "table")
 end
 
 -- Height of the Top finds block with `count` finds: the title, the finds as
@@ -428,6 +472,13 @@ function Summary.attach(topBox, footer)
   tbl:EnableMouse(true)
   summary.table = tbl
 
+  -- Skin Graphite, Session tab: the stat tiles (and the window's status bar)
+  -- in place of the table. They take no mouse: the table frame keeps the hover.
+  local win = ns.UI.Window and ns.UI.Window.frame
+  summary.grid = ns.UI.StatGrid and ns.UI.StatGrid.attach(tbl, footer, win and win.statusBar or nil) or false
+  summary.layout = {}
+  summary.session, summary.now = false, false
+
   local rateW = rateColumnWidth() -- recomputed by ApplySizes
   local function makeLine()
     local f = CreateFrame("Frame", nil, tbl)
@@ -531,7 +582,17 @@ function Summary.attach(topBox, footer)
     c.rate:SetShown(shown and rates)
   end
   function summary:SetLayout(layout)
-    local stack, y = {}, 0
+    -- The tiles take the top of the footer; the notes line comes under them.
+    local stack, y = {}, layout.gridHeight or 0
+    self.layout = layout
+    if self.grid then self.grid:SetShown(layout.tiles ~= nil) end
+    if ns.UI.Window and ns.UI.Window.setStatusBarHeight then
+      local bar = layout.tiles and layout.bar or 0
+      if bar ~= self.barHeight then
+        self.barHeight = bar
+        ns.UI.Window.setStatusBarHeight(bar)
+      end
+    end
     tbl:SetShown(layout.height > 0)
     titles.frame:SetShown(layout.titles)
     titles.value:SetShown(layout.titles)
@@ -589,8 +650,9 @@ function Summary.attach(topBox, footer)
     placeValue(titles.value, titles.frame, true)
     placeRate(titles.rate, titles.frame)
     for _, key in ipairs(Summary.ROWS) do placeRate(cells[key].rate, cells[key].frame) end
-    self.footerHeight, self.height = nil, nil
-    self:Set(self.view)
+    self.footerHeight, self.height, self.barHeight = nil, nil, nil
+    if self.grid then self.grid:ApplySizes() end
+    self:Set(self.view, self.session or nil, self.now or nil)
   end
 
   function summary:SetNotes(view)
@@ -695,6 +757,19 @@ function Summary.attach(topBox, footer)
 
   -- The amounts and rates of the table (the rates are the only texts that
   -- change with the clock; a tick redraws the values too, which is cheap).
+  -- The stat tiles and the status bar (skin Graphite, Session tab) from the
+  -- view, the session and the time; also on every clock tick.
+  function summary:SetTiles(view, session, now)
+    if not (self.grid and self.layout.tiles) then return end
+    local tiles = ns.StatTiles.build(view, session, now)
+    self.grid:SetTiles(tiles, self.layout.tiles)
+    local opts = { now = now, dateFn = type(date) == "function" and date or os.date,
+      includeGold = ns.Util.goldCounted(), questGold = ns.Util.questGoldCounted(),
+      ignored = ns.db and ns.db.ignored or nil }
+    local saved = ns.StatTiles.bestSaved(ns.chardb and ns.chardb.history, opts)
+    self.grid:SetBar(ns.StatTiles.footer(view, session, saved))
+  end
+
   function summary:SetValues(view)
     local texts = Summary.rowTexts(view)
     local values, rates = {}, {}
@@ -709,22 +784,35 @@ function Summary.attach(topBox, footer)
     ns.UI.Coins.align(rates)
   end
 
-  function summary:Set(view)
+  -- The window's and the header's height decide the tiles' layout.
+  local function readWindow()
+    local frame = ns.UI.Window and ns.UI.Window.frame
+    local w, header = Summary.window, frame and frame.header
+    local height, hh = frame and frame:GetHeight(), header and header:GetHeight()
+    w.height, w.header = num(height) and height or false, num(hh) and hh or false
+  end
+
+  function summary:Set(view, session, now)
     view = view or NONE
     self.view = view
+    if session then self.session, self.now = session, now end
+    readWindow()
     self:SetLayout(Summary.tableLayout(view))
     self:SetNotes(view)
     self:SetTop(view.top)
     self:SetValues(view)
+    self:SetTiles(view, self.session or nil, self.now or nil)
   end
 
   -- Ledger part: everything on a full refresh, only the amounts on a clock tick.
   local part = {}
-  function part:Update(view) summary:Set(view) end
+  function part:Update(view, session, now) summary:Set(view, session, now) end
   function part:Relayout() summary:ApplySizes() end
-  function part:Tick(view)
+  function part:Tick(view, session, now)
     summary.view = view or NONE
+    summary.session, summary.now = session or summary.session, now or summary.now
     summary:SetValues(summary.view)
+    summary:SetTiles(summary.view, summary.session or nil, summary.now or nil)
   end
   if ns.UI.Ledger then ns.UI.Ledger.register(part) end
 
@@ -733,6 +821,17 @@ function Summary.attach(topBox, footer)
     local entry = summary.rows[i]
     entry.frame:SetScript("OnSizeChanged", function()
       if summary.cards and entry.frame:IsShown() then layoutCard(entry, summary.cardValueW) end
+    end)
+  end
+
+  -- A taller or shorter window may switch the stat tiles between two rows and
+  -- one row of small tiles (Summary.tileMode): redraw when it does.
+  local frame = ns.UI.Window and ns.UI.Window.frame
+  if frame then
+    frame:HookScript("OnSizeChanged", function()
+      if not summary.layout.tiles then return end
+      readWindow()
+      if Summary.tileMode() ~= summary.layout.tiles then summary:Set(summary.view, summary.session or nil, summary.now or nil) end
     end)
   end
 

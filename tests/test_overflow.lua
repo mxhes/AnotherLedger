@@ -23,7 +23,7 @@ end
 
 local FILES = { "Util.lua", "Money.lua", "Theme.lua", "Tooltip.lua", "DB.lua", "Sources/Sources.lua",
   "Sources/TSM.lua", "Sources/Auctionator.lua", "Sources/Scan.lua", "Options.lua", "OptionsLook.lua",
-  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "UI/Summary.lua" }
+  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "StatTiles.lua", "UI/Summary.lua" }
 
 -- The addon loaded with the client language `loc`.
 local function loadAs(loc)
@@ -139,6 +139,25 @@ local function checkLocale(loc, problems)
   -- Column titles over the value (15 glyphs) and per hour (14) columns.
   if glyphs(L["Value"]) > 15 then fail(problems, loc, "column title", L["Value"], est(L["Value"], SUMMARY), 15 * SUMMARY) end
   if glyphs(L["per hour"]) > 14 then fail(problems, loc, "column title", L["per hour"], est(L["per hour"], SUMMARY), 14 * SUMMARY) end
+
+  -- Stat tiles (skin Graphite, Session tab) at the minimum width: the labels in
+  -- capitals (about a quarter wider than lower case) inside the small tile of
+  -- the one-row layout, the sub-lines inside a tile of the two-row layout, and
+  -- the status bar keeps room for a zone name beside "Zone:" and "Best today:".
+  local inner = S.minWidth - 2 * (S.padding + 4)
+  local smallTile = math.floor((inner - 3 * S.statGapSmall) / 4) - 2 * S.statPadX
+  for _, text in ipairs({ L["Gold/h"], L["Session"], L["Total"], L["Goal"], L["Loot"] }) do
+    local caps = ns.Util.upper(text)
+    if est(caps, small * 1.25) > smallTile then fail(problems, loc, "tile label", caps, est(caps, small * 1.25), smallTile) end
+  end
+  local wideTile = math.floor((inner - S.statGap) / 2) - 2 * S.statPadX
+  for _, text in ipairs({ "999g/h" .. " \194\183 " .. "999g/h " .. L["raw"], "999g \194\183 999g " .. L["raw"],
+    "99 " .. L[" without AH price"], string.format(L["of %s"], "9999g"), "\226\128\162 " .. L["Running"] }) do
+    if est(text, small) > wideTile then fail(problems, loc, "tile sub-line", text, est(text, small), wideTile) end
+  end
+  local bar = est(L["Zone: "], big) + est(L["Best today: "], big) + est("9999g/h", big * 1.2)
+    + S.statBarPad + 2 + S.gripSize + S.statBarGap
+  if inner - bar < 70 then fail(problems, loc, "status bar", L["Best today: "], bar, inner - 70) end
 end
 
 h.test("Overflow: every language fits the header, the option labels and the footer columns", function()
