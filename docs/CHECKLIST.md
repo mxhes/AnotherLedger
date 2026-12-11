@@ -14,6 +14,25 @@ and remove both once it is confirmed.
   out, and switching it back on counts it again (also for a session already in
   History). Not run in the client yet.
 
+- [ ] **Graphite skin** (Skin > Graphite, not the default yet): a `buttonFill`
+  bar sits behind the title row with a 2 px gold rule under it, in the full
+  and the compact layout; the title and the buttons (gear, close, mode) draw
+  over it and nothing moves or overlaps; the rule and fill follow the color
+  preset, single colors, Opacity and Brightness; switching to Modern or
+  Blizzard removes the bar at once, and after /reload with Graphite it is
+  there. The bar's square corners stay inside the rounded window corners, and
+  with Border changed to Round / Bevel / Thin it does not cover the edge. The
+  rule sits in the top 2 px of the filter row: no filter covers it. Not run in
+  the client yet.
+- [ ] **Underline tabs** (Tabs > Underline, also part of Graphite): labels only,
+  no fill when idle, hovered or chosen; the chosen tab has a 2 px gold
+  underline, one thin line runs under the whole tab row, and hovering lights
+  the label. Same in the sub-tab row and the options tabs. Not run in the
+  client yet.
+- [ ] **Graphite color preset**: text, hints, the three source tags (Vendor
+  yellow, Auction blue, Destroy red) and the gold accent are readable on the
+  window and on the buttons; the tooltips look right. Not run in the client yet.
+
 ## Release steps
 
 1. `main` is green: `lua tests/run.lua` passes locally and the `test` jobs

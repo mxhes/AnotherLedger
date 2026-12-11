@@ -231,16 +231,27 @@ Each of these is one call in one place; the UI never names them.
   Destroy labels in tooltips use `Theme.sourceColor(source)`
   (`Tooltip.money(..., source)`, `Rows.tooltipLines`, `Summary.tooltipLines`).
   The swatch opens the game picker through `Widgets.pickColor`.
-- **Skins**: `Theme.skins` (Modern, Blizzard, Classic, Forge, Slate) name one
+- **Skins**: `Theme.skins` (Modern, Graphite, Blizzard, Classic, Forge, Slate) name one
   choice per part of `Theme.skinParts` (border, buttons, lines, tabs) plus
-  `listBox`; Modern and Blizzard also name `font` and `preset`, which `picked` sets
+  `listBox`; Modern, Graphite and Blizzard also name `font` and `preset`, which `picked` sets
   (`fontFace`, then `Options.pick` of `colorPreset`, so the single colors
   follow). New profiles default to Modern (`DB.defaults.settings`); saved
   profiles keep their stored skin, font and preset. Border Rounded is a
   backdrop with the edge strip `Media/Skins/Rounded.tga`
   (`Theme.sizes.roundedEdge` / `roundedInset`). Tabs Pills (`Tabs.pillLook`)
   fill the selected tab with `buttonFill` and draw `tabBorderSelected` as a
-  `tabUnderline` line over one full base line. Lines Zebra draws dividers like
+  `tabUnderline` line over one full base line. Tabs Underline
+  (`Tabs.underlineLook`) share that shape and base line (`flatTabs()`) but
+  never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
+  Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
+  Graphite skin also sets `Theme.style.headerBar`, a property of the skin, not
+  a part (no option, not in `Options.SKIN_PARTS`, no "(edited)"): the `skin`
+  option's `apply` writes it on every pick and at login (before the part
+  options), and `Window.applyChrome` shows `frame.headerBar`, a `buttonFill`
+  strip behind header row 1 with a `goldLine` rule
+  (`Theme.sizes.headerBarInset` / `headerBarPad` / `headerBarRule`), unless
+  the Blizzard frame art is used; `Window.paintHeaderBar` (from `paintLook`)
+  recolors it. Lines Zebra draws dividers like
   Plain and makes the list rows drop their separators for a stripe on every
   second row (`Rows.striped`, `skinScales.zebra`). The options `skinBorder` ... `skinListBox` (`Options.SKIN_PARTS`)
   write `Theme.style` through `Theme.setStyle` and call

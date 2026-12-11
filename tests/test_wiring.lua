@@ -5223,11 +5223,13 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   fire(ctx, "CHAT_MSG_LOOT", "You receive loot: |cffffffff|Hitem:2592::::::::60:::::::::|h[Wool Cloth]|h|r.")
   local ns, T = ctx.ns, ctx.ns.Theme
   h.eq(ns.Options.get(ns.db, "skin"), "modern")
-  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills" })
+  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
+    headerBar = false })
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
   local win = ns.UI.Window.frame
+  h.eq(win.headerBar:IsShown(), false)
   h.eq(win._backdrop.edgeFile, T.textures.skinRounded)
   -- Pills: the selected tab has its underline, the line runs under every tab
   local tabs = ns.UI.Ledger.tabs
@@ -5240,6 +5242,36 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   h.eq(pool[1].separator:IsShown(), false)
   h.eq(pool[1].stripe:IsShown(), false)
   h.eq(pool[2].stripe:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: picking Graphite sets its parts, font, colors and header bar; Modern takes the bar away", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  ns.Options.pick(ns.db, "skin", "graphite")
+  h.eq(ns.Options.get(ns.db, "skinTabs"), "underline")
+  h.eq(ns.Options.get(ns.db, "skinLines"), "plain")
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
+  h.eq(T.style.tabs, "underline"); h.eq(T.style.headerBar, true)
+  h.eq(ns.Options.skinEdited(ns.db.settings), false)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  local win = ns.UI.Window.frame
+  h.eq(win.headerBar:IsShown(), true)
+  -- underline tabs: the chosen tab's underline, the line under every tab
+  local tabs = ns.UI.Ledger.tabs
+  h.eq(tabs.buttons.session.glow:IsShown(), true)
+  h.eq(tabs.buttons.inventory.glow:IsShown(), false)
+  h.eq(tabs.baseLeft:IsShown(), false); h.eq(tabs.baseRight:IsShown(), true)
+  -- the bar follows a color change and the compact layout
+  ns.Options.pick(ns.db, "colorPreset", "polaris")
+  h.eq(win.headerBar:IsShown(), true)
+  ns.Options.applyAll(ns.db)
+  h.eq(T.style.headerBar, true) -- a reload keeps it
+  ns.Options.pick(ns.db, "skin", "modern")
+  h.eq(T.style.headerBar, false)
+  h.eq(win.headerBar:IsShown(), false)
   h.eq(ctx.errors, {})
 end)
 

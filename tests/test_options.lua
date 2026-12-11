@@ -458,7 +458,7 @@ h.test("colorPreset is the first color option of Look: five presets and Save as 
   h.eq(first.type, "dropdown")
   local values = {}
   for _, c in ipairs(O.choices(first)) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", O.CUSTOM })
+  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "graphite", O.CUSTOM })
   h.eq(#first.label <= 24, true)
   h.eq(O.defaultFor("colorPreset"), "polaris")
   -- The save entry is never a stored value; the removed Parchment neither.
@@ -494,7 +494,7 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   -- listed after the built-in ones, before the save entry
   local values = {}
   for _, c in ipairs(O.choices(O.spec("colorPreset"))) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "user:Mine", O.CUSTOM })
+  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "graphite", "user:Mine", O.CUSTOM })
   -- another preset, then back: the own colors on the base's other colors
   O.pick(d, "colorPreset", "tsm")
   h.eq(d.settings.colorText, presetHex("tsm", "ink"))

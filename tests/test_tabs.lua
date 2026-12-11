@@ -63,6 +63,25 @@ h.test("Tabs.look: selected tab is gold with a glow, others dark with a tan edge
   h.eq(Tabs.look(true, true), sel)
 end)
 
+h.test("Tabs.underlineLook: labels and an underline, never a fill; Pills keep theirs", function()
+  local C, Tabs = ns.Theme.colors, ns.UI.Tabs
+  for _, sel in ipairs({ true, false }) do
+    for _, hov in ipairs({ true, false }) do
+      h.eq(Tabs.underlineLook(sel, hov).fillAlpha, 0, "no fill " .. tostring(sel) .. tostring(hov))
+    end
+  end
+  local sel = Tabs.underlineLook(true, false)
+  h.eq(sel.text, C.tabTextSelected); h.eq(sel.underline, C.tabBorderSelected)
+  local idle = Tabs.underlineLook(false, false)
+  h.eq(idle.text, C.tabText); h.eq(idle.underline, false)
+  local hov = Tabs.underlineLook(false, true)
+  h.eq(hov.text, C.tabTextSelected); h.eq(hov.underline, false)
+  -- Pills still fill the selected tab and half-fill a hovered one
+  h.eq(Tabs.pillLook(true, false).fillAlpha, 1)
+  h.eq(Tabs.pillLook(false, true).fillAlpha, 0.5)
+  h.eq(Tabs.pillLook(false, false).fillAlpha, 0)
+end)
+
 h.test("Tabs.buttonWidth: the theme width, wider for a long label", function()
   local S = ns.Theme.sizes
   local base = ns.Theme.widths.tab

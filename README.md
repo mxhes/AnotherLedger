@@ -367,6 +367,7 @@ lines and tabs, and whether the list sits in a darker sunken box.
 | Skin | Border | Buttons | Lines | Tabs | Sunken list |
 | --- | --- | --- | --- | --- | --- |
 | Modern | Rounded | Flat | Zebra | Pills | on |
+| Graphite | Rounded | Flat | Plain | Underline | on |
 | Blizzard | Blizzard | Blizzard | Zebra | Blizzard | on |
 | Classic | Round | Bronze | Gold | Folder | off |
 | Forge | Bevel | Raised | Groove | Folder | on |
@@ -386,7 +387,9 @@ tabs. The compact window wears the Game Menu's frame with the title on a
 plate. Picking Blizzard also sets the **Friz Quadrata** font and the
 **Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
-**Slate** is plain and square. With **Folder** tabs the **Border** decides their shape: **Round**
+**Slate** is plain and square. **Graphite** is charcoal with one gold accent: flat buttons, plain lines, tabs that are
+labels with a gold line under the chosen one, and a darker bar behind the title row with a gold line under it. Picking
+Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After
 updating the addon, restart the game once (not just /reload) so it finds the
@@ -396,8 +399,9 @@ new skin textures.
 tabs, the buttons and the scrollbar. **AnotherLedger** is the dark leather look,
 **Blizzard** is charcoal and bronze with muted gold titles and red buttons
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
-sky blue accents (the Modern skin's colors) and **TSM-style** is slate with a
-gold-orange accent. Item
+sky blue accents (the Modern skin's colors), **TSM-style** is slate with a
+gold-orange accent and **Graphite** is neutral charcoal with a gold accent and
+three clearly different Vendor, Auction and Destroy colors. Item
 quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
 **Button background** sets their color. After a preset you can

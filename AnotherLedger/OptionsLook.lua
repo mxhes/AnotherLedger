@@ -67,7 +67,7 @@ local refreshPanel = Options.refreshPanel
 local say = ns.Util.say
 
 -- Preset names shown in the panel (Theme.presets keep the English ones).
-local PRESET_LABELS = { midnight = L["Midnight"], tsm = L["TSM-style"] }
+local PRESET_LABELS = { midnight = L["Midnight"], tsm = L["TSM-style"], graphite = L["Graphite"] }
 
 -- The player's own color presets: AnotherLedgerDB.colorPresets (every
 -- profile sees them), a list of { name, base = a Theme.presets id, colors =
@@ -187,10 +187,10 @@ Options.SKIN_PARTS = {
 Options.skinTargets = {}
 for _, p in ipairs(Options.SKIN_PARTS) do Options.skinTargets[p[1]] = p[2] end
 
-local SKIN_LABELS = { modern = L["Modern"], blizzard = "Blizzard", classic = L["Classic"], forge = L["Forge"], slate = L["Slate"] }
+local SKIN_LABELS = { modern = L["Modern"], graphite = L["Graphite"], blizzard = "Blizzard", classic = L["Classic"], forge = L["Forge"], slate = L["Slate"] }
 local STYLE_LABELS = {
   rounded = L["Rounded"], round = L["Round"], bevel = L["Bevel"], thin = L["Thin"],
-  zebra = L["Zebra"], pills = L["Pills"], folder = L["Folder"],
+  zebra = L["Zebra"], pills = L["Pills"], underline = L["Underline"], folder = L["Folder"],
   flat = L["Flat"], bronze = L["Bronze"], raised = L["Raised"],
   gold = L["Gold"], groove = L["Groove"], plain = L["Plain"], dotted = L["Dotted"],
   blizzard = "Blizzard", -- a name: the same in every language
@@ -214,7 +214,7 @@ end
 Options.define({
   key = "skin", category = "look", type = "dropdown", label = L["Skin"], heading = L["Skin"],
   aliases = ns.Theme.removedSkins, -- a saved Gilded skin reads as Classic
-  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Modern and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
+  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Modern, Graphite and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
   choices = function()
     local out = {}
     for _, s in ipairs(ns.Theme.skins) do out[#out + 1] = { value = s.id, label = SKIN_LABELS[s.id] or s.label } end
@@ -225,6 +225,14 @@ Options.define({
     local text = s and (SKIN_LABELS[s.id] or s.label) or tostring(v)
     if ns.db and Options.skinEdited(ns.db.settings) then text = text .. L[" (edited)"] end
     return text
+  end,
+  -- The header bar is a property of the skin (Graphite), not a part: set on
+  -- every apply (a pick and a login), so a reload keeps it and another skin
+  -- takes it away. Options.applyAll runs this before the part options.
+  apply = function(v)
+    local T = ns.Theme
+    T.setStyle("headerBar", (T.skin(v) or {}).headerBar == true)
+    applySkin()
   end,
   -- Modern also brings its font and color preset (as if picked by hand, so
   -- the single colors follow the preset).
@@ -243,7 +251,7 @@ local SKIN_TOOLTIPS = {
   border = L["Frame of the window and the options. Round has rounded corners and tabs; Blizzard is the game's metal frame on stone; the others are square."],
   buttons = L["Shape of every button: Bronze is shaded, Raised has a light top and a dark bottom edge, Flat is one color with a thin edge, Blizzard is the game's red button."],
   lines = L["Lines between the rows, under the tabs and above Top finds. Zebra shades every other row instead of lines between them."],
-  tabs = L["Shape of the tabs: Pills are flat with a line under the chosen tab, Folder tabs have an edge like the border, Blizzard tabs are filled like the game's."],
+  tabs = L["Shape of the tabs: Pills are flat with a line under the chosen tab, Underline is labels only with a line under the chosen one, Folder tabs have an edge like the border, Blizzard tabs are filled like the game's."],
 }
 local SKIN_PART_LABELS = { border = L["Border"], buttons = L["Buttons"], lines = L["Lines"], tabs = L["Tabs"] }
 

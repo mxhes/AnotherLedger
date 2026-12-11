@@ -474,6 +474,17 @@ local function pills()
   return ns.Theme.style.tabs == "pills"
 end
 
+-- Tabs "underline": labels only, never a fill.
+local function underlined()
+  return ns.Theme.style.tabs == "underline"
+end
+
+-- The flat shapes (Pills, Underline): the height of the button, one line under
+-- the whole row and the selected tab's underline drawn with the glow.
+local function flatTabs()
+  return pills() or underlined()
+end
+
 -- Tabs "blizzard": square tabs with a fill of their own (stone tabs with a
 -- bronze edge, the chosen one gold), like the game's top tabs.
 local function blizzardTabs()
@@ -481,7 +492,7 @@ local function blizzardTabs()
 end
 
 local function edgeInset()
-  if pills() or blizzardTabs() or ns.Theme.style.border ~= "round" then return 0 end
+  if flatTabs() or blizzardTabs() or ns.Theme.style.border ~= "round" then return 0 end
   return math.floor(ns.Theme.sizes.tabEdge / 4)
 end
 
@@ -526,6 +537,17 @@ function Tabs.pillLook(selected, hovered)
     underline = false }
 end
 
+-- Pure. Tabs "underline": like Pills but never a fill, idle, hovered or
+-- selected; the selected tab has the underline, a hovered one only the lit
+-- label. Same shape as Tabs.pillLook.
+function Tabs.underlineLook(selected, hovered)
+  local c = ns.Theme.colors
+  if selected then
+    return { fill = c.buttonFill, fillAlpha = 0, text = c.tabTextSelected, underline = c.tabBorderSelected }
+  end
+  return { fill = c.buttonFill, fillAlpha = 0, text = hovered and c.tabTextSelected or c.tabText, underline = false }
+end
+
 -- One solid color over the whole texture (the glow's gradient undone).
 local function setSolid(tex, c)
   if tex.SetGradient and CreateColor then
@@ -538,11 +560,12 @@ local function setSolid(tex, c)
 end
 
 -- Edge and glow of one tab for the current border; Pills: a fill the height
--- of the button and the glow as the underline along its bottom.
+-- of the button and the glow as the underline along its bottom (Underline: the
+-- same, its fill never shown).
 local function shapeTab(b)
   local S = ns.Theme.sizes
   b.glow:ClearAllPoints()
-  if pills() then
+  if flatTabs() then
     b.skin:SetBackdrop({ bgFile = ns.Theme.textures.rowHighlight })
     b.skin:SetHeight(S.tabHeight)
     -- Right above the line under the tabs (Tabs.strip), which is drawn over them.
@@ -601,8 +624,8 @@ local function makeTab(row, label)
   b.isSelected, b.isHovered = false, false
 
   function b:ApplyLook()
-    if pills() then
-      local look = Tabs.pillLook(self.isSelected, self.isHovered)
+    if flatTabs() then
+      local look = (underlined() and Tabs.underlineLook or Tabs.pillLook)(self.isSelected, self.isHovered)
       self.skin:SetBackdropColor(look.fill[1], look.fill[2], look.fill[3], look.fillAlpha)
       W.setTextColor(self.label, look.text)
       if look.underline then setSolid(self.glow, look.underline) end
@@ -676,8 +699,8 @@ function Tabs.strip(row, items, onSelect)
     left:ClearAllPoints()
     right:ClearAllPoints()
     right:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
-    -- Pills: one line under every tab (the underline sits on it).
-    if not selectedButton or pills() then
+    -- Pills, Underline: one line under every tab (the underline sits on it).
+    if not selectedButton or flatTabs() then
       left:Hide()
       right:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
       return

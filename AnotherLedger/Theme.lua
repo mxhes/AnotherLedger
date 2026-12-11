@@ -237,6 +237,19 @@ Theme.presets = {
     tabBorder = "3a4a50", tabBorderHover = "8fa3a8", tabBorderSelected = "f0b429", tabGlow = "f0b429",
     tabText = "c8d0d2", tabTextSelected = "ffffff", scrollTrack = "c8d0d2", scrollThumb = "8fa3a8",
   }, { tipTitle = "f0b429", tipSection = "f0b429" }) },
+  { id = "graphite", label = "Graphite", colors = withTips({
+    ink = "ececec", stale = "ff8a4a", sectionTitle = "ececec", best = "f2b632", dailyFarm = "f2b632",
+    gold = "f2b632", goldLine = "f2b632", divider = "2e3036", rowSeparator = "2e3036",
+    flashNormal = "f2c96b", flashStrong = "f2b632",
+    panelTint = "17181b", panelBorder = "3a3d44", hint = "9aa0aa", columnTitle = "9aa0aa",
+    marketGood = "5fd35f", marketOk = "f2c14e", marketBad = "ff8a80",
+    tagVendor = "f2c14e", tagAh = "8cc4ff", tagDe = "ff9b8f",
+    buttonFill = "202227", buttonEdge = "3a3d44", buttonEdgeHover = "f2b632", buttonText = "ececec",
+    buttonTextDisabled = "6b6f78", buttonWarnEdge = "9e3d2b", buttonWarnEdgeHover = "e65c42",
+    buttonWarnText = "ffb39e", inputFill = "111214",
+    tabBorder = "2e3036", tabBorderHover = "6b6f78", tabBorderSelected = "f2b632", tabGlow = "f2b632",
+    tabText = "9aa0aa", tabTextSelected = "ececec", scrollTrack = "2e3036", scrollThumb = "6b6f78",
+  }, { tipTitle = "f2b632", tipSection = "f2b632", tipLabel = "b8bdc6" }) },
 }
 
 do -- AnotherLedger = the colors above, so it can never drift from them.
@@ -323,7 +336,14 @@ Theme.sizes = {
   tabHeight = 24,
   tabEdge = 12,
   tabGlowHeight = 12,
-  tabUnderline = 2, -- the selected tab's underline (tabs "pills")
+  tabUnderline = 2, -- the selected tab's underline (tabs "pills", "underline")
+  -- Header bar (skin Graphite): a strip behind the title row, from the window's
+  -- inner edge (headerBarInset, inside the border) to headerBarPad below the
+  -- row; the rule (headerBarRule high) is drawn along its bottom, so it sits
+  -- under the row and moves nothing.
+  headerBarInset = 4,
+  headerBarRule = 2,
+  headerBarPad = 2,
   tabTextPad = 10, -- space left and right of a label wider than widths.tab
   tabLine = 1, -- the line under the tab row (open below the selected tab)
   buttonGap = 2,
@@ -592,7 +612,7 @@ Theme.skinParts = {
   border = { "rounded", "round", "bevel", "thin", "blizzard" },
   buttons = { "bronze", "raised", "flat", "blizzard" },
   lines = { "zebra", "gold", "groove", "plain", "dotted" },
-  tabs = { "pills", "folder", "blizzard" },
+  tabs = { "pills", "underline", "folder", "blizzard" },
 }
 
 -- Modern is the default of new profiles; Classic is the look before it.
@@ -602,6 +622,10 @@ Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
     font = Theme.fontFiles.inter, preset = "polaris" },
+  -- Graphite: charcoal and gold; tabs are labels with an underline, and the
+  -- title strip sits on a bar (`headerBar`, a property of the skin only).
+  { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
+    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite", headerBar = true },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
@@ -681,7 +705,9 @@ Theme.blizzard = {
 }
 
 -- The active picks; the options write them with Theme.setStyle.
-Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills" }
+-- `headerBar` is set by the skin option only (Skin Graphite), not a part.
+Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills",
+  headerBar = false }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
 -- through `aliases`).
@@ -697,9 +723,9 @@ end
 
 -- Stores one pick; false (nothing stored) for an unknown part or value.
 function Theme.setStyle(part, value)
-  if part == "listBox" then
+  if part == "listBox" or part == "headerBar" then
     if type(value) ~= "boolean" then return false end
-    Theme.style.listBox = value
+    Theme.style[part] = value
     return true
   end
   local list = Theme.skinParts[part]

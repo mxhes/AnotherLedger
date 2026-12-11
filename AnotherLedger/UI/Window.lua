@@ -96,6 +96,7 @@ function Window.paintLook(frame)
   local bd = Window.scaledColor(T.scaleColor(T.colors.panelBorder, k), alpha)
   frame:SetBackdropBorderColor(bd[1], bd[2], bd[3], bd[4])
   ns.UI.Widgets.paintEdges(frame, bd)
+  Window.paintHeaderBar(frame)
   -- The game's metal frame (Blizzard border) fades with the window.
   ns.UI.Widgets.setArtAlpha(frame, alpha)
   local box = frame.listBox
@@ -118,6 +119,21 @@ function Window.paintLook(frame)
       box.edge[side]:SetVertexColor(c[1], c[2], c[3], c[4])
     end
   end
+end
+
+-- Header bar (skin Graphite, Theme.style.headerBar): colors of the strip behind
+-- the title row (the button fill) and its rule (the gold line), with the
+-- window's opacity and brightness. Runs from paintLook, so a color change
+-- recolors it.
+function Window.paintHeaderBar(frame)
+  local bar = frame and frame.headerBar
+  if type(bar) ~= "table" then return end
+  local T = theme()
+  local alpha, k = ns.Util.setting("alpha", 1), ns.Util.setting("brightness", 1)
+  local fill = Window.scaledColor(T.scaleColor(T.colors.buttonFill, k), alpha)
+  bar.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
+  local rule = Window.scaledColor(T.scaleColor(T.colors.goldLine, k), alpha)
+  bar.rule:SetVertexColor(rule[1], rule[2], rule[3], rule[4])
 end
 
 -- Option "skinListBox": the sunken box shows behind the list in the full
@@ -425,6 +441,27 @@ local function build(db)
   edge.right:SetPoint("TOPRIGHT", listBox, "TOPRIGHT", 0, 0); edge.right:SetPoint("BOTTOMRIGHT", listBox, "BOTTOMRIGHT", 0, 0)
   listBox.edge = edge
   listBox:Hide()
+
+  -- Header bar (skin Graphite, Window.applyChrome): a strip behind the title
+  -- row with a rule along its bottom. A child at the window's own level, so
+  -- the header and its rows draw over it; hidden unless the skin asks for it.
+  local headerBar = CreateFrame("Frame", nil, frame)
+  headerBar:SetFrameLevel(frame:GetFrameLevel())
+  headerBar:EnableMouse(false)
+  local barInset = T.sizes.headerBarInset
+  headerBar:SetPoint("TOPLEFT", frame, "TOPLEFT", barInset, -barInset)
+  headerBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -barInset, -barInset)
+  headerBar:SetPoint("BOTTOM", header.row1, "BOTTOM", 0, -T.sizes.headerBarPad)
+  headerBar.fill = headerBar:CreateTexture(nil, "BACKGROUND")
+  headerBar.fill:SetTexture(T.textures.rowHighlight)
+  headerBar.fill:SetAllPoints(headerBar)
+  headerBar.rule = headerBar:CreateTexture(nil, "BORDER")
+  headerBar.rule:SetTexture(T.textures.rowHighlight)
+  headerBar.rule:SetHeight(T.sizes.headerBarRule)
+  headerBar.rule:SetPoint("BOTTOMLEFT", headerBar, "BOTTOMLEFT", 0, 0)
+  headerBar.rule:SetPoint("BOTTOMRIGHT", headerBar, "BOTTOMRIGHT", 0, 0)
+  headerBar:Hide()
+  frame.headerBar = headerBar
 
   -- Compact mode body (UI/Compact.lua): under the title row, hidden in full.
   local compactArea = CreateFrame("Frame", nil, frame)
@@ -734,6 +771,11 @@ function Window.applyChrome()
     title:SetPoint("LEFT", h.row1, "LEFT", 0, 0)
     button:SetPoint("TOPLEFT", h.row1, "TOPLEFT", 0, 0)
     button:SetSize(S.titleButtonWidth, S.headerRowHeight)
+  end
+  -- Header bar (skin Graphite): not over the Blizzard frame art.
+  if type(frame.headerBar) == "table" then
+    frame.headerBar:SetShown(T.style.headerBar == true and not art)
+    Window.paintHeaderBar(frame)
   end
   local Header = ns.UI.Header
   if Header and type(Header.instance) == "table" then Header.instance:SetBar(art ~= nil and not isCompact, frame) end
