@@ -51,6 +51,7 @@ only inside functions.
 | `View.lua` | the rows and totals a tab shows (Session, Inventory's Bags and Bank, History sessions), the compact view, the session CSV; its shared helpers are `View.internal` (only for the two files below) |
 | `ViewZones.lua` | History Zones and Mobs, the Daily farm pick, their CSV export, the drop index of the item tooltips |
 | `ViewTrade.lua` | the Trade tab's Items and Log views |
+| `StatTiles.lua` | the Session tab's tiles and status bar: texts, best today, heights (pure) |
 | `Waypoint.lua` | the farm spot as a `/way` line, TomTom waypoint or the game's map pin |
 | `Worth.lua` | pure: every character's saved net worth (`AnotherLedgerDB.worth`), the list and sum for All characters, `/al worth forget` |
 | `Stats.lua` | `/al stats`, pure: the estimated saved-file size of each part (History and its mob data, scan, Trade log, price cache, the character file, the rest) |
@@ -60,13 +61,15 @@ only inside functions.
 | `UI/Coins.lua` | amounts in gold / silver / copper columns (list, compact drops, footer, Top finds) |
 | `UI/Window.lua` | the frame: header rows, list area, footer, compact area, sizes per layout |
 | `UI/Rows.lua`, `UI/Header.lua`, `UI/Summary.lua`, `UI/FilterBar.lua` | list rows, header buttons and clock, footer table and Top finds, filter bar |
+| `UI/StatGrid.lua` | the stat tiles and the status bar (widgets) |
+| `UI/ZoneRanking.lua` | the Zones period pills and ranking rows (header row 5; widgets and the pure fit rule) |
 | `UI/Tabs.lua` | tab registry and tab buttons |
 | `UI/DailyFarm.lua`, `UI/Compact.lua` | the Daily strip; the compact layout's body |
 | `UI/OptionsPanel.lua` | the options panel and the page in the game's options window |
 | `UI/Minimap.lua`, `UI/Broker.lua` | own minimap button; LibDataBroker source and LibDBIcon button |
 | `UI/ItemTooltip.lua` | drop chances in the game's item tooltips (hooked at login) |
 | `UI/ScanButton.lua` | the AnotherLedger scan button on the auction house window |
-| `UI/RowSwitch.lua` | switches at the right end of the sub-tab row: the Trade tab's 7 days / 30 days / All (`UI.TradePeriod`, db.tradePeriod) and History > Mobs' All / Mobs / Nodes (`UI.MobKind`, db.mobKind) |
+| `UI/RowSwitch.lua` | switches at the right end of the sub-tab row: the Trade tab's 7 days / 30 days / All (`UI.TradePeriod`, db.tradePeriod), History > Mobs' All / Mobs / Nodes (`UI.MobKind`, db.mobKind) and History > Zones' Today / 7 days / 30 days / All time (`UI.ZonePeriod`, `db.settings.zonePeriod`, saved with the profile) |
 | `UI/Export.lua` | the copy box (CSV, `/way` line) |
 | `UI/Ledger.lua` | controller: builds the view of the shown tab and feeds the parts |
 | `Core.lua` | events: login, loot capture, bank scan, redraw requests, session goals, zone sessions, rate samples; `Core.events` is the event table every Core file adds to; `Core.refreshUI` / `requestRefresh` / `dataChanged` for the other Core files |
@@ -77,7 +80,7 @@ only inside functions.
 | `CoreTrade.lua` | Core's Trade section: auction post / cancel hooks, the sold line, auction mails, player trades |
 | `Boot.lua` | loads last: `Core.init()` in the client (registers every handler of `Core.events`) |
 | `Bindings.xml` | key bindings (not in the `.toc`: the client loads it by name); each runs a `/al` command, names in `Slash.BINDINGS` |
-| `Media/Skins/*.tga` | skin textures (Dotted 8 x 2; Rounded 128 x 16 backdrop edge strip), grey-scale, tinted by the theme colors (`Theme.textures.skin*`) |
+| `Media/Skins/*.tga` | skin textures (Dotted 8 x 2; Rounded 128 x 16 backdrop edge strip; Round3/4/6 and RoundLine4/6, 16 x 16 rounded squares for `Widgets.roundedBox`), white or grey-scale, tinted by the theme colors (`Theme.textures.skin*`, `round*`) |
 | `Media/Fonts/` | Inter Regular and SemiBold (SIL Open Font License, `Inter-LICENSE.txt`); `Theme.fontFiles.inter*`, offered by the Font option, Inter is the Modern skin's font |
 | `Media/Logo.tga` | the logo (leather ledger book with the AL coin), 64 x 64 uncompressed 32-bit TGA: `## IconTexture`, the minimap and broker icon (`Theme.textures.logo`) |
 
@@ -85,7 +88,13 @@ The logo is drawn by `tools/render_logo.py` (repo root, Pillow, not packaged):
 `python tools/render_logo.py` writes `AnotherLedger/Media/Logo.tga` and the
 512 px `docs/logo.png` used by the README. Change the shapes or colors there
 and run it again; don't edit the images by hand. The skin textures come from
-`tools/render_skins.py` the same way (`--preview DIR` writes enlarged PNGs).
+`tools/render_skins.py` the same way (`--preview DIR` writes enlarged PNGs). It
+also draws the rounded-box textures: `Round<R>.tga` (R = 3, 4, 6) is a 16 x 16
+white rounded square of corner radius R texels with anti-aliased alpha,
+`RoundLine<R>.tga` (R = 4, 6) its 1 texel outline; one texel is one screen
+pixel. A new radius is a new file (`ROUND_BOX_RADII` / `ROUND_BOX_LINE_RADII`
+in the script, `Theme.textures.round*`, `Widgets.ROUND_FILL_RADII` /
+`ROUND_LINE_RADII`).
 It also holds the planned Grain / Leather window backgrounds (512 x 512, lit,
 tileable); `--backgrounds DIR` writes them outside the addon. They are not
 shipped yet: the window background is always flat (`Theme.backdropSpec`).
@@ -99,11 +108,19 @@ draws it. Nothing redraws while the window is hidden; it catches up on show.
 Each of these is one call in one place; the UI never names them.
 
 - **Option**: a default in `DB.defaults.settings`, then `Options.define({ key,
-  category, type, label, tooltip, ..., apply })` in `Options.lua`. `label` is
-  short (24 characters at most, a test checks it); `tooltip` says what it does
-  and is shown on hover with the default. `category` is `window`, `prices`,
-  `display` (tab List), `session`, `history`, `look` (fonts and colors) or
-  `profiles`. Types: `slider` (`min`, `max`, `step`, `format`), `dropdown`
+  category, section, type, label, tooltip, ..., apply })` in `Options.lua`.
+  `label` is short (24 characters at most, a test checks it) and may lean on
+  its section heading ("When AFK" under Clock pauses); `title` (optional) is the
+  full name the tooltip shows as its title; `tooltip` says what it does and is
+  shown on hover with the default. `category` is the page (`window`,
+  `session`, `gold`, `sources`, `list`, `history`, `look`, `profiles`;
+  `Options.CATEGORIES`) and `section` one of its sections (heading ids in
+  `Options.CATEGORIES[i].sections`; an unknown one lands in a last "Other"
+  section of the page, an unknown page on a last "Other" page). The order
+  inside a section is `Options.ORDER` (a key list), then definition order.
+  Buttons may be `warn = true` (the red look; Clear History, Reset profile,
+  Delete profile, still asking in their `action`) and `apart = true` (extra
+  space above, `Options.APART_GAP`). Types: `slider` (`min`, `max`, `step`, `format`), `dropdown`
   (`choices` list or function; `aliases` maps a removed saved value to its
   successor, as `Theme.removedSkins` turns a saved Gilded skin into Classic), `checkbox`, `number` (whole number, empty =
   unlimited, optional `zeroText`), `text`, `color` (`"rrggbb"`), `button`
@@ -124,8 +141,9 @@ Each of these is one call in one place; the UI never names them.
   panel then draws its block at `Theme.options.inactiveAlpha` (still usable)
   and `Options.tooltip` adds the reason as a warning line. A new kind of
   control is one factory in `Panel.WIDGETS` (`UI/OptionsPanel.lua`) plus its
-  height in `Options.HEIGHTS`. The panel's column width, gaps and control
-  sizes are `Theme.options`.
+  row height in `Options.HEIGHTS`. The panel's column width, gaps and control
+  sizes are `Theme.options`. Saved values never depend on `category` /
+  `section`.
 - **Price source**: a file in `Sources/` (in the `.toc` after
   `Sources\Sources.lua`) ending with `ns.Sources.register({ key, label, create
   = function(env, setting) return { name, get = function(itemID, link) ... end
@@ -174,8 +192,14 @@ Each of these is one call in one place; the UI never names them.
 ## How things work
 
 - **Color presets**: `Theme.presets` (`id`, `label`, `colors` = every
-  `Theme.colors` key except `Theme.FIXED_COLORS` as `"rrggbb"`). The
-  `anotherledger` entry is built from `Theme.colors` at load.
+  `Theme.colors` key except `Theme.FIXED_COLORS` as `"rrggbb"`). `Theme.colors`
+  are the Graphite colors (the base every preset falls back to) and the first
+  preset, `graphite`, is built from them at load, so it cannot drift. The
+  brown `anotherledger` preset was removed: `DB.migrateSettings` turns a
+  profile on it into `graphite` (see below); an unknown id applies the first
+  preset. Every skin names a `preset` (Classic, Forge and Slate: `graphite`),
+  which picking the skin applies. The defaults of the single colors in
+  `DB.defaults.settings` are Graphite's.
   `Theme.applyPreset(id)` sets them in place. The option `colorPreset` comes
   first in Colors, so `Options.applyAll` lays down the palette and the single
   colors go on top (its `apply` also re-applies the stored single colors).
@@ -207,13 +231,18 @@ Each of these is one call in one place; the UI never names them.
   `AnotherLedgerDB.profiles[name]` holds the
   options; `AnotherLedgerCharDB.profile` names the character's (Default when
   missing or deleted). At `ADDON_LOADED`, after `DB.migrateAccount`,
-  `Profiles.init` points `AnotherLedgerDB.settings` at the active profile (filled
+  `Profiles.init` first migrates every profile (`DB.migrateSettings`) and the
+  own color presets (`DB.migratePresets`), then points `AnotherLedgerDB.settings` at the active profile (filled
   with defaults except the single colors, whose default is the preset), so
   every `Options.get(ns.db, key)` reads it; at `PLAYER_LOGOUT`
   `Profiles.beforeLogout` clears that alias so the profile is saved once.
   The first login with profiles drops the old settings table
   (`profilesMigrated`). `Profiles.encode` / `decode`: `LP1:key=value;...`, only
-  values that differ from the default, booleans `t` / `f`, numbers in full,
+  values that differ from the default (except `skin` and `colorPreset`, always
+  written: the default skin changed twice, so a string says what it was made
+  with; `decode` reads a string without them as exported before Graphite, i.e.
+  `skin = "modern"`, `colorPreset = "polaris"`; `colorPreset=anotherledger` is
+  read as Graphite through `DB.migrateSettings`), booleans `t` / `f`, numbers in full,
   `% ; =` percent-encoded; decode takes a value only if `Options.normalize`
   keeps it as it is. The import paste box is `UI/Export.lua` in edit mode
   (`Export.edit(title, onAccept)`).
@@ -231,16 +260,56 @@ Each of these is one call in one place; the UI never names them.
   Destroy labels in tooltips use `Theme.sourceColor(source)`
   (`Tooltip.money(..., source)`, `Rows.tooltipLines`, `Summary.tooltipLines`).
   The swatch opens the game picker through `Widgets.pickColor`.
-- **Skins**: `Theme.skins` (Modern, Blizzard, Classic, Forge, Slate) name one
+- **Skins**: `Theme.skins` (Modern, Graphite, Blizzard, Classic, Forge, Slate) name one
   choice per part of `Theme.skinParts` (border, buttons, lines, tabs) plus
-  `listBox`; Modern and Blizzard also name `font` and `preset`, which `picked` sets
+  `listBox`; Modern, Graphite and Blizzard also name `font` and `preset`, which `picked` sets
   (`fontFace`, then `Options.pick` of `colorPreset`, so the single colors
-  follow). New profiles default to Modern (`DB.defaults.settings`); saved
-  profiles keep their stored skin, font and preset. Border Rounded is a
+  follow). New profiles default to Graphite (`DB.defaults.settings.skin` /
+  `colorPreset`, also the fallback of `Options.defaultFor`; `Theme.style`'s
+  initial values are only a start, `Options.applyAll` sets every pick at login).
+  `Profiles.point` fills a profile with the defaults except skin parts and
+  single colors, so every profile that was ever loaded has `skin` /
+  `colorPreset` / `fontFace` saved and keeps them (Modern stays Modern); only
+  an empty table (a new, reset or imported-without-skin profile) gets Graphite.
+  A copied profile keeps its skin. The wiring tests' `boot()` seeds an existing
+  Modern + Polaris profile unless `opts.fresh` (a brand-new install). Border Rounded is a
   backdrop with the edge strip `Media/Skins/Rounded.tga`
   (`Theme.sizes.roundedEdge` / `roundedInset`). Tabs Pills (`Tabs.pillLook`)
   fill the selected tab with `buttonFill` and draw `tabBorderSelected` as a
-  `tabUnderline` line over one full base line. Lines Zebra draws dividers like
+  `tabUnderline` line over one full base line. Tabs Underline
+  (`Tabs.underlineLook`) share that shape and base line (`flatTabs()`) but
+  never have a fill: `tabText` idle, `tabTextSelected` selected or hovered. The
+  Graphite color preset (`Theme.presets`) is charcoal with a gold accent. The
+  layout is the same in every skin (there are no layout flags: the former
+  `Theme.SKIN_FLAGS` are gone): filled source chips (see "Source tags"), Top
+  finds cards ("Top finds cards"), the Session stat tiles with a status bar
+  ("Stat tiles"), the compact strip with a footer bar ("Compact"), the Zones
+  period pills with ranking rows ("Zones period and ranking") and the header
+  bar. A skin only differs in its parts, font and color preset.
+  **Surface color and corners.** The color `surface` (option `colorSurface`,
+  every preset has one) fills tiles, cards, ranking rows, inactive pills, the
+  header bar and the status / footer bars; the chips have their own colors
+  (`Theme.chipFill`). Corners: the source chips are always rounded
+  (`chipRadius`); pills, cards, tiles, ranking rows and the rank chip are
+  rounded with the Rounded and Round borders and square with Bevel, Thin and
+  Blizzard. `Theme.surfaceRadius(kind)` (pure; kinds "chip", "pill", "card",
+  `Theme.radiusOf` for the nominal radius, `Theme.squareBorders`) reads
+  `Theme.style.border`; `Widgets.roundedBox(parent, layer, kind, edgeLayer)`
+  registers boxes made for a kind, and `Widgets.reshape()` (run by
+  `Widgets.applySkin`) gives each its current radius, so a border change
+  re-shapes them live. A square box draws only its center fill piece plus four
+  one pixel lines (`box.lines`). The header bar: `Window.applyChrome` shows
+  `frame.headerBar` (`surface` fill, `goldLine` rule,
+  `Theme.sizes.headerBarPad` / `headerBarRule`) unless the Blizzard frame art is
+  used; `Window.placeHeaderBar` anchors it at `Theme.headerBarInset(border)`
+  (inside the border's edge: Round and Blizzard from their own insets, Bevel
+  and Thin one past the deepest edge line, Rounded `sizes.headerBarInset`);
+  `Window.paintHeaderBar` (from `paintLook`) recolors it. **Fonts.** The chip,
+  tile, card, compact strip and status bar fonts follow `fontFace`
+  (`Theme.boldFonts`): Inter gives Inter SemiBold there, every other face
+  (also WoW's default) is used as it is (`Theme.boldFace`). The minimum window
+  heights are the same in every skin (414 full, 190 compact).
+  Lines Zebra draws dividers like
   Plain and makes the list rows drop their separators for a stripe on every
   second row (`Rows.striped`, `skinScales.zebra`). The options `skinBorder` ... `skinListBox` (`Options.SKIN_PARTS`)
   write `Theme.style` through `Theme.setStyle` and call
@@ -275,7 +344,13 @@ Each of these is one call in one place; the UI never names them.
   gold counts in the totals both come from the option `rawGold`
   (`Util.rawGold()` -> counted, row; `Util.goldCounted()`). `DB.migrateSettings`
   turns the old `includeGold` / `showFooterGold` booleans into it (in
-  `Profiles.point` and on profile import).
+  `Profiles.point` and on profile import). It also moves a profile with
+  `colorPreset = "anotherledger"` to `"graphite"` and removes the single colors
+  that still hold the old preset's values (they then follow Graphite); colors
+  the player changed on top stay (the preset shows "(edited)").
+  `DB.migratePresets` sets an own preset's `base = "anotherledger"` to
+  `"graphite"`. The `colorPreset` option also lists `anotherledger` in its
+  `aliases`.
 - **Item keys**: `LootParse.itemKey(link)` is the item ID for plain items and
   `"<id>:<sorted bonus IDs>"` for variants; every item map, the price cache and
   row keys use it. Price lookups take `(itemID, link)`.
@@ -499,7 +574,8 @@ Each of these is one call in one place; the UI never names them.
   `Ledger.tick` redraws it again. Valuations are kept least recently used
   first (`MAX_VALUATIONS`), so the shown one survives while the next is made.
   Valuing all of History with TSM in one frame raised "script ran too long".
-  Only an opened place or mob sorts
+  The Zones period (see "Zones period and ranking") keeps one more set of sums
+  per period next to these (`cache.periods`). Only an opened place or mob sorts
   its rows (`collect(items, opts, unsorted)`). `lua tests/bench_zones.lua
   [sessions]` times the views over a made-up History (not part of the run).
 - **History prices**: an entry keeps the unit prices its totals were made of
@@ -584,16 +660,41 @@ Each of these is one call in one place; the UI never names them.
   `Tabs.resolve` maps them to the tab and sub-tab, so `Ledger.setTab("bank")`
   and a saved `db.tab` from before open the sub-tab (the login rewrites
   `db.tab` / `db.subtab.inventory`).
-- **Option headings**: a spec's `heading` is drawn above it
-  (`Options.layout` returns `heads`); `newColumn` starts the next column, and
-  a section with one breaks its columns only there (Appearance: Colors).
-- **Options categories**: a list down the left side (`Panel.nav`, one button
-  per `Options.sections()` entry, colors from `Panel.navLook`: the chosen one
-  filled with a `tabBorderSelected` bar, the same for every skin), a divider,
-  then the section's options in two columns. The list is `Theme.options.navWidth`
-  wide or as wide as its longest label (`Panel.navWidth`).
+- **Options pages and sections**: `Options.sections()` returns the pages in
+  `Options.CATEGORIES` order, each `{ id, label, specs, groups }`; `groups` are
+  its sections `{ id, label, specs }` (empty ones left out). A list down the
+  left side (`Panel.nav`, one button per page, colors from `Panel.navLook`:
+  the chosen one filled with a `tabBorderSelected` bar, the same for every
+  skin), a divider, then the page's sections in two columns. The list is
+  `Theme.options.navWidth` wide or as wide as its longest label
+  (`Panel.navWidth`; the overflow test keeps English and German inside the
+  default width).
+- **Options panel layout** (pure, `Options.lua`): `Options.groupLayout(group)`
+  gives a section's height and the top of each row below its heading (rows
+  `Options.GAP` apart, an `apart` button `Options.APART_GAP` more).
+  `Options.balance(heights, columns, gap)` cuts the section heights, in order,
+  into at most `columns` runs of neighbors so the tallest column is as low as
+  possible (on a tie the left column is fuller): a section never splits and
+  the order reads top to bottom, left column first. `Options.pageLayout(groups,
+  columns)` returns the column and top of every section and row. A page that is
+  too tall for the screen makes the panel taller; there is no scrolling.
+- **Options rows** (`UI/OptionsPanel.lua`): one option per row, the label left
+  and the control right-aligned (`Panel.WIDGETS`): a dropdown is a
+  `Widgets.button` with `{ field = true, chevron = true }` (a small down arrow
+  in every skin; with the Blizzard buttons the arrow is always there), a slider
+  shows its value text right of the track (as wide as its longest value), a
+  number box is `Theme.options.numberBox` wide, an action button spans the
+  row. `Panel.heading` draws a section heading: the name in capitals
+  (`ns.Util.upper`, small font, `colors.gold`) over a 1 px `colors.divider` line.
+- **Switch** (`Widgets.switch(parent, text, width)`): the checkbox options.
+  The whole row, label and pill, is one button (`kind = "switch"`, `:SetChecked`
+  / `:GetChecked`, `onToggle(on)`, `onEnter` / `onLeave` for the tooltip). The
+  pill and the knob are `Widgets.roundedBox`es (a radius is clamped to the
+  box, so a small pill stays round); `Widgets.switchLook(on, hovered)` is the
+  pure look: track `goldLine` when on, `buttonEdge` (fainter, lit on hover)
+  when off, knob `panelTint`. Sizes: `Theme.options.switch*`.
 - **Options window height**: `Panel.tabbedHeight(section, columns, count)` per
-  section (at least the list's height);
+  page (at least the list's height);
   `tabbed.select` calls `tabbed.onResize`, which re-anchors a CENTER-placed
   panel by its TOP and sets the height. `db.optionsWindow` = `{ x, top }`
   (offset of the top edge's middle from the screen's top middle); an older
@@ -644,7 +745,51 @@ Each of these is one call in one place; the UI never names them.
   A drop's name carries its quantity in the hint color (`Compact.nameText`);
   an unpriced drop shows `?` like its list row (`Rows.rowText`). Option
   `compactIcons`: a texture before the name (`Rows.iconOf(row)`), the name
-  re-anchored after it on each update.
+  re-anchored after it on each update. `view.compact.zone` is `session.at.zone`.
+  **Stat strip** (every skin; `UI/Compact.lua`, drawn by `part:Update`; there
+  is no second compact body).
+  `Compact.applyLayout()` lays the body out for the area's size
+  and only when its key changed (`Compact.layoutKey`:
+  `strip:<cols>:<width>:<dropsTop>`; reset by `part:Relayout`, a skin change and
+  the area's `OnSizeChanged`, which redraws only when the key would change):
+  `layoutStrip(fit)`: `Compact.stripCols` (a label in
+  `Theme.fonts.compactStatLabel` and a `UI/Coins` cell in `compactStatValue`,
+  16 px semibold, the rounded amount when the exact one does not fit the
+  column), the `divider` line (`Compact.line`, also the goal bar's base) under
+  the strip, the drop rows 22 px (`compactChipRowHeight`) with a `rowSeparator`
+  rule under every row but the last visible (`drop.sep`), their tags filled
+  chips through `Rows.setSourceTag`, and the footer bar (`Compact.bar`:
+  `surface`, 1 px `divider` on top, `compactBar` font 11 px). Texts (pure):
+  `Compact.stripCells(c)` (GOLD/H = `perHour`, em dash as `rateText`; TOTAL;
+  15 MIN = `recent`, em dash before 15 min), `Compact.footerLeft(c, farm)`
+  (the Daily farm line through `DailyFarm.label`, else `c.zone`, else an em
+  dash) and `Compact.goalText(c)` ("Goal 76%" / "Goal reached", the gold goal
+  else the minutes goal, nil without). The drops title row shows only as the
+  reason the list is empty (`Compact.titleText`), at the drops' top. The
+  hover breakdown (`Compact.hover`) sits on the strip, or on the bar's right end
+  (`barRight`, at least `compactHoverMin` wide) when there is no strip;
+  `Compact.hint(c, true)` adds the goal's target ("76% of 500g"), as the strip
+  has no "/ 500g" after the total.
+  **Fit rule** (`Compact.fit(width, height, drops)`, pure, `drops` is the option):
+  `rest = 1 + compactDropsGap + max(drops, 1) * compactChipRowHeight
+  + compactBarHeight`. With the area at least `stripHeight + rest` high and
+  `2 * compactColMin + compactColGap` wide the columns show: three from
+  `3 * compactColMin + 2 * compactColGap` (192 + 16), else two. Lower, or too
+  narrow for two (down to `2 * compactColMin`), `cols = 1`: the one-line strip
+  (`Compact.lineHeight()` = value line + `2 * compactLinePad`, no label row):
+  `stripCols[1].cell` (gold per hour), its "/h" label, the "Total" label and
+  `stripCols[2].cell` chained left to right (the rounded amounts when the exact
+  ones do not fit); the 15 min rate is only in the hover. Only when even that
+  does not fit (a large font) there is no strip (`cols = 0`). The drops and
+  the bar never go. Without the strip the divider sits `compactGoalBarHeight`
+  from the top so the goal bar shows. Default body (260x210: 216x154) gets
+  three columns and four drops; at the minimum size (240x190: 216x134) with four
+  drops the one line (two drops or more height give the columns back).
+  `requiredHeight` counts the one line, the drops and the bar, and is
+  `compactMinHeight` (190) with four drops. The strip's line heights, the bar
+  height and `compactColMin` are in the totals group of `Fonts.GROUPS` (the
+  fonts too); the row height is fixed. `tests/test_overflow.lua` checks the three labels, a
+  five-digit amount and the bar's room at the minimum width in English and German.
 - **Hide worthless** (`hideWorthless` -> `opts.hideWorthless`): `collect` and
   the compact drops skip `row.worthless` rows; totals are unchanged (they are
   worth 0).
@@ -666,14 +811,16 @@ Each of these is one call in one place; the UI never names them.
   The automatic splits call `Core.resetSession` directly and never ask.
 - **Fonts**: `UI/Fonts.lua` makes the addon's own copies of the game fonts
   (`AnotherLedger<Key>`) in `Ledger.init`; typeface and px sizes change live and
-  the window re-lays itself out. The source tag font is pinned to Arial Narrow
-  (`Theme.fontFiles`). On retail `SetFont` returns nothing, so only an explicit
+  the window re-lays itself out. The chip, card, tile and compact strip fonts
+  (`Theme.boldFonts`) follow the typeface: with Inter they use Inter SemiBold
+  (`Theme.boldFace`, `Theme.fontFiles.interSemiBold`), with another face (and
+  WoW's default) that face itself. On retail `SetFont` returns nothing, so only an explicit
   `false` means a font cannot load.
 - **Font outline / shadow** (`fontOutline`, `fontShadow`): `Fonts.applyStyle`
   sets the outline flags (`Fonts.flags`; "none" keeps the game font's own
   flags) and the shadow (`Fonts.shadowOf`: the game font's shadow, saved at
   install, or 1 px black when it has none) on every own font object, the
-  pinned source tag font too. `setFace` uses the current outline, so a size or
+  bold fonts too. `setFace` uses the current outline, so a size or
   typeface change keeps it. An outline widens every glyph (about 1 px Thin,
   2 px Thick: `Theme.sizes.outlineGlyphPx`), so `Fonts.applySizes` adds that
   to the footer's glyph estimates (`summaryCharPx`, `markerCharPx`) and the
@@ -700,23 +847,165 @@ Each of these is one call in one place; the UI never names them.
   `Summary.rowTexts` and `Summary.topLines` hand over the number (`copper`,
   `valueCopper`, `rateCopper`) next to the text; a cell's `GetText` returns
   the whole amount as one text. The compact rate and total stay one text.
-- **Source tags** (Vendor / Auction / Destroy): one widget for the list rows
-  and the compact drops, `Rows.sourceTag` / `Rows.setSourceTag`. Four edge
-  textures in the source color (tracked, so a color option recolors them
-  live). A thin line drawn from a fractional screen position comes out 0, 1
-  or 2 px thick, so everything about the box is whole screen pixels: its size,
-  edge thickness (`rowTagEdge`) and text offset are computed in pixels
-  (`Widgets.pixelSize`, from `PixelUtil.GetPixelToUIUnitFactor`), and
-  `Widgets.snapPoint` anchors it and then moves it by less than a pixel onto
-  the grid (read back with `GetLeft` / `GetTop`). The window moves the boxes
-  off the grid again, so `Window.endDrag` redraws. Height
-  (`Rows.sourceBoxPixels`): font + `rowTagPadY` px above and below, one pixel
-  more when the letters (`rowTagCapRatio` of the font) would sit half a pixel
-  off; the text line sits at a whole pixel offset from the top. Width: the
-  widest tag (`Rows.sourceBoxWidth`, from `list.measured.source`, also kept as
+- **Source tags** (Vendor / Auction / Destroy): one widget for the list rows,
+  the Top finds cards and the compact drops, `Rows.sourceTag` /
+  `Rows.setSourceTag`, a filled chip in every skin. A thin line drawn from a
+  fractional screen position comes out 0, 1 or 2 px thick, so everything
+  about the box is whole screen pixels: its size and text offset are computed
+  in pixels (`Widgets.pixelSize`, from `PixelUtil.GetPixelToUIUnitFactor`),
+  and `Widgets.snapPoint` anchors it and then moves it by less than a pixel
+  onto the grid (read back with `GetLeft` / `GetTop`). The window moves the
+  boxes off the grid again, so `Window.endDrag` redraws. Height
+  (`Rows.chipPixels`): font + `chipPadY` px above and below, one pixel more
+  when the capitals (`chipCapRatio` of the font) would sit half a pixel off;
+  the text line sits at a whole pixel offset from the top. Width: the widest
+  chip (`Rows.sourceBoxWidth`, from `list.measured.source`, also kept as
   `Rows.widestSource` for the compact drops), text centered.
   `rowLineInset` keeps the box clear of the separator above the row; the
   separators are whole pixels thick too.
+  The chip has no edges, a `box.fill` in
+  `Theme.chipFill(color)` (the tag color `skinScales.chipMix` over
+  `panelTint`, opaque, set on every `setSourceTag` so a color change catches
+  up with the refresh), the text in capitals (`Rows.tagText`, `Util.upper`:
+  ASCII and the German umlauts) in the font `Theme.fonts.chipTag` (10 px,
+  a bold font, scaled by the list text size), padding `chipPad`, height `Rows.chipPixels` (`chipPadY`,
+  `chipCapRatio`), rounded corners (`Theme.sizes.chipRadius`; `box.fill` is a
+  `Widgets.roundedBox`, not a texture: `box.fill:SetColor(fc, 1, true)`). `list:Measure`
+  measures the widest chip text in the chip font, so all chips are as wide as
+  the widest and the values line up. The Top finds cards and the compact drops
+  use the same widget.
+- **Top finds cards** (every skin): each of the `MAX_TOP` rows of
+  `UI/Summary.lua` has a `card` frame (the former plain lines are gone). A card is `topCardHeight` high with `topCardGap` between cards
+  (`Summary.topBoxHeight`, hence `requiredWindowHeight` and the window
+  minimum, use them): `surface` fill (a box of kind "card" that follows the
+  border's corners, recolors live), the
+  `topCardIcon` item icon (`Rows.iconOf`) with a `topCardIconEdge` quality edge
+  (hidden without the option "Item icons"), the name in `Theme.fonts.topCardBold`
+  (a bold font) and `xN` in `hint` right after it (`layoutCard` fits the name
+  to the room left, like `Rows.nameFit`), the value in `gold` through `UI.Coins`
+  (aligned across the cards), and the chip of the find's `bestKind`
+  (`Summary.topLines` passes `source`, `icon`, `hideTag`), the right edge
+  `gripSize` clear of the window corner. The tooltip and the Shift / Ctrl-click
+  stay on the row frame.
+- **Rounded boxes** (`Widgets.roundedBox(parent, layer, radius|kind[, edgeLayer])`;
+  the chips, cards, stat tiles, zone pills and ranking rows; `kind` is "chip",
+  "pill" or "card", see the corner rule under Skins): a box is
+  nine plain textures (four corners, four strips, the middle) of one of the
+  16 x 16 files `Theme.textures.roundFill<R>` / `roundLine<R>` (see
+  `tools/render_skins.py` above), cut with `SetTexCoord` (`Widgets.roundCoords`,
+  pure), tinted with `SetVertexColor` and anchored to the parent (no
+  `SetTextureSliceMargins`, which older clients lack). The corners are `R`
+  whole screen pixels (`Widgets.pixelSize`), so they are drawn 1:1; a box
+  lower or narrower than twice the radius shrinks them (`Widgets.roundGeometry`,
+  pure; the file's corner is then scaled down a little). The radius is the
+  nearest file's (`Widgets.roundRadius`). The pieces are regions of the
+  parent, so its texts stay above them. API of the returned box:
+  `:SetColor(color, alpha, fixed)` (a theme color is recolored live like a
+  `Widgets.line`; `fixed` = a computed color, like the chip fill, is not),
+  `:SetEdgeColor(color)` (the 1 px outline when `edgeLayer` was given),
+  `:SetShown` / `:Show` / `:Hide` / `:IsShown`, `:Layout(w, h)` (also hooked to
+  the parent's OnSizeChanged), `:SetRadius(px)` (0 = square: only the center
+  piece and `box.lines`, four 1 px lines for the outline). Radii:
+  `Theme.sizes.chipRadius` 3, `pillRadius` 4 (period pills, the rank chip),
+  `cardRadius` 6 (cards, tiles, ranking rows). The header bar, the status /
+  footer bars and the compact strip are full-width strips and stay square.
+- **Stat tiles and status bar** (every skin, Session tab only):
+  `Summary.useTiles(view)` swaps the footer table for the tiles; every
+  other tab keeps the table. `Summary.tableLayout` then returns
+  `tiles` ("grid" or "row"), `rows = {}`, `rates = true` (the hover tooltip
+  keeps its vendor / AH / best sections and unpriced names), `gridHeight`,
+  `bar` and a `height` of the tiles plus the notes line, which stays under
+  them (`SetLayout` stacks it from `gridHeight`; the click that lists the
+  unpriced items first is unchanged). `StatTiles.build(view, session, now)`
+  (pure) reads the fields the table reads (`view.totals`, `gold`, `combined`,
+  `goal`, `rows`): Gold/h = `combined.bestPerHour` (the Total row's rate;
+  sub-line `totals.bestPerHour`, and `gold.perHour` when `Util.rawGold()` has
+  a Raw gold row), Session = `Session.elapsed` in the header's format
+  (`Header.formatElapsed`) with `StatTiles.sessionState` (running / paused /
+  resting / traveling), Total = `combined.best`, Goal = `View.goalPercent` /
+  `goalFraction` of `view.goal` (a minutes-only goal is not shown; the header
+  bar has it), else Loot = the sum of the non-currency rows' quantities (the
+  filtered list, like the Items value) and the unpriced count. Sub-line money
+  is `Money.format(Money.roundRate(...))`; the big value is a coin cell
+  (`UI/Coins`, so coin icons and large amounts apply) that falls back to the
+  rounded amount when the exact one does not fit the tile.
+  `UI/StatGrid.lua` draws it: four tiles (`surface`, 1 px `divider` edge,
+  a goal bar in `goalLine` over a `divider` track; `StatGrid.rects` is the
+  pure geometry) in a block inside `Summary`'s table frame, which keeps the
+  mouse. Layout: `Summary.tileMode()` is "grid" (2x2, the second row taller by
+  the goal bar when a goal is set) while the window leaves the list
+  `Theme.sizes.statGridListRows` (3) rows, else "row" (one row of four small
+  tiles: value and label). It reads `Summary.window` (window and header
+  height, set in `Summary:Set` and by an `OnSizeChanged` hook that redraws
+  when the mode flips), so it is decided by the window, not by the footer it
+  changes. `Summary.requiredWindowHeight(mode, headerHeight)` is the one place
+  that knows the heights; without arguments it is the window minimum: the
+  table's 72 px footer still decides it, because one row of tiles plus the
+  status bar (`StatTiles.footerHeight("row")`) is lower, so every skin stays at
+  414. All sizes are `Theme.sizes.stat*`; the fonts `Theme.fonts.stat*` have
+  px sizes in `Theme.fontPx` (`Fonts.ownFont` uses them instead of the game
+  font's size; label, big and small value, bar value are bold fonts,
+  `Theme.boldFonts`) and are in the totals group of `Fonts.GROUPS`, so they
+  and the tile heights follow the "Totals text size" option. The status bar
+  is `Window.frame.statusBar` under the Top finds box (`Window.setStatusBarHeight`,
+  collapsed on the other tabs and in compact mode): zone and best today from
+  `StatTiles.footer(view, session, savedBest)`. The zone is
+  `session.at.zone` (kept by `Core.updatePlace`; it shows at the next redraw or
+  tick, there is no redraw on a zone event). `StatTiles.bestSaved(list, opts)`
+  is the best `History.perHour` among today's entries of this character's
+  saved sessions (value as the History rows have it: `History.totals` best
+  plus raw gold with the counting options; today = `opts.dateFn("%Y-%m-%d")`
+  of `startedAt`, after a cheap check that it is within the last day),
+  cached over `History.version`, the day and the options it reads; the
+  running session's Total rate counts too (`StatTiles.footer`). Letter
+  spacing of the capital labels is not possible in the client's fonts.
+- **Zones period and ranking** (`ViewZones.lua`, `UI/RowSwitch.lua`,
+  `UI/ZoneRanking.lua`). *Period*: `UI.ZonePeriod` (a `RowSwitch` with
+  `profile = true`: its choice lives in `db.settings.zonePeriod`) says Today / 7 days /
+  30 days / All time (default All time). `UI/Tabs.lua`'s Zones build passes it as
+  `opts.zonePeriod`; only `View.buildZones` reads it (`View.zoneSince(period, now,
+  dateFn)` -> `{ key, day }`, nil for all time), Mobs, the Daily farm (which has
+  its own `dailyFarm` call with no period), the Sessions list and the CSV export
+  keep all of History. A saved entry counts when `dateFn("%Y-%m-%d", startedAt)` is
+  on or after `day` (`View.inZoneSince`); the running session (`live`) always
+  counts. `day` is counted from the middle of today (`now - seconds since
+  midnight + 12 h - (days - 1) * 86400`), so a day of 23 or 25 hours moves
+  nothing; the key (`"7:2026-12-05"`) changes with the day, not the second.
+  *Cache key*: the all-time sums (`cache.zones`, shared with Mobs and the Daily
+  farm) are untouched; each period has its own sums in `cache.periods[key]`
+  (the saved entries of the period added up once per History key, three kept,
+  least recently used first; dropped with the History key). The valuations
+  (budgeted by `opts.expired`) are tracked under their own kind
+  `"zones|<key>"` in `readySums`, so a finished all-time valuation never
+  counts as a finished week. `aggregateZones` also counts, per zone, the
+  entries that have recorded time in it (`sessions`).
+  *Pills* (every skin): `UI/ZoneRanking.lua` is a
+  Ledger part drawing into `header.row5`, a header row under the sub-tabs whose
+  height is `Window.setZoneBlock(height)` (`Window.headerHeight(subtab, farm,
+  mode, zones)` adds it; the list area below follows by anchoring; compact mode
+  and every other sub-tab have none). The four pills (`Theme.sizes.pill*`, fill
+  `surface`, edge `buttonEdge`, boxes of kind "pill" with a 1 px outline; the chosen one: edge `goldLine`, text `gold`,
+  fill `Theme.pillFill()` = `panelTint` mixed `skinScales.pillMix` with `gold`)
+  call `ZonePeriod.set`; `ZonePeriod` has no button (it is not in
+  `RowSwitch.all`; the Trade period and Mobs switches keep theirs). The note "by gold/h" sits right of the pills when it fits.
+  *Ranking rows*: `opts.zoneRanking` (always set by the Zones tab) makes
+  `View.buildZones` rank the zone rows by their gold per hour: zones with
+  at least `opts.rankMinSeconds` (the Daily farm's "min. time" option) of
+  recorded time and a rate above 0, ties by longer time then name, at most
+  `View.RANK_MAX` (3), as `view.ranking` (`View.rankZones`: rank, `rateText`,
+  `fraction` of #1, `vsPercent`, time, items looted = the quantities of the
+  zone's listed item rows (so the filter and the ignore list apply), sessions,
+  the top item = the highest `bestTotal` per item over its subzones, and the
+  zone row's `hint`). The texts are `View.rankingSessions` / `rankingDetail`.
+  A row (`Theme.sizes.rank*`, 48 px at the default font size; its first line,
+  chip and the rows' fonts follow the totals text size) shows the hover tooltip
+  of its zone row and `Ledger.showZone(zoneKey)` on a click (toggles the zone
+  like its list row, scrolls it to the top). *Fit rule*: the list under the block
+  keeps `Theme.sizes.statGridListRows` (3) rows: `ZoneRanking.rowsFit(window,
+  header, footer, top, extraTop, available)` shows as many of the 3 rows as
+  `floor(free / (rowHeight + rankGap))` allows, 3 -> 2 -> 1 -> 0, decided by the
+  window height (`frame:OnSizeChanged` redraws), not by what is laid out. The
+  pill row (28 px) always stays.
 - **Snap to grid** (`snapToGrid`): `Window.endDrag` runs the pure
   `Window.snapToGrid` with the Edit Mode grid spacing (lines through the screen
   center and every spacing from it, in UIParent units, converted to the
@@ -893,7 +1182,10 @@ Each of these is one call in one place; the UI never names them.
   for the option Destroy values), `scan` (AnotherLedger scan: `[realm key] = {
   lastFull, items = { [itemKey] = packed } }`, see AnotherLedger scan), `trade`
   (Trade tab: `[realm key] = { log, totals, posts, pending, mails }`, see
-  Trade section) and `tradePeriod` (`"7"`, `"30"` or `"all"`).
+  Trade section) and `tradePeriod` (`"7"`, `"30"` or `"all"`). The Zones period
+  is not here: `zonePeriod` (`"today"`, `"7"`, `"30"` or `"all"`) is a key of the
+  profile's `settings` (default in `DB.defaults.settings`, no option in the
+  panel), so every profile keeps its own.
 - `AnotherLedgerCharDB` (character): the session (items, gold, places with time,
   positions, recent drops, the goals already announced and the rate samples)
   and the bank scan, `profile` (the name of the profile it uses) and `scanAt`

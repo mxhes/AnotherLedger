@@ -702,6 +702,18 @@ function Ledger.toggleZone(zoneKey, subKey)
   Ledger.refresh()
 end
 
+-- A click on a ranking row (skin Graphite): the zone opens like a click on its
+-- row in the list does (and closes on a second click), and an opened one is
+-- scrolled to the top of the list as far as the list scrolls.
+function Ledger.showZone(zoneKey)
+  Ledger.toggleZone(zoneKey, nil)
+  if Ledger.zoneOpen.zone ~= zoneKey or not (list and Ledger.view) then return end
+  local idx = ns.View.indexOf(Ledger.view.rows, "z:" .. zoneKey)
+  if not idx then return end
+  local visible = ns.UI.Rows.visibleCount(list.area:GetHeight(), ns.Theme.sizes.rowHeight)
+  list:SetOffset(ns.UI.Rows.clampOffset(idx - 1, #Ledger.view.rows, visible))
+end
+
 -- Daily farm click: History -> Zones with that zone and subzone opened.
 -- One redraw; the opened subzone is scrolled to the top of the list (as far
 -- as the list scrolls) so its items show under it.
@@ -1045,9 +1057,15 @@ function Ledger.init()
     end
   end)
 
-  -- The switches at the right end of the sub-tab row (Trade period, Mobs kind).
+  -- The switches at the right end of the sub-tab row (Trade period, Mobs kind,
+  -- Zones period).
   attach(UI.RowSwitch, function()
     for _, switch in ipairs(UI.RowSwitch.all) do switch.attach(frame.header.row4) end
+  end)
+
+  -- The Zones period pills and ranking rows under the sub-tabs (skin Graphite).
+  attach(UI.ZoneRanking, function()
+    UI.ZoneRanking.attach(frame.header.row5)
   end)
 
   attach(UI.Compact, function()

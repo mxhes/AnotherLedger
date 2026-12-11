@@ -41,6 +41,7 @@ Profiles.lua
 View.lua
 ViewZones.lua
 ViewTrade.lua
+StatTiles.lua
 Waypoint.lua
 Slash.lua
 Demo.lua
@@ -51,6 +52,7 @@ UI\Window.lua
 UI\Rows.lua
 UI\Header.lua
 UI\Summary.lua
+UI\StatGrid.lua
 UI\FilterBar.lua
 UI\Tabs.lua
 UI\DailyFarm.lua
@@ -62,6 +64,7 @@ UI\Broker.lua
 UI\ItemTooltip.lua
 UI\ScanButton.lua
 UI\RowSwitch.lua
+UI\ZoneRanking.lua
 UI\Ledger.lua
 Core.lua
 CorePrices.lua

@@ -233,6 +233,235 @@ function Widgets.snapPoint(region, point, rel, relPoint, x, y)
 end
 
 -- ---------------------------------------------------------------------------
+-- Rounded boxes. The addon has no 9-slice API to lean on (SetTextureSliceMargins
+-- is newer than some clients), so a box is nine plain textures of one small
+-- rounded-square file (Theme.textures.roundFill<R> / roundLine<R>, drawn by
+-- tools/render_skins.py): four corners of R x R screen pixels, four edge
+-- strips and the middle stretched between them, tinted with SetVertexColor.
+-- The pieces are regions of the parent, so the parent's texts stay above.
+
+Widgets.ROUND_TEX = 16                 -- side of the texture files (texels)
+Widgets.ROUND_FILL_RADII = { 3, 4, 6 } -- radii that have a Round<R> file
+Widgets.ROUND_LINE_RADII = { 4, 6 }    -- radii that have a RoundLine<R> file
+
+local PIECES = { "tl", "t", "tr", "l", "c", "r", "bl", "b", "br" }
+
+-- Pure. The entry of `radii` closest to `radius` (the smaller on a tie).
+function Widgets.roundRadius(radius, radii)
+  local best = radii[1]
+  for _, r in ipairs(radii) do
+    if math.abs(r - radius) < math.abs(best - radius) then best = r end
+  end
+  return best
+end
+
+-- Pure. Texture coordinates { left, right, top, bottom } of the nine pieces
+-- ("tl" "t" "tr" "l" "c" "r" "bl" "b" "br") of a file whose corners are
+-- `texRadius` texels: the corners are the outer texRadius texels, the edges
+-- and the middle the flat texels between them.
+function Widgets.roundCoords(texRadius)
+  local t = texRadius / Widgets.ROUND_TEX
+  local u = 1 - t
+  return {
+    tl = { 0, t, 0, t }, t = { t, u, 0, t }, tr = { u, 1, 0, t },
+    l = { 0, t, t, u }, c = { t, u, t, u }, r = { u, 1, t, u },
+    bl = { 0, t, u, 1 }, b = { t, u, u, 1 }, br = { u, 1, u, 1 },
+  }
+end
+
+-- Pure. The corner of a box of width x height UI units whose pixels are `p`
+-- units: { px = whole screen pixels, size = px * p }. `radius` pixels, at
+-- most half of the shorter side (a corner never overlaps the opposite one);
+-- an unknown size (nil, 0) keeps the radius.
+function Widgets.roundGeometry(width, height, radius, p)
+  p = (type(p) == "number" and p > 0) and p or 1
+  local px = math.max(0, math.floor(radius + 0.5))
+  if type(width) == "number" and width > 0 and type(height) == "number" and height > 0 then
+    px = math.min(px, math.floor(math.min(width, height) / p / 2 + 1e-6))
+  end
+  return { px = px, size = px * p }
+end
+
+local RoundedBox = {}
+RoundedBox.__index = RoundedBox
+
+-- Nine (or, for the outline, eight) textures of `path` on `parent`.
+local function roundPieces(parent, layer, sub, path, texRadius, middle)
+  local coords = Widgets.roundCoords(texRadius)
+  local pieces = {}
+  for _, name in ipairs(PIECES) do
+    if name ~= "c" or middle then
+      local tex = parent:CreateTexture(nil, layer)
+      if tex.SetDrawLayer then tex:SetDrawLayer(layer, sub) end
+      tex:SetTexture(path)
+      local c = coords[name]
+      tex:SetTexCoord(c[1], c[2], c[3], c[4])
+      pieces[name] = tex
+    end
+  end
+  return pieces
+end
+
+-- Anchors the pieces: corners `size` units square in the parent's corners, the
+-- strips between them, the middle (if any) in the rest.
+local function placePieces(parent, pieces, size)
+  local function put(name, p1, rel, x1, y1, p2, x2, y2, w, h)
+    local tex = pieces[name]
+    if not tex then return end
+    tex:ClearAllPoints()
+    tex:SetPoint(p1, parent, rel, x1, y1)
+    if p2 then tex:SetPoint(p2, parent, p2, x2, y2) end
+    if w then tex:SetWidth(w) end
+    if h then tex:SetHeight(h) end
+  end
+  local c = size
+  put("tl", "TOPLEFT", "TOPLEFT", 0, 0, nil, nil, nil, c, c)
+  put("tr", "TOPRIGHT", "TOPRIGHT", 0, 0, nil, nil, nil, c, c)
+  put("bl", "BOTTOMLEFT", "BOTTOMLEFT", 0, 0, nil, nil, nil, c, c)
+  put("br", "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0, nil, nil, nil, c, c)
+  put("t", "TOPLEFT", "TOPLEFT", c, 0, "TOPRIGHT", -c, 0, nil, c)
+  put("b", "BOTTOMLEFT", "BOTTOMLEFT", c, 0, "BOTTOMRIGHT", -c, 0, nil, c)
+  put("l", "TOPLEFT", "TOPLEFT", 0, -c, "BOTTOMLEFT", 0, c, c, nil)
+  put("r", "TOPRIGHT", "TOPRIGHT", 0, -c, "BOTTOMRIGHT", 0, c, c, nil)
+  put("c", "TOPLEFT", "TOPLEFT", c, -c, "BOTTOMRIGHT", -c, c)
+end
+
+-- A rounded box filling `parent`: radius `radius` screen pixels (nearest of
+-- the available textures; clamped to half the box's height / width), the
+-- fill on `layer` and, with `edgeLayer`, a 1 px outline on that layer above
+-- it. `radius` may also be a kind of Theme.surfaceRadius ("chip", "pill",
+-- "card"): the box then follows the border (square with Bevel, Thin and
+-- Blizzard: a plain fill and four 1 px lines) and takes a new shape on every
+-- skin change (Widgets.reshape). Returns the box:
+--   :SetColor(color, alpha, fixed)   fill color (a theme color table, recolored
+--                                    live; `fixed` = a computed color: not)
+--   :SetEdgeColor(color, alpha)      outline color (needs edgeLayer)
+--   :SetShown(v) / :Show() / :Hide() / :IsShown()   fill and outline together
+--   :Layout(w, h)                    sizes the corners again (w, h = the
+--                                    parent's size, or read from the parent);
+--                                    runs on its own when the parent resizes
+--   :SetRadius(px)                   another corner radius (0 = square)
+-- .fill and .edge are the piece tables ("tl" ... "br"; the outline has no
+-- "c"). Whole-pixel corners stay crisp when the parent sits on whole pixels
+-- (Widgets.snapPoint).
+local shaped = setmetatable({}, { __mode = "k" }) -- boxes of a kind: [box] = true
+
+function Widgets.roundedBox(parent, layer, radius, edgeLayer)
+  local T = ns.Theme
+  local kind = type(radius) == "string" and radius or nil
+  -- The textures are those of the kind's own radius; a square border only
+  -- hides the corners.
+  local nominal = kind and T.radiusOf(kind) or radius
+  local fillR = Widgets.roundRadius(nominal, Widgets.ROUND_FILL_RADII)
+  local box = setmetatable({ parent = parent, radius = kind and T.surfaceRadius(kind) or radius, kind = kind,
+    shown = true, key = false, square = false }, RoundedBox)
+  box.fill = roundPieces(parent, layer, 0, T.textures["roundFill" .. fillR], fillR, true)
+  box.edge, box.lines = false, false
+  if edgeLayer then
+    local lineR = Widgets.roundRadius(nominal, Widgets.ROUND_LINE_RADII)
+    box.edge = roundPieces(parent, edgeLayer, 1, T.textures["roundLine" .. lineR], lineR, false)
+    -- The square outline: four 1 px lines, shown instead of the round pieces.
+    box.lines = {}
+    for _, name in ipairs({ "t", "b", "l", "r" }) do
+      local tex = parent:CreateTexture(nil, edgeLayer)
+      if tex.SetDrawLayer then tex:SetDrawLayer(edgeLayer, 1) end
+      tex:SetTexture(T.textures.rowHighlight)
+      box.lines[name] = tex
+    end
+  end
+  if kind then shaped[box] = true end
+  box:Layout()
+  if type(parent.HookScript) == "function" then
+    parent:HookScript("OnSizeChanged", function(_, w, h) box:Layout(w, h) end)
+  end
+  return box
+end
+
+-- Shows the pieces that belong to the shape (round: the nine and eight
+-- pieces; square: the middle and the four lines), all hidden while the box is.
+function RoundedBox:ApplyShown()
+  local on, square = self.shown, self.square
+  for name, tex in pairs(self.fill) do tex:SetShown(on and (not square or name == "c")) end
+  if self.edge then
+    for _, tex in pairs(self.edge) do tex:SetShown(on and not square) end
+  end
+  if self.lines then
+    for _, tex in pairs(self.lines) do tex:SetShown(on and square) end
+  end
+end
+
+-- The four lines of a square outline, `px` units thick.
+local function placeLines(parent, lines, px)
+  local function put(name, p1, x1, y1, p2, x2, y2, w, h)
+    local tex = lines[name]
+    tex:ClearAllPoints()
+    tex:SetPoint(p1, parent, p1, x1, y1)
+    tex:SetPoint(p2, parent, p2, x2, y2)
+    if w then tex:SetWidth(w) end
+    if h then tex:SetHeight(h) end
+  end
+  put("t", "TOPLEFT", 0, 0, "TOPRIGHT", 0, 0, nil, px)
+  put("b", "BOTTOMLEFT", 0, 0, "BOTTOMRIGHT", 0, 0, nil, px)
+  put("l", "TOPLEFT", 0, -px, "BOTTOMLEFT", 0, px, px, nil)
+  put("r", "TOPRIGHT", 0, -px, "BOTTOMRIGHT", 0, px, px, nil)
+end
+
+function RoundedBox:Layout(w, h)
+  local parent = self.parent
+  if w == nil and parent.GetWidth then w, h = parent:GetWidth(), parent:GetHeight() end
+  local p = Widgets.pixelSize(parent)
+  local square = self.radius <= 0
+  local g = Widgets.roundGeometry(w, h, self.radius, p)
+  local key = g.px .. ":" .. g.size .. (square and ":square" or "")
+  if key == self.key then return end
+  self.key = key
+  self.square = square
+  placePieces(parent, self.fill, g.size)
+  if self.edge then placePieces(parent, self.edge, g.size) end
+  if square and self.lines then placeLines(parent, self.lines, Widgets.pixels(parent, 1)) end
+  self:ApplyShown()
+end
+
+-- Another corner radius in screen pixels (0: square).
+function RoundedBox:SetRadius(radius)
+  radius = math.max(0, tonumber(radius) or 0)
+  if radius == self.radius then return end
+  self.radius, self.key = radius, false
+  self:Layout()
+end
+
+-- The boxes made for a kind take the shape of the current border
+-- (Theme.surfaceRadius); runs on every skin change.
+function Widgets.reshape()
+  for box in pairs(shaped) do box:SetRadius(ns.Theme.surfaceRadius(box.kind)) end
+end
+
+local function paintPieces(pieces, color, alpha, fixed)
+  for _, tex in pairs(pieces) do
+    tint(tex, color, alpha)
+    tracked[tex] = (not fixed) and { "line", color, alpha } or nil
+  end
+end
+
+function RoundedBox:SetColor(color, alpha, fixed)
+  paintPieces(self.fill, color, alpha, fixed)
+end
+
+function RoundedBox:SetEdgeColor(color, alpha, fixed)
+  if self.edge then paintPieces(self.edge, color, alpha, fixed) end
+  if self.lines then paintPieces(self.lines, color, alpha, fixed) end
+end
+
+function RoundedBox:SetShown(shown)
+  self.shown = shown and true or false
+  self:ApplyShown()
+end
+
+function RoundedBox:Show() self:SetShown(true) end
+function RoundedBox:Hide() self:SetShown(false) end
+function RoundedBox:IsShown() return self.shown end
+
+-- ---------------------------------------------------------------------------
 -- Two-tone buttons: one style for every button of the addon. An outer
 -- dark line, a fill that is light in its top third, dark in its bottom third
 -- and fades between them, and the edge color as a thin line just inside.
@@ -413,6 +642,21 @@ local function blizParts(b)
   return parts
 end
 
+-- The small down arrow at the right end of a dropdown (b.field): Blizzard
+-- dropdowns always have it, others with `opts.chevron` (Widgets.button). Made
+-- once; the caller colors and shows it.
+local function fieldArrow(b)
+  if not b.fieldArrow then
+    local t = b:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(ns.Theme.textures.arrow)
+    if t.SetTexCoord then t:SetTexCoord(Widgets.arrowCoords("down")) end
+    t:SetSize(10, 10)
+    t:SetPoint("RIGHT", b, "RIGHT", -5, 0)
+    b.fieldArrow = t
+  end
+  return b.fieldArrow
+end
+
 -- Paints `b` in the Blizzard style; false when it cannot (the atlases are
 -- missing), so the caller paints the addon's own look. A dropdown (b.field)
 -- is a dark field with the game's input edge, an icon button other than
@@ -429,16 +673,9 @@ local function paintBlizzard(b, state, c)
       showParts(inputParts(b), true)
       b:SetBackdropBorderColor(0, 0, 0, 0)
       -- A small down arrow at the right end, like the game's dropdowns.
-      if not b.fieldArrow then
-        local t = b:CreateTexture(nil, "ARTWORK")
-        t:SetTexture(T.textures.arrow)
-        if t.SetTexCoord then t:SetTexCoord(Widgets.arrowCoords("down")) end
-        t:SetSize(10, 10)
-        t:SetPoint("RIGHT", b, "RIGHT", -5, 0)
-        b.fieldArrow = t
-      end
-      b.fieldArrow:SetVertexColor(B.buttonText[1], B.buttonText[2], B.buttonText[3], state == "disabled" and 0.4 or 1)
-      b.fieldArrow:Show()
+      local arrow = fieldArrow(b)
+      arrow:SetVertexColor(B.buttonText[1], B.buttonText[2], B.buttonText[3], state == "disabled" and 0.4 or 1)
+      arrow:Show()
     else
       b:SetBackdropBorderColor(c.edge[1], c.edge[2], c.edge[3], c.edge[4] or 1)
     end
@@ -470,7 +707,7 @@ function paint(b, state)
   if not bliz then
     showParts(b.blizParts, false)
     showParts(b.blizInput, false)
-    if b.fieldArrow then b.fieldArrow:Hide() end
+    if b.fieldArrow and not b.chevron then b.fieldArrow:Hide() end
   end
   -- Blizzard text buttons: the game's yellow label, white on hover, grey
   -- when disabled; dropdowns keep the text color.
@@ -511,6 +748,13 @@ function paint(b, state)
       b:SetBackdropColor(c.fill[1], c.fill[2], c.fill[3], c.fill[4] or 1)
       b:SetBackdropBorderColor(c.edge[1], c.edge[2], c.edge[3], c.edge[4] or 1)
     end
+  end
+  -- A dropdown with a chevron (Widgets.button opts.chevron) shows its arrow in
+  -- every skin, in the label color.
+  if b.chevron and not bliz then
+    local arrow = fieldArrow(b)
+    arrow:SetVertexColor(c.text[1], c.text[2], c.text[3], c.text[4] or 1)
+    arrow:Show()
   end
   if b.label then b.label:SetTextColor(c.text[1], c.text[2], c.text[3], c.text[4] or 1) end
   if b.glyph and b.glyph.SetDesaturated then b.glyph:SetDesaturated(state == "disabled") end
@@ -553,7 +797,8 @@ local function wireStates(b)
   tracked[b] = { "button" }
 end
 
--- Text button. `opts.warn` gives the red warning look (Reset).
+-- Text button. `opts.warn` gives the red warning look (Reset); `opts.chevron` a
+-- down arrow at the right end (a dropdown, with `opts.field`).
 -- SetText / GetText work on the label; hover / leave hooks go in b.onEnter /
 -- b.onLeave (the button's own OnEnter / OnLeave repaint it).
 function Widgets.button(parent, label, width, opts)
@@ -569,7 +814,8 @@ function Widgets.button(parent, label, width, opts)
   local fs = b:CreateFontString(nil, "OVERLAY", T.fonts.button)
   -- Anchored to both sides so a long label is cut off inside the button.
   fs:SetPoint("LEFT", b, "LEFT", T.sizes.buttonTextPad, 0)
-  fs:SetPoint("RIGHT", b, "RIGHT", -T.sizes.buttonTextPad, 0)
+  local chevron = (opts and opts.chevron) and true or false
+  fs:SetPoint("RIGHT", b, "RIGHT", -T.sizes.buttonTextPad - (chevron and T.options.chevron or 0), 0)
   fs:SetWordWrap(false)
   -- The label is a plain FontString of the button, not the button's own
   -- (SetFontString): the game redraws a button's own text with its state
@@ -581,6 +827,7 @@ function Widgets.button(parent, label, width, opts)
   -- `opts.field`: a dropdown, drawn as an input field by the Blizzard buttons.
   b.field, b.glyphName = (opts and opts.field) and true or false, false
   b.blizTried, b.blizParts, b.blizInput, b.fieldArrow = false, false, false, false
+  b.chevron = chevron
   b:SetText(label or "")
   wireStates(b)
   return b
@@ -713,6 +960,80 @@ function Widgets.input(parent, width)
   return e
 end
 
+-- ---------------------------------------------------------------------------
+-- Switch: a small pill for an on / off option (the options panel). The whole
+-- row, label and pill, is one button; the knob sits left when off and right
+-- when on. The pill and the knob are rounded boxes (Widgets.roundedBox).
+
+-- Pure. How a switch looks: { track (color), trackAlpha, knob (color),
+-- knobSide ("left" / "right") }. On: the bright line color; off: the button
+-- edge, fainter, lit on hover. The knob is the panel tint in every skin.
+function Widgets.switchLook(on, hovered)
+  local c = ns.Theme.colors
+  if on then
+    return { track = c.goldLine, trackAlpha = 1, knob = c.panelTint, knobSide = "right" }
+  end
+  return { track = hovered and c.buttonEdgeHover or c.buttonEdge, trackAlpha = hovered and 0.9 or 0.55,
+    knob = c.panelTint, knobSide = "left" }
+end
+
+local function paintSwitch(b)
+  local look = Widgets.switchLook(b.on, b.hovered)
+  local O = ns.Theme.options
+  b.track:SetColor(look.track, look.trackAlpha)
+  b.knob:SetColor(look.knob, 1)
+  b.knobFrame:ClearAllPoints()
+  if look.knobSide == "right" then
+    b.knobFrame:SetPoint("RIGHT", b.trackFrame, "RIGHT", -O.switchPad, 0)
+  else
+    b.knobFrame:SetPoint("LEFT", b.trackFrame, "LEFT", O.switchPad, 0)
+  end
+end
+
+-- A switch row `width` wide with `text` at its left and the pill at its right.
+-- Returns the button: :SetChecked(on) / :GetChecked() like a check button,
+-- b.onToggle(on) after a click, b.onEnter / b.onLeave on hover, b.label.
+function Widgets.switch(parent, text, width)
+  local T = ns.Theme
+  local O = T.options
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(width, O.switchRow)
+  b.kind, b.on, b.hovered = "switch", false, false
+  b.onEnter, b.onLeave, b.onToggle = false, false, false
+  b.label = Widgets.text(b, T.fonts.small, T.colors.ink)
+  b.label:SetPoint("LEFT", b, "LEFT", 0, 0)
+  b.label:SetPoint("RIGHT", b, "RIGHT", -(O.switchWidth + 8), 0)
+  b.label:SetText(text or "")
+  b.trackFrame = CreateFrame("Frame", nil, b)
+  b.trackFrame:SetSize(O.switchWidth, O.switchHeight)
+  b.trackFrame:SetPoint("RIGHT", b, "RIGHT", 0, 0)
+  b.track = Widgets.roundedBox(b.trackFrame, "BACKGROUND", O.switchRadius)
+  b.knobFrame = CreateFrame("Frame", nil, b.trackFrame)
+  b.knobFrame:SetSize(O.switchKnob, O.switchKnob)
+  b.knob = Widgets.roundedBox(b.knobFrame, "ARTWORK", O.switchKnobRadius)
+  function b:SetChecked(on)
+    self.on = on and true or false
+    paintSwitch(self)
+  end
+  function b:GetChecked() return self.on end
+  b:SetScript("OnClick", function(self)
+    self:SetChecked(not self.on)
+    if self.onToggle then self.onToggle(self.on) end
+  end)
+  b:SetScript("OnEnter", function(self)
+    self.hovered = true
+    paintSwitch(self)
+    if self.onEnter then self.onEnter(self) end
+  end)
+  b:SetScript("OnLeave", function(self)
+    self.hovered = false
+    paintSwitch(self)
+    if self.onLeave then self.onLeave(self) end
+  end)
+  paintSwitch(b)
+  return b
+end
+
 -- The search box's magnifier (SearchBoxTemplate's), shown with the Blizzard
 -- buttons only; `x` its left inset. The text and the hint (e.hint) move
 -- right of it (inputColors).
@@ -728,7 +1049,7 @@ function Widgets.addMagnifier(e, x)
   return true
 end
 
--- The dark leather backdrop of the ledger window and the options panel.
+-- The dark backdrop of the ledger window and the options panel.
 -- `opaque`: full alpha. Both get the opacity / brightness options from
 -- Window.applyLook afterwards.
 -- The border and background follow the skin (Theme.style): Round is the
@@ -1016,6 +1337,7 @@ function Widgets.applySkin()
       styleRule(region)
     end
   end
+  Widgets.reshape()
   for _, fn in ipairs(skinHooks) do fn() end
   local Window = ns.UI.Window
   if Window and Window.applyLook then Window.applyLook() end

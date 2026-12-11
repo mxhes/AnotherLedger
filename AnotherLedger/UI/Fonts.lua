@@ -20,9 +20,14 @@ ns.UI.Fonts = Fonts
 -- font in px (the default of the option), fonts = Theme.fonts keys, sizes = Theme.sizes
 -- keys (pixel heights) that scale with it.
 Fonts.GROUPS = {
-  { option = "fontSizeRows", nominal = 12, fonts = { "body", "rowSmall", "sourceTag" }, sizes = { "rowHeight", "iconSize" } },
-  { option = "fontSizeTotals", nominal = 12, fonts = { "summary", "summaryMarker", "topRow" },
-    sizes = { "footerRowHeight", "footerNoteHeight", "topRowHeight" } },
+  { option = "fontSizeRows", nominal = 12, fonts = { "body", "rowSmall", "chipTag" }, sizes = { "rowHeight", "iconSize" } },
+  { option = "fontSizeTotals", nominal = 12,
+    fonts = { "summary", "summaryMarker", "topRow", "topCardBold", "statLabel", "statValue", "statValueSmall",
+      "statSub", "statBar", "statBarBold", "compactStatLabel", "compactStatValue", "compactBar" },
+    sizes = { "footerRowHeight", "footerNoteHeight", "topCardHeight", "topCardIcon",
+      "statLabelHeight", "statValueHeight", "statValueSmallHeight", "statSubHeight", "statBarHeight",
+      "compactStripLabelHeight", "compactStripValueHeight", "compactBarHeight", "compactColMin",
+      "rankLine1Height", "rankChipHeight" } },
   { option = "fontSizeTitles", nominal = 16, fonts = { "topHeader" }, sizes = { "topHeaderHeight" } },
 }
 
@@ -165,7 +170,9 @@ end
 -- Sets the file, size and outline of a font object, falling back to the game's
 -- own file when the client refuses the chosen one.
 local function setFace(entry, chosen)
-  if entry.pinned then chosen = entry.pinned end
+  -- The bold fonts (chips, cards, tiles, the compact strip) follow the face;
+  -- Inter gives its semibold (Theme.boldFace).
+  if entry.bold then chosen = ns.Theme.boldFace(chosen) end
   local file = (chosen and chosen ~= Fonts.DEFAULT_FACE) and chosen or entry.file
   local flags = Fonts.flags(entry.flags, outline)
   if entry.font:SetFont(file, entry.size, flags) == false then
@@ -201,8 +208,11 @@ local function ownFont(key, baseName)
   font:CopyFontObject(base)
   local file, size, flags = base:GetFont()
   if not (file and size) then return nil end
-  local pinned = ns.Theme.fontFiles and ns.Theme.fontFiles[key] or nil
-  objects[key] = { font = font, file = file, size = size, gameSize = size, flags = flags, pinned = pinned,
+  -- A font with a px size of its own (Theme.fontPx) only borrows the file.
+  local own = ns.Theme.fontPx and ns.Theme.fontPx[key]
+  if type(own) == "number" then size = own end
+  local bold = ns.Theme.boldFonts and ns.Theme.boldFonts[key] == true
+  objects[key] = { font = font, file = file, size = size, gameSize = size, flags = flags, bold = bold,
     shadow = gameShadow(base) }
   return name
 end
@@ -224,7 +234,7 @@ end
 function Fonts.outlineGlyphPx() return Fonts.outlineValue("outlineGlyphPx") end
 
 -- Options "fontOutline" / "fontShadow": every font object made by install
--- (the source tags too). Returns whether anything changed; the caller re-lays
+-- (the source chips too). Returns whether anything changed; the caller re-lays
 -- the window out, as an outline makes the text wider.
 function Fonts.applyStyle(newOutline, newShadow)
   newOutline = Fonts.OUTLINES[newOutline] and newOutline or "none"

@@ -77,16 +77,12 @@ h.test("Compact fits its body at the minimum window height", function()
   local S = ns.Theme.sizes
   h.eq(S.compactMinHeight >= C.requiredHeight(), true)
   h.eq(S.compactHeight >= S.compactMinHeight, true)
-  -- fewer last drops need less room; never more than four rows
-  h.eq(C.requiredHeight(2), C.requiredHeight(4) - 2 * S.compactRowHeight)
-  h.eq(C.requiredHeight(0) < C.requiredHeight(1), true)
+  -- fewer last drops need less room; never more than four rows; none keeps
+  -- one row for the reason text
+  h.eq(C.requiredHeight(3), C.requiredHeight(2) + S.compactChipRowHeight)
+  h.eq(C.requiredHeight(0), C.requiredHeight(1))
+  h.eq(C.requiredHeight(1) < C.requiredHeight(2), true)
   h.eq(C.requiredHeight(9), C.requiredHeight(4))
-end)
-
-h.test("Compact.rateText: money per hour, a dash per hour without a rate", function()
-  h.eq(ns.UI.Compact.rateText(nil), "\226\128\148/h")
-  h.eq(ns.UI.Compact.rateText(0), "\226\128\148/h") -- nothing earned yet
-  h.eq(ns.UI.Compact.rateText(5000.4, ns.Money.format), ns.Money.format(5000) .. "/h")
 end)
 
 h.test("Compact.titleText: why there are no drops; no title with the list turned off", function()
@@ -117,11 +113,8 @@ h.test("Compact.nameText: the quantity in the quiet color; dropText keeps the li
   h.eq(C.dropText({ id = 1, name = "Odd", quantity = 1 }).amount, "?")
 end)
 
-h.test("Compact.recentText and goalFraction", function()
+h.test("Compact.goalFraction and the last 15 minutes in the breakdown", function()
   local C = ns.UI.Compact
-  local f = ns.Money.format
-  h.eq(C.recentText({}, f), nil)
-  h.eq(C.recentText({ recent = 12000.4 }, f), "Last 15 min: " .. f(ns.Money.roundRate(12000.4)) .. "/h")
   h.eq(C.goalFraction({}), nil)
   h.eq(C.goalFraction({ goal = { value = 2500, goal = 10000 } }), 0.25)
   h.eq(C.goalFraction({ goal = { value = 20000, goal = 10000 } }), 1)
@@ -132,12 +125,8 @@ h.test("Compact.recentText and goalFraction", function()
   h.eq(text:find("Last 15 minutes: ", 1, true) ~= nil, true)
 end)
 
-h.test("Compact.totalText and hint: the total against the goal, the breakdown", function()
+h.test("Compact.hint: the breakdown", function()
   local C = ns.UI.Compact
-  local f = ns.Money.format
-  h.eq(C.totalText({ total = 5000 }, f), "Session " .. f(5000))
-  h.eq(C.totalText({ total = 5000, goal = { value = 5000, goal = 10000 } }, f), "Session " .. f(5000) .. " / " .. f(10000))
-  h.eq(C.totalText({ total = 1 }, f, "|cff000000"), "|cff000000Session|r " .. f(1))
   local tip = ns.Tooltip.text(C.hint({ total = 6000, items = 5000, gold = 1000, elapsed = 120, perHour = 180000,
     top = { name = "Ore", quantity = 3, value = 4000 }, goal = { value = 6000, goal = 10000 } }))
   for _, part in ipairs({ "2m", "Items: ", "Raw gold: ", "Total: ", "Gold per hour: ", "Best find: Ore x3", "60%" }) do

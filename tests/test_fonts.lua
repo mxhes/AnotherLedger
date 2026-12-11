@@ -1,7 +1,7 @@
 local h = ...
 local function load()
   return h.load({ "Util.lua", "Money.lua", "Theme.lua", "DB.lua", "Sources/Sources.lua", "Options.lua", "OptionsLook.lua",
-    "UI/Summary.lua", "UI/Fonts.lua" })
+    "StatTiles.lua", "UI/Summary.lua", "UI/Fonts.lua" })
 end
 
 h.test("Fonts.scaledSizes: rounds the scaled pixel sizes", function()
@@ -71,6 +71,50 @@ h.test("Fonts.install: a larger totals size grows the footer table and the minim
   h.eq(s.footerNoteHeight, 20)
   h.eq(s.footerHeight, 4 * 23)
   h.eq(s.minHeight, ns.UI.Summary.requiredWindowHeight())
+end)
+
+h.test("Fonts.install: the stat tile fonts have their own px size and follow the totals size", function()
+  local ns = load()
+  local created = {}
+  _G.CreateFont = function(name)
+    local f = {}
+    function f:CopyFontObject() end
+    function f:GetFont() return "file.ttf", 12, "" end
+    function f:SetFont(file, size, flags) self.file, self.size, self.flags = file, size, flags end
+    created[name] = f
+    return f
+  end
+  _G.GameFontHighlight, _G.GameFontHighlightSmall = _G.CreateFont("a"), _G.CreateFont("b")
+  local ok, err = pcall(function()
+    ns.UI.Fonts.install({ settings = {} })
+  end)
+  assert(ok, err)
+  local s = ns.Theme.sizes
+  h.eq(ns.Theme.fonts.statValue, "AnotherLedgerStatValue")
+  h.eq(created.AnotherLedgerStatValue.size, 22)
+  h.eq(created.AnotherLedgerStatValue.file, ns.Theme.fontFiles.interSemiBold) -- Inter's semibold (bold fonts)
+  h.eq(created.AnotherLedgerStatLabel.size, 10)
+  h.eq(created.AnotherLedgerStatSub.size, 11)
+  h.eq(created.AnotherLedgerStatSub.file ~= ns.Theme.fontFiles.interSemiBold, true)
+  -- the compact strip's label, value and the bar's text
+  h.eq(created.AnotherLedgerCompactStatLabel.size, 10)
+  h.eq(created.AnotherLedgerCompactStatValue.size, 16)
+  h.eq(created.AnotherLedgerCompactStatValue.file, ns.Theme.fontFiles.interSemiBold)
+  h.eq(created.AnotherLedgerCompactBar.size, 11)
+  h.eq(s.compactStripValueHeight, 20)
+  h.eq(s.statValueHeight, 24)
+  -- a larger totals size scales the fonts and the tile heights
+  ns.UI.Fonts.applySizes({ settings = { fontSizeTotals = 15 } })
+  _G.CreateFont, _G.GameFontHighlight, _G.GameFontHighlightSmall = nil, nil, nil
+  h.near(created.AnotherLedgerStatValue.size, 22 * 15 / 12)
+  h.eq(s.statValueHeight, 30) -- 24 * 15 / 12
+  h.eq(s.statBarHeight, 30)
+  h.eq(s.statLabelHeight, 15)
+  h.near(created.AnotherLedgerCompactStatValue.size, 16 * 15 / 12)
+  h.eq(s.compactStripValueHeight, 25) -- 20 * 15 / 12
+  h.eq(s.compactBarHeight, 25)
+  h.eq(s.compactColMin, 80) -- 64 * 15 / 12
+  h.eq(s.compactChipRowHeight, 22) -- the rows keep their height
 end)
 
 h.test("Fonts.install: the largest totals size widens the table columns and the minimum width", function()
@@ -173,32 +217,53 @@ h.test("Fonts.applySizes: a changed size resizes the own font objects live, from
   assert(ok, err)
 end)
 
-h.test("Fonts.install: the source tag font is pinned to Arial Narrow, whatever the typeface", function()
-  local ns = load()
-  local created, newFont = fakeClient({ ["Fonts\\FRIZQT__.TTF"] = true, ["Fonts\\ARIALN.TTF"] = true, ["Fonts\\skurri.ttf"] = true })
-  _G.CreateFont = newFont
-  _G.GameFontHighlightSmall = newFont("GameFontHighlightSmall")
-  local ok, err = pcall(function()
-    ns.UI.Fonts.install({ settings = {} })
-    h.eq(created.AnotherLedgerSourceTag.file, "Fonts\\ARIALN.TTF")
-    ns.UI.Fonts.applyFace("Fonts\\skurri.ttf")
-    h.eq(created.AnotherLedgerSourceTag.file, "Fonts\\ARIALN.TTF")
-    h.eq(created.AnotherLedgerSmall.file, "Fonts\\skurri.ttf")
-  end)
-  _G.CreateFont, _G.GameFontHighlightSmall = nil, nil
-  assert(ok, err)
+h.test("Theme.boldFace: Inter gives its semibold, every other face stays", function()
+  local T = load().Theme
+  h.eq(T.boldFace(T.fontFiles.inter), T.fontFiles.interSemiBold)
+  h.eq(T.boldFace(T.fontFiles.interSemiBold), T.fontFiles.interSemiBold)
+  h.eq(T.boldFace("Fonts\\FRIZQT__.TTF"), "Fonts\\FRIZQT__.TTF")
+  h.eq(T.boldFace("default"), "default")
+  -- the bold ones: chips, cards, tile labels and values, the compact strip
+  for _, key in ipairs({ "chipTag", "topCardBold", "statLabel", "statValue", "statValueSmall", "statBarBold",
+      "compactStatLabel", "compactStatValue" }) do
+    h.eq(T.boldFonts[key], true, key)
+  end
+  h.eq(T.boldFonts.statSub, nil)
+  h.eq(T.boldFonts.body, nil)
 end)
 
-h.test("Fonts.install: without Arial Narrow the source tag keeps the game font", function()
+h.test("Fonts: the bold fonts follow the typeface; Inter gives its semibold", function()
   local ns = load()
-  local created, newFont = fakeClient({ ["Fonts\\FRIZQT__.TTF"] = true })
+  local created, newFont = fakeClient({ ["Fonts\\FRIZQT__.TTF"] = true, ["Fonts\\ARIALN.TTF"] = true,
+    [ns.Theme.fontFiles.inter] = true, [ns.Theme.fontFiles.interSemiBold] = true })
   _G.CreateFont = newFont
-  _G.GameFontHighlightSmall = newFont("GameFontHighlightSmall")
+  _G.GameFontHighlight, _G.GameFontHighlightSmall = newFont("GameFontHighlight"), newFont("GameFontHighlightSmall")
   local ok, err = pcall(function()
-    ns.UI.Fonts.install({ settings = {} })
-    h.eq(created.AnotherLedgerSourceTag.file, "Fonts\\FRIZQT__.TTF")
+    ns.UI.Fonts.install({ settings = { fontFace = ns.Theme.fontFiles.inter } })
+    h.eq(created.AnotherLedgerChipTag.file, ns.Theme.fontFiles.interSemiBold)
+    h.eq(created.AnotherLedgerTopCardBold.file, ns.Theme.fontFiles.interSemiBold)
+    h.eq(created.AnotherLedgerCompactStatValue.file, ns.Theme.fontFiles.interSemiBold)
+    h.eq(created.AnotherLedgerStatSub.file, ns.Theme.fontFiles.inter)
+    h.eq(created.AnotherLedgerBody.file, ns.Theme.fontFiles.inter)
+    -- another face: the bold fonts use it too (no semibold of Inter)
+    ns.UI.Fonts.applyFace("Fonts\\ARIALN.TTF")
+    for _, name in ipairs({ "ChipTag", "TopCardBold", "StatLabel", "StatValue", "StatValueSmall", "StatBarBold",
+        "CompactStatLabel", "CompactStatValue", "StatSub", "Body" }) do
+      h.eq(created["AnotherLedger" .. name].file, "Fonts\\ARIALN.TTF", name)
+    end
+    -- the game's default face: the game font of each object
+    ns.UI.Fonts.applyFace("default")
+    h.eq(created.AnotherLedgerChipTag.file, "Fonts\\FRIZQT__.TTF")
+    h.eq(created.AnotherLedgerStatValue.file, "Fonts\\FRIZQT__.TTF")
+    -- back to Inter: the semibold again
+    ns.UI.Fonts.applyFace(ns.Theme.fontFiles.inter)
+    h.eq(created.AnotherLedgerChipTag.file, ns.Theme.fontFiles.interSemiBold)
+    -- the semibold chosen on its own stays
+    ns.UI.Fonts.applyFace(ns.Theme.fontFiles.interSemiBold)
+    h.eq(created.AnotherLedgerChipTag.file, ns.Theme.fontFiles.interSemiBold)
+    h.eq(created.AnotherLedgerBody.file, ns.Theme.fontFiles.interSemiBold)
   end)
-  _G.CreateFont, _G.GameFontHighlightSmall = nil, nil
+  _G.CreateFont, _G.GameFontHighlight, _G.GameFontHighlightSmall = nil, nil, nil
   assert(ok, err)
 end)
 

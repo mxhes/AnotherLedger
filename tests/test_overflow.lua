@@ -2,7 +2,8 @@ local h = ...
 
 -- Text overflow in every language (English and each Locales/*.lua): the texts
 -- that sit in a fixed space are estimated with Theme's average glyph widths
--- (charPx for 12 pt, smallCharPx for the 10 pt button font) and checked
+-- (charPx for 12 pt, smallCharPx for the 10 pt button font; both are Friz
+-- Quadrata's widths, wider than Inter's, so every typeface fits) and checked
 -- against that space. The client measures the real widths (buttons fit their
 -- labels, Ledger.measureHeader raises the window's minimum); this test keeps
 -- every language inside the default window and the fixed columns.
@@ -23,7 +24,7 @@ end
 
 local FILES = { "Util.lua", "Money.lua", "Theme.lua", "Tooltip.lua", "DB.lua", "Sources/Sources.lua",
   "Sources/TSM.lua", "Sources/Auctionator.lua", "Sources/Scan.lua", "Options.lua", "OptionsLook.lua",
-  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "UI/Summary.lua" }
+  "UI/Widgets.lua", "UI/Header.lua", "UI/FilterBar.lua", "UI/Tabs.lua", "UI/RowSwitch.lua", "UI/ZoneRanking.lua", "StatTiles.lua", "UI/Summary.lua", "UI/Compact.lua" }
 
 -- The addon loaded with the client language `loc`.
 local function loadAs(loc)
@@ -70,14 +71,26 @@ local function checkLocale(loc, problems)
   local function est(text, px) return math.ceil(glyphs(text) * px) end
   local pad = S.buttonTextPad
 
-  -- Option labels: short (the 24 character rule of the English ones); a
-  -- button option's label and a closed dropdown's text (a choice's short
-  -- text, Options.buttonText) inside the 150 px control.
-  local control = T.options.control - 2 * pad
+  -- Option labels: short (the 24 character rule of the English ones); each
+  -- one fits left of its control (a switch, a dropdown, a slider with its
+  -- value, a number box: the rest of the row); an action button's label
+  -- inside the row and a closed dropdown's text (a choice's short text,
+  -- Options.buttonText) inside the control, beside its arrow.
+  local O = T.options
+  local room = {
+    checkbox = O.columnWidth - O.switchWidth - O.labelGap, slider = O.columnWidth - O.slider - O.labelGap,
+    dropdown = O.columnWidth - O.control - O.labelGap, text = O.columnWidth - O.control - O.labelGap,
+    number = O.columnWidth - O.numberBox - O.labelGap, color = O.columnWidth - 2 * O.swatch - O.labelGap - 60,
+  }
+  local control = O.control - 2 * pad - O.chevron
   for _, spec in ipairs(ns.Options.list()) do
     if glyphs(spec.label) > 24 then fail(problems, loc, "option label " .. spec.key, spec.label, est(spec.label, big), 24 * big) end
-    if spec.type == "button" and est(spec.label, small) > control then
-      fail(problems, loc, "option button " .. spec.key, spec.label, est(spec.label, small), control)
+    if spec.type == "button" then
+      if est(spec.label, small) > O.columnWidth - 2 * pad then
+        fail(problems, loc, "option button " .. spec.key, spec.label, est(spec.label, small), O.columnWidth - 2 * pad)
+      end
+    elseif room[spec.type] and est(spec.label, small) > room[spec.type] then
+      fail(problems, loc, "option row " .. spec.key, spec.label, est(spec.label, small), room[spec.type])
     end
     if spec.type == "dropdown" then
       local ok, choices = pcall(ns.Options.choices, spec)
@@ -85,6 +98,22 @@ local function checkLocale(loc, problems)
         local text = ns.Options.buttonText(spec, c.value)
         if type(text) == "string" and est(text, small) > control then
           fail(problems, loc, "dropdown " .. spec.key, text, est(text, small), control)
+        end
+      end
+    end
+  end
+
+  -- Page labels in the list on the left (12 pt: the list never has to grow
+  -- past its width) and section headings (capitals in the small font, a bit
+  -- wider than lower case) inside a column.
+  for _, page in ipairs(ns.Options.sections()) do
+    local need = est(page.label, big) + 2 * O.navTextPad + O.navBar
+    if need > O.navWidth then fail(problems, loc, "options page " .. page.id, page.label, need, O.navWidth) end
+    for _, group in ipairs(page.groups) do
+      if group.label then
+        local caps = ns.Util.upper(group.label)
+        if est(caps, small * 1.25) > O.columnWidth then
+          fail(problems, loc, "options heading " .. group.id, caps, est(caps, small * 1.25), O.columnWidth)
         end
       end
     end
@@ -113,6 +142,10 @@ local function checkLocale(loc, problems)
   for i, key in ipairs(UI.Tabs.KEYS) do labels[i] = UI.Tabs.label(key) end
   rows.tabs = UI.Tabs.rowNeed(tabWidths(labels))
   local period = math.max(fit(S.tradePeriodWidth, UI.TradePeriod.labels()), fit(S.tradePeriodWidth, UI.MobKind.labels()))
+  -- The Zones period pills (every skin) in one row, the labels in the 12 pt tab font.
+  local pillTexts = {}
+  for i, label in ipairs(UI.ZonePeriod.labels()) do pillTexts[i] = est(label, big) end
+  rows["zone pills"] = UI.ZoneRanking.pillsNeed(pillTexts)
   for _, key in ipairs(UI.Tabs.KEYS) do
     local subs = UI.Tabs.subtabs(key)
     if subs then
@@ -139,6 +172,51 @@ local function checkLocale(loc, problems)
   -- Column titles over the value (15 glyphs) and per hour (14) columns.
   if glyphs(L["Value"]) > 15 then fail(problems, loc, "column title", L["Value"], est(L["Value"], SUMMARY), 15 * SUMMARY) end
   if glyphs(L["per hour"]) > 14 then fail(problems, loc, "column title", L["per hour"], est(L["per hour"], SUMMARY), 14 * SUMMARY) end
+
+  -- Stat tiles (Session tab) at the minimum width: the labels in
+  -- capitals (about a quarter wider than lower case) inside the small tile of
+  -- the one-row layout, the sub-lines inside a tile of the two-row layout, and
+  -- the status bar keeps room for a zone name beside "Zone:" and "Best today:".
+  local inner = S.minWidth - 2 * (S.padding + 4)
+  local smallTile = math.floor((inner - 3 * S.statGapSmall) / 4) - 2 * S.statPadX
+  for _, text in ipairs({ L["Gold/h"], L["Session"], L["Total"], L["Goal"], L["Loot"] }) do
+    local caps = ns.Util.upper(text)
+    if est(caps, small * 1.25) > smallTile then fail(problems, loc, "tile label", caps, est(caps, small * 1.25), smallTile) end
+  end
+  local wideTile = math.floor((inner - S.statGap) / 2) - 2 * S.statPadX
+  for _, text in ipairs({ "999g/h" .. " \194\183 " .. "999g/h " .. L["raw"], "999g \194\183 999g " .. L["raw"],
+    "99 " .. L[" without AH price"], string.format(L["of %s"], "9999g"), "\226\128\162 " .. L["Running"] }) do
+    if est(text, small) > wideTile then fail(problems, loc, "tile sub-line", text, est(text, small), wideTile) end
+  end
+  local bar = est(L["Zone: "], big) + est(L["Best today: "], big) + est("9999g/h", big * 1.2)
+    + S.statBarPad + 2 + S.gripSize + S.statBarGap
+  if inner - bar < 70 then fail(problems, loc, "status bar", L["Best today: "], bar, inner - 70) end
+
+  -- Compact stat strip and footer bar at the minimum width:
+  -- all three columns fit (the fit rule keeps three), each label in capitals
+  -- and an amount of five digits inside a column, and the bar keeps room for
+  -- the Daily farm line or the zone beside the goal text and the resize grip.
+  local C = UI.Compact
+  local room = S.compactMinWidth - 2 * (S.padding + 4)
+  local fit = C.fit(room, 300, 4)
+  if fit.cols ~= 3 then fail(problems, loc, "compact strip columns", "3 columns", 0, 3) end
+  for _, cell in ipairs(C.stripCells({ total = 0 })) do
+    if est(cell.label, small * 1.25) > fit.colW then
+      fail(problems, loc, "compact strip label", cell.label, est(cell.label, small * 1.25), fit.colW)
+    end
+  end
+  if est("99,999g", big * 16 / 12) > fit.colW then
+    fail(problems, loc, "compact strip value", "99,999g", est("99,999g", big * 16 / 12), fit.colW)
+  end
+  -- the one-line strip: "99,999g/h  Total  99,999g" in the default window's width
+  local oneLine = 2 * est("99,999g", big * 16 / 12) + est(L["/h"], small) + est(L["Total"], small)
+    + 1 + S.compactColGap + S.compactLineGap
+  if oneLine > room then fail(problems, loc, "compact one-line strip", L["Total"], oneLine, room) end
+  local goalWidest = est(L["Goal reached"], small * 1.1)
+  local goal99 = est(L["Goal"] .. " 99%", small * 1.1)
+  local goalText = math.max(goalWidest, goal99)
+  local left = room - S.compactBarPad - goalText - S.compactBarGap - 2 - S.gripSize
+  if left < 100 then fail(problems, loc, "compact bar", L["Goal reached"], goalText, room - 100) end
 end
 
 h.test("Overflow: every language fits the header, the option labels and the footer columns", function()

@@ -86,7 +86,7 @@ h.test("activate applies the profile's options", function()
   P.activate(db, chardb, "Night")
   h.eq(ns.Theme.colorToHex(ns.Theme.colors.panelTint), ns.Theme.preset("midnight").colors.panelTint)
   P.activate(db, chardb, "Default")
-  h.eq(ns.Theme.colorToHex(ns.Theme.colors.panelTint), "1c2234")
+  h.eq(ns.Theme.colorToHex(ns.Theme.colors.panelTint), "17181b") -- Graphite, the default preset
   ns.db = nil
 end)
 
@@ -106,10 +106,66 @@ end)
 
 -- Export / import strings ------------------------------------------------------
 
+-- Skin and color preset are always written (the default skin changed, so a
+-- string says what it was made with); everything else only when it differs.
 h.test("encode only changed values", function()
-  h.eq(P.encode({}), "LP1:")
-  h.eq(P.encode({ alpha = 0.5, coinIcons = false }), "LP1:alpha=0.5;coinIcons=f")
-  h.eq(P.encode({ alpha = 1, coinIcons = true }), "LP1:") -- the defaults
+  local base = "colorPreset=graphite;skin=graphite"
+  h.eq(P.encode({}), "LP1:" .. base)
+  h.eq(P.encode({ alpha = 0.5, coinIcons = false }), "LP1:alpha=0.5;coinIcons=f;" .. base)
+  h.eq(P.encode({ alpha = 1, coinIcons = true }), "LP1:" .. base) -- the defaults
+end)
+
+h.test("encode always writes the skin and the color preset", function()
+  h.eq(P.encode({ skin = "modern", colorPreset = "polaris" }), "LP1:colorPreset=polaris;skin=modern")
+  h.eq(P.encode({ skin = "classic" }), "LP1:colorPreset=graphite;skin=classic")
+  h.eq(P.encode({ skin = "graphite", colorPreset = "graphite" }):find("skin=graphite", 1, true) ~= nil, true)
+end)
+
+h.test("decode: a string without skin and color preset was made before Graphite and reads as Modern + Polaris", function()
+  local back = P.decode("LP1:alpha=0.5")
+  h.eq(back, { alpha = 0.5, skin = "modern", colorPreset = "polaris" })
+  -- a skin or preset in the string is not touched
+  back = P.decode("LP1:alpha=0.5;skin=classic")
+  h.eq(back, { alpha = 0.5, skin = "classic", colorPreset = "polaris" })
+  back = P.decode("LP1:colorPreset=midnight;alpha=0.5")
+  h.eq(back, { alpha = 0.5, skin = "modern", colorPreset = "midnight" })
+  back = P.decode("LP1:skin=graphite;colorPreset=graphite")
+  h.eq(back, { skin = "graphite", colorPreset = "graphite" })
+end)
+
+h.test("a Graphite profile exports with skin=graphite and imports as Graphite; an old string as Modern", function()
+  local text = P.encode({ skin = "graphite", colorPreset = "graphite", alpha = 0.5 })
+  h.eq(text:find("skin=graphite", 1, true) ~= nil, true)
+  local back, taken, skipped = P.decode(text)
+  h.eq(back, { skin = "graphite", colorPreset = "graphite", alpha = 0.5 })
+  h.eq(taken, 3); h.eq(skipped, 0)
+  -- imported and loaded: the old string keeps its look under the new default
+  local db = { settings = {}, profilesMigrated = true, profiles = { [P.DEFAULT] = {} } }
+  ns.db = db -- Options.get reads a part's default from the active db
+  P.create(db, "Old", P.decode("LP1:alpha=0.5"))
+  P.activate(db, {}, "Old")
+  h.eq(O.get(db, "skin"), "modern"); h.eq(O.get(db, "colorPreset"), "polaris")
+  h.eq(O.get(db, "skinTabs"), "pills"); h.eq(O.get(db, "skinLines"), "zebra")
+  P.create(db, "New", back)
+  P.activate(db, {}, "New")
+  h.eq(O.get(db, "skin"), "graphite"); h.eq(O.get(db, "skinTabs"), "underline")
+  ns.db = nil
+end)
+
+h.test("a saved profile with Modern + Polaris and no skin parts stays Modern after the default became Graphite", function()
+  local db = { settings = {}, profilesMigrated = true,
+    profiles = { [P.DEFAULT] = { skin = "modern", colorPreset = "polaris", alpha = 0.8 } } }
+  ns.db = db
+  P.init(db, {})
+  h.eq(db.settings.skin, "modern"); h.eq(db.settings.colorPreset, "polaris")
+  h.eq(db.settings.skinTabs, nil) -- parts stay missing and follow the skin
+  h.eq(O.get(db, "skinTabs"), "pills"); h.eq(O.get(db, "skinLines"), "zebra")
+  h.eq(O.get(db, "colorBackground"), ns.Theme.preset("polaris").colors.panelTint)
+  -- a profile that never saved a skin (an empty one) gets the new default
+  local fresh2 = { settings = {}, profilesMigrated = true, profiles = { [P.DEFAULT] = {} } }
+  P.init(fresh2, {})
+  h.eq(fresh2.settings.skin, "graphite")
+  ns.db = nil
 end)
 
 h.test("encode keeps large numbers", function()
@@ -119,9 +175,9 @@ end)
 
 h.test("encode compares colors with the profile's preset", function()
   h.eq(P.encode({ colorPreset = "midnight", colorBackground = ns.Theme.preset("midnight").colors.panelTint }),
-    "LP1:colorPreset=midnight")
+    "LP1:colorPreset=midnight;skin=graphite")
   h.eq(P.encode({ colorPreset = "midnight", colorBackground = "261a0f" }),
-    "LP1:colorBackground=261a0f;colorPreset=midnight")
+    "LP1:colorBackground=261a0f;colorPreset=midnight;skin=graphite")
 end)
 
 h.test("encode turns an own color preset into its base and its colors", function()
@@ -129,7 +185,27 @@ h.test("encode turns an own color preset into its base and its colors", function
     { name = "Mine", base = "midnight", colors = { colorText = "123456" } },
   } }
   local line = P.encode({ colorPreset = "user:Mine", colorBorder = "abcdef" })
-  h.eq(line, "LP1:colorBorder=abcdef;colorPreset=midnight;colorText=123456")
+  h.eq(line, "LP1:colorBorder=abcdef;colorPreset=midnight;colorText=123456;skin=graphite")
+  ns.db = nil
+end)
+
+h.test("the Surface color is portable like the other colors", function()
+  local line = P.encode({ colorPreset = "midnight", colorSurface = "123456" })
+  h.eq(line, "LP1:colorPreset=midnight;colorSurface=123456;skin=graphite")
+  local back = P.decode(line)
+  h.eq(back.colorSurface, "123456")
+  -- the preset's own value is not written
+  h.eq(P.encode({ colorPreset = "midnight", colorSurface = ns.Theme.preset("midnight").colors.surface }),
+    "LP1:colorPreset=midnight;skin=graphite")
+end)
+
+h.test("an own color preset saved without a Surface falls back to its base preset's", function()
+  ns.db = { settings = {}, colorPresets = {
+    { name = "Old", base = "midnight", colors = { colorText = "123456" } },
+  } }
+  h.eq(O.presetColor("user:Old", "colorSurface"), ns.Theme.preset("midnight").colors.surface)
+  h.eq(O.presetColor("midnight", "colorSurface"), "102c4a")
+  h.eq(O.presetColor("graphite", "colorSurface"), "202227")
   ns.db = nil
 end)
 
@@ -140,13 +216,13 @@ h.test("round trip", function()
   h.eq(text:find("max(DBMarket;", 1, true), nil) -- ; escaped
   local back, taken, skipped = P.decode(text)
   h.eq(skipped, 0)
-  h.eq(taken, 7)
+  h.eq(taken, 8) -- and the skin, which is always in the string
   for k, v in pairs(s) do h.eq(back[k], v, k) end
 end)
 
 h.test("decode skips unknown and invalid", function()
   local back, taken, skipped = P.decode("  LP1:alpha=0.5;nope=1;alpha2=x;windowScale=9  ")
-  h.eq(back, { alpha = 0.5 })
+  h.eq(back, { alpha = 0.5, skin = "modern", colorPreset = "polaris" })
   h.eq(taken, 1)
   h.eq(skipped, 3)
   back, taken, skipped = P.decode("LP1:coinIcons=yes;alpha=abc;colorText=zz")
@@ -155,10 +231,10 @@ end)
 
 h.test("decode reads the old raw gold checkboxes of an older export as the dropdown", function()
   local back, taken = P.decode("LP1:alpha=0.5;includeGold=f")
-  h.eq(back, { alpha = 0.5, rawGold = "apart" })
+  h.eq(back, { alpha = 0.5, rawGold = "apart", skin = "modern", colorPreset = "polaris" })
   h.eq(taken, 2)
   back = P.decode("LP1:showFooterGold=f")
-  h.eq(back, { rawGold = "total" })
+  h.eq(back, { rawGold = "total", skin = "modern", colorPreset = "polaris" })
 end)
 
 h.test("a saved profile with the old raw gold checkboxes is migrated at login", function()
@@ -180,9 +256,9 @@ end)
 
 h.test("decode ignores account options", function()
   local back, taken, skipped = P.decode("LP1:historyLimit=5;alpha=0.5")
-  h.eq(back, { alpha = 0.5 })
+  h.eq(back, { alpha = 0.5, skin = "modern", colorPreset = "polaris" })
   h.eq(taken, 1); h.eq(skipped, 1)
-  h.eq(P.encode({ historyLimit = 5 }), "LP1:")
+  h.eq(P.encode({ historyLimit = 5 }), "LP1:colorPreset=graphite;skin=graphite")
 end)
 
 -- Profiles section of the options -------------------------------------------
@@ -197,7 +273,14 @@ h.test("profiles section", function()
     h.eq(#spec.label <= 24, true, spec.key)
     h.eq(type(spec.tooltip), "string", spec.key)
   end
-  h.eq(table.concat(keys, ","), "profile,profileNew,profileCopy,profileRename,profileDelete,profileReset,profileExport,profileImport")
+  h.eq(table.concat(keys, ","), "profile,profileNew,profileCopy,profileExport,profileImport,profileRename,profileReset,profileDelete")
+  -- Active profile / Create / Share / Manage; Reset and Delete are red buttons, Reset apart
+  local ids = {}
+  for _, g in ipairs(last.groups) do ids[#ids + 1] = g.id .. ":" .. #g.specs end
+  h.eq(table.concat(ids, ","), "active:1,create:2,share:2,manage:3")
+  h.eq(O.spec("profileReset").warn and O.spec("profileDelete").warn, true)
+  h.eq(O.spec("profileReset").apart, true)
+  h.eq(O.spec("profileRename").warn, nil)
 end)
 
 h.test("the profile dropdown reads and switches the character's profile", function()
@@ -214,7 +297,7 @@ h.test("the profile dropdown reads and switches the character's profile", functi
   h.eq(db.settings.profile, nil) -- not stored in a profile
   O.applyAll(db) -- skips it
   h.eq(P.active(chardb), "Farm")
-  h.eq(P.encode({ profile = "Farm" }), "LP1:")
+  h.eq(P.encode({ profile = "Farm" }), "LP1:colorPreset=graphite;skin=graphite")
   ns.db, ns.chardb = nil, nil
 end)
 
@@ -282,4 +365,39 @@ h.test("validName counts characters, not bytes; numbers export exactly", functio
   h.eq(select(2, P.validName({ profiles = {} }, name .. "a")) ~= nil, true)
   local line = P.encode({ goalGold = 3000000000 })
   h.eq(line:find("3000000000", 1, true) ~= nil, true)
+end)
+
+h.test("a saved profile on the removed AnotherLedger preset loads as Graphite, every profile at login", function()
+  local db = { settings = {}, profilesMigrated = true, profiles = {
+    [P.DEFAULT] = { skin = "classic", colorPreset = "anotherledger", colorText = "ffffff",
+      colorBackground = "261a0f", colorTitles = "00ff00" },
+    Other = { colorPreset = "anotherledger", colorSurface = "362416" } },
+    colorPresets = { { name = "Mine", base = "anotherledger", colors = { colorText = "123456" } } } }
+  ns.db = db
+  P.init(db, {})
+  h.eq(db.settings.colorPreset, "graphite")
+  h.eq(db.settings.colorText, nil) -- the old preset's color follows the preset
+  h.eq(db.settings.colorBackground, nil)
+  h.eq(O.get(db, "colorBackground"), "17181b")
+  h.eq(O.get(db, "colorText"), "ececec")
+  -- a color edited on top is kept (and the preset shows it as edited)
+  h.eq(db.settings.colorTitles, "00ff00")
+  h.eq(O.presetEdited(db.settings), true)
+  -- the profile that is not in use was migrated too
+  h.eq(db.profiles.Other, { colorPreset = "graphite" })
+  -- an own preset on it stands on Graphite
+  h.eq(db.colorPresets[1].base, "graphite")
+  h.eq(O.basePreset("user:Mine"), "graphite")
+  ns.db = nil
+end)
+
+h.test("decode: a string made on the AnotherLedger preset reads as Graphite", function()
+  local back, taken = P.decode("LP1:alpha=0.5;colorPreset=anotherledger;skin=classic")
+  h.eq(back, { alpha = 0.5, colorPreset = "graphite", skin = "classic" })
+  h.eq(taken, 3)
+  -- its own colors (as written by hand) go, an edited one stays
+  back = P.decode("LP1:colorPreset=anotherledger;colorText=ffffff;colorVendor=ff0000")
+  h.eq(back, { colorPreset = "graphite", colorVendor = "ff0000", skin = "modern" })
+  -- no color preset at all is still the old default, Polaris
+  h.eq(P.decode("LP1:alpha=0.5").colorPreset, "polaris")
 end)

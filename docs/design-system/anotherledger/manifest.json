@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "od-design-system-project/v1",
+  "id": "anotherledger",
+  "name": "AnotherLedger",
+  "category": "Gaming",
+  "description": "Dark charcoal-and-gold UI of the AnotherLedger World of Warcraft addon: a dense loot ledger with source chips, stat tiles, cards, pills and switches. One layout; skins change only border, buttons, lines, tabs, font and colors.",
+  "source": {
+    "type": "local",
+    "provenance": "AnotherLedger/Theme.lua in github.com/mxhes/AnotherLedger (branch feat/graphite-skin, v0.10.0)"
+  },
+  "files": {
+    "design": "DESIGN.md",
+    "tokens": "tokens.css"
+  }
+}

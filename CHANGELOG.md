@@ -1,5 +1,22 @@
 # AnotherLedger
 
+## v0.10.0
+
+- New Graphite skin and color preset: charcoal with a gold accent, and the
+  default for new profiles. Existing profiles keep their skin; pick Graphite
+  under Skin.
+- The AnotherLedger color preset is gone: profiles that used it, and the
+  Classic, Forge and Slate skins, now have the Graphite colors.
+- Every skin has the new layout: chips, Top finds cards, Session tiles, compact
+  strip, a bar behind the title.
+- New color Surface for the tiles, cards, ranking rows, pills and bars.
+- History > Zones: filter by period (Today, 7 days, 30 days, All time) with
+  pills, and a ranking of your best zones by gold per hour.
+- New Underline tab shape (labels with a line under the chosen one).
+- Options: clearer pages and sections (new page Gold & value, Price sources and
+  Loot list), one setting per row, switches and dropdown arrows, red delete
+  buttons.
+
 ## v0.9.5
 
 - New option Count quest gold: turn it off to leave quest reward gold out of

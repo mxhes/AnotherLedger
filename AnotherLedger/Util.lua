@@ -73,6 +73,16 @@ function Util.clamp(v, lo, hi)
   return v
 end
 
+-- Capitals for the filled source chips: ASCII letters and the German umlauts
+-- (UTF-8 a-, o-, u-umlaut become A-, O-, U-umlaut); every other byte stays, the
+-- sharp s too. Not string.upper, which follows the client's locale. A value
+-- that is not a string gives "".
+function Util.upper(s)
+  if type(s) ~= "string" then return "" end
+  s = s:gsub("[a-z]+", string.upper)
+  return (s:gsub("\195([\164\182\188])", function(c) return "\195" .. string.char(c:byte() - 32) end))
+end
+
 -- Age in its largest whole unit: "3d", "5h", "12m" (never below "1m").
 function Util.shortAge(seconds)
   if seconds >= 86400 then return floor(seconds / 86400) .. "d" end

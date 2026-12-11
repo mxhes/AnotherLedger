@@ -10,7 +10,7 @@ local refreshUI = Options.refreshUI
 local applyWindowLook = Options.applyWindowLook
 
 -- ---------------------------------------------------------------------------
--- Colors (category "look", after the fonts): each option sets one or more Theme.colors in
+-- Colors (page "look", the last section): each option sets one or more Theme.colors in
 -- place (Theme.setColor), then the UI recolors live: the texts, lines and
 -- backdrops made by UI/Widgets.lua (Widgets.recolor), the window look and a
 -- refresh for the rest. Tooltips read the colors when they are shown.
@@ -48,6 +48,8 @@ local COLOR_OPTIONS = {
     { "panelTint" } },
   { "colorBorder", L["Window border"], L["Edge of the window and the options."], { "panelBorder" } },
   { "colorButtons", L["Button background"], L["Fill of the buttons."], { "buttonFill" } },
+  { "colorSurface", L["Surface"], L["Fill of the stat tiles, Top finds cards, zone ranking rows, period pills, the header bar and the bars at the bottom. The source chips have colors of their own."],
+    { "surface" } },
 }
 Options.COLOR_OPTIONS = COLOR_OPTIONS
 Options.colorTargets = {}
@@ -67,7 +69,7 @@ local refreshPanel = Options.refreshPanel
 local say = ns.Util.say
 
 -- Preset names shown in the panel (Theme.presets keep the English ones).
-local PRESET_LABELS = { midnight = L["Midnight"], tsm = L["TSM-style"] }
+local PRESET_LABELS = { midnight = L["Midnight"], tsm = L["TSM-style"], graphite = L["Graphite"] }
 
 -- The player's own color presets: AnotherLedgerDB.colorPresets (every
 -- profile sees them), a list of { name, base = a Theme.presets id, colors =
@@ -99,7 +101,7 @@ function Options.userPreset(id)
 end
 
 -- The Theme.presets id a preset stands on: itself, or an own preset's base
--- (unknown: the first preset, the AnotherLedger look).
+-- (unknown: the first preset, Graphite).
 function Options.basePreset(id)
   local own = Options.userPreset(id)
   if own then id = own.base end
@@ -174,7 +176,7 @@ function Options.deleteColorPreset(id)
 end
 
 -- ---------------------------------------------------------------------------
--- Skins (category "look", before the colors): the shape of the border,
+-- Skins (page "look", the first section): the shape of the border,
 -- buttons and lines (Theme.skins). A skin writes its four parts
 -- when picked; each part sets Theme.style and redraws (Widgets.applySkin).
 -- Skins never change colors.
@@ -187,10 +189,10 @@ Options.SKIN_PARTS = {
 Options.skinTargets = {}
 for _, p in ipairs(Options.SKIN_PARTS) do Options.skinTargets[p[1]] = p[2] end
 
-local SKIN_LABELS = { modern = L["Modern"], blizzard = "Blizzard", classic = L["Classic"], forge = L["Forge"], slate = L["Slate"] }
+local SKIN_LABELS = { modern = L["Modern"], graphite = L["Graphite"], blizzard = "Blizzard", classic = L["Classic"], forge = L["Forge"], slate = L["Slate"] }
 local STYLE_LABELS = {
   rounded = L["Rounded"], round = L["Round"], bevel = L["Bevel"], thin = L["Thin"],
-  zebra = L["Zebra"], pills = L["Pills"], folder = L["Folder"],
+  zebra = L["Zebra"], pills = L["Pills"], underline = L["Underline"], folder = L["Folder"],
   flat = L["Flat"], bronze = L["Bronze"], raised = L["Raised"],
   gold = L["Gold"], groove = L["Groove"], plain = L["Plain"], dotted = L["Dotted"],
   blizzard = "Blizzard", -- a name: the same in every language
@@ -212,9 +214,9 @@ local function applySkin()
 end
 
 Options.define({
-  key = "skin", category = "look", type = "dropdown", label = L["Skin"], heading = L["Skin"],
+  key = "skin", category = "look", section = "skin", type = "dropdown", label = L["Skin"],
   aliases = ns.Theme.removedSkins, -- a saved Gilded skin reads as Classic
-  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Modern and Blizzard also set their font and colors; the others keep yours. You can change single parts afterwards."],
+  tooltip = L["Sets the border, buttons, lines, tabs and list box at once. Every skin draws the same layout; a skin changes the look. Every skin also sets its colors; Modern, Graphite and Blizzard their font too. You can change single parts afterwards."],
   choices = function()
     local out = {}
     for _, s in ipairs(ns.Theme.skins) do out[#out + 1] = { value = s.id, label = SKIN_LABELS[s.id] or s.label } end
@@ -226,6 +228,7 @@ Options.define({
     if ns.db and Options.skinEdited(ns.db.settings) then text = text .. L[" (edited)"] end
     return text
   end,
+  apply = function() applySkin() end,
   -- Modern also brings its font and color preset (as if picked by hand, so
   -- the single colors follow the preset).
   picked = function(db, v)
@@ -243,13 +246,13 @@ local SKIN_TOOLTIPS = {
   border = L["Frame of the window and the options. Round has rounded corners and tabs; Blizzard is the game's metal frame on stone; the others are square."],
   buttons = L["Shape of every button: Bronze is shaded, Raised has a light top and a dark bottom edge, Flat is one color with a thin edge, Blizzard is the game's red button."],
   lines = L["Lines between the rows, under the tabs and above Top finds. Zebra shades every other row instead of lines between them."],
-  tabs = L["Shape of the tabs: Pills are flat with a line under the chosen tab, Folder tabs have an edge like the border, Blizzard tabs are filled like the game's."],
+  tabs = L["Shape of the tabs: Pills are flat with a line under the chosen tab, Underline is labels only with a line under the chosen one, Folder tabs have an edge like the border, Blizzard tabs are filled like the game's."],
 }
 local SKIN_PART_LABELS = { border = L["Border"], buttons = L["Buttons"], lines = L["Lines"], tabs = L["Tabs"] }
 
 for _, p in ipairs(Options.SKIN_PARTS) do
   local key, part = p[1], p[2]
-  local spec = { key = key, category = "look",
+  local spec = { key = key, category = "look", section = "skin",
     apply = function(v)
       ns.Theme.setStyle(part, v)
       applySkin()
@@ -274,8 +277,8 @@ end
 -- before the single colors are applied on top of it. The last entry saves
 -- the current colors as an own preset.
 Options.define({
-  key = "colorPreset", category = "look", type = "dropdown", label = L["Color preset"],
-  heading = L["Colors"], newColumn = true,
+  key = "colorPreset", category = "look", section = "colors", type = "dropdown", label = L["Color preset"],
+  aliases = { anotherledger = "graphite" }, -- the removed brown preset (DB.migrateSettings)
   tooltip = L["Sets the whole look of the window, the buttons and the tooltips at once. You can change single colors afterwards and save them as your own preset with the last entry."],
   choices = function()
     local out = {}
@@ -346,14 +349,14 @@ Options.define({
 })
 
 for _, o in ipairs(COLOR_OPTIONS) do
-  Options.define({ key = o[1], category = "look", type = "color", label = o[2], tooltip = o[3],
+  Options.define({ key = o[1], category = "look", section = "colors", type = "color", label = o[2], tooltip = o[3],
     colors = o[4], apply = applyColors(o[4]),
     -- The preset dropdown shows "(edited)" from now on.
     picked = function() refreshPanel() end })
 end
 
 Options.define({
-  key = "resetColors", category = "look", type = "button", label = L["Reset colors"],
+  key = "resetColors", category = "look", section = "colors", type = "button", label = L["Reset colors"],
   tooltip = L["Sets every color back to the chosen color preset."],
   action = function()
     if not ns.db then return end
@@ -364,7 +367,7 @@ Options.define({
 })
 
 Options.define({
-  key = "deleteColorPreset", category = "look", type = "button", label = L["Delete color preset"],
+  key = "deleteColorPreset", category = "look", section = "colors", type = "button", label = L["Delete color preset"],
   tooltip = L["Deletes the chosen color preset if it is one of your own. The colors stay as they are."],
   action = function()
     if not ns.db then return end

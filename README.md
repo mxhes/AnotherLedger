@@ -126,6 +126,38 @@ clock is stopped).
   sold on the auction house (soulbound, also gear bound by equipping it) and
   items nothing pays for are never marked or counted there.
 - **Top finds**: the three most valuable finds of the session.
+- **Compact strip**: the compact window (see "Compact" above) shows a strip of three columns
+  under the title: **Gold/h**, **Total** and **15 min** (the last quarter hour's rate; a dash until the session is that
+  old), each a small label over a large value. The goal bar runs along the line under the strip. The last drops follow,
+  the same item lines with filled source chips and a thin line between them, without the "Last drops" title (the reason
+  the list is empty, such as Paused, still shows there). A bar at the bottom shows the Daily farm line when it is on, else
+  the zone you are in, and at its right how far the session goal is (**Goal 76%**, **Goal reached**; the gold goal, else
+  the minutes goal). The goal's target (`76% of 500g`) is in the hover breakdown, which you get over the strip (without it,
+  over the right end of the bottom bar). When the window is too small the strip shrinks before the drops do:
+  the third column first (in a narrow window), then the strip becomes one line (a low or narrow window): the gold per
+  hour, **Total** and the total side by side; the 15 minute rate is then in the hover breakdown. The drops and the bar
+  always stay. At the default size you see the three columns; at the smallest size with four drops, the one line.
+- **Zone ranking**: History > Zones shows, under the period pills, up to
+  three full-width rows for the zones with the best average gold per hour (the same figure as the list's gold per
+  hour, with your counting options): a **#1** chip (gold; **#2** and **#3** grey), the zone, how many sessions
+  it has (`5 sessions`) and its rate on the right, a bar relative to the best zone, and under it, for #2 and #3,
+  how far below #1 it is (`-21% vs #1`), then the time you farmed there, the items looted and the item worth most
+  (`top:` in its quality color). Only zones with at least the Daily farm's **min. time** are ranked, so
+  with fewer than three such zones you see fewer rows, with none no rows. Hover a row for the zone's tooltip;
+  click it to open the zone in the list below (click again to close it). The list keeps everything it had
+  (subzones, items, sorts, Daily farm star, footer). In a low window the ranking shows two rows, one or none, so
+  the list always keeps room for at least three rows.
+- **Session tiles**: the Session tab shows four tiles in place of the table (the other tabs
+  keep it): **Gold/h** is the Total rate in gold, with the items per hour and the raw gold per hour under it (only the
+  items when Raw gold has no row of its own); **Session** is the clock, with Running, Paused (stopped), Resting or
+  Traveling under it; **Total** is the Total value (items plus raw gold as your options count them), with the items
+  and the raw gold under it; **Goal** shows how far the session goal is, with a bar and the goal under it, and
+  **Loot** takes its place without a goal: how many items you looted, and how many of them have no AH price. The note
+  line (filtered, unpriced items, goal) stays under the tiles; click the unpriced count to list those items first.
+  Hover the tiles for the vendor, auction and best split with the rates and the unpriced items. In a short window the
+  tiles become one row of four small ones (value and name only), so the list keeps its room. A bar at the very bottom
+  shows the **Zone** you are in and the **Best today**: the best gold per hour among today's saved sessions and the
+  running one (a dash until there is one).
 
 Amounts show with the game's coin icons (or as `12g 34s 56c`, see Options),
 gold, silver and copper each in its own column, so the coins line up down the
@@ -194,6 +226,13 @@ items.
   the tooltip has the full name). Hover the footer to see which items have no
   auction price yet (`2 without AH price (marked ?)`); it also says why: no
   price addon and no scan yet, or your price sources don't know those items.
+  A row of four pills above the list picks the **period**: **Today**,
+  **7 days**, **30 days** or **All time** (the default; each profile keeps its
+  own). Only the saved sessions that started in it are added up (days are
+  calendar days), the running session always counts, and the list, the
+  footer and the ranking follow; the footer's hover names the period.
+  The Daily farm, Mobs and Sessions always read all of your History.
+  Under the pills the three best zones are ranked (see "Zone ranking").
 - **History > Mobs**: what each kind of mob and gathering node gave you, over
   the same sessions as Zones: how often you looted it, the value of its loot
   plus its gold, and the value per corpse or node looted. Gathering nodes say
@@ -277,7 +316,7 @@ clock is stopped.
   item; with a text of at least 3 letters it watches every item whose name
   contains it (`/al watch Pattern:` for every pattern).
 - `/al watch` alone lists the watch list, `/al unwatch` takes an entry off,
-  and **Watched items** in the options (List) shows it to click entries off.
+  and **Watched items** in the options (Loot list) shows it to click entries off.
 
 ## Daily farm
 
@@ -341,66 +380,90 @@ then your own sales (Trade tab), then the last price seen earlier. If the
 ## Options
 
 Open them with the gear, a right-click on the minimap button, or Esc >
-Options > AddOns > AnotherLedger. The categories are listed on the left; pick
-one to see its options. Appearance groups its options under Fonts, Skin and
-Colors. Hover any option for what it does and its
-default. Changes apply at once. Drag the options window to move it; it opens
-there from then on (until then, next to the ledger). **Opacity** and
-**Brightness** apply to the options window as well. **Lock window** also
+Options > AddOns > AnotherLedger. The pages are listed on the left; pick one
+to see its options. Each page is cut into sections with a heading (for example
+Clock pauses or Item value), one option per row: the name on the left, the
+setting on the right. On/off options are small switches; click the switch or its name.
+Dropdowns show a small arrow. Red buttons (Clear History, Reset profile,
+Delete profile) delete something and ask first. Hover any option for what it
+does and its default. Changes apply at once. Drag the options window to move
+it; it opens there from then on (until then, next to the ledger). **Opacity**
+and **Brightness** apply to the options window as well. **Lock window** also
 hides the resize grip; with **Snap to grid** the window snaps onto the lines
 of the Edit Mode grid when you drop it close to one; anything that deletes
 History asks first.
 
-| Tab | Options |
+| Page | Sections: options |
 | --- | --- |
-| Window | Opacity, Brightness, Scale, Lock window, Snap to grid, Open on first loot, Open in instances, Hide in cities, Start hidden, Hide in combat, Minimap button, Reset minimap button |
-| Prices | AH price source, TSM price, Scan price, Scan reminder, TSM sale info, Sells well / okay from, High / Medium volume from, Price refresh, Old price after, AH cut (5%), Auction from, Destroy values |
-| List | Sort at login, Large amounts, Coin icons, Raw gold, Count quest gold, Currencies, Hide worthless, Drop chance in tooltips, Price trend in tooltips, Top finds, Compact: last drops, Compact: item icons, Item icons, Price per unit, Hide Vendor tags, Ignored items, Kept items, Watched items, Scroll to new loot |
-| Session | Keep session, Crafted and bought, Drop alert (gold), Alert sound, Session goal (gold), Session goal (minutes), Session summary in chat, Reset: ask for a note, Pause when AFK, Pause in cities, Pause while traveling, Session per instance, Session per zone, Zone change delay, Min. session length |
-| History | Daily farm, Daily farm: min. time, Daily farm: my level, Zones: all characters, Export History, Clear History, History kept, Trade log kept, Mob data kept |
-| Appearance | Font, Font outline, Font shadow, List text, Totals text, Section titles, Skin, Border, Buttons, Lines, Sunken list, Tabs, Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Reset colors, Delete color preset |
-| Profiles | Profile, New profile, Copy profile, Rename profile, Delete profile, Reset profile, Export profile, Import profile |
+| Window | On screen: Opacity, Brightness, Scale, Lock window, Snap to grid. When to show: Open on first loot, Open in instances, Start hidden, Hide in cities, Hide in combat. Compact window: Last drops, Drop icons. Minimap: Minimap button, Reset minimap button |
+| Sessions | Clock pauses: When AFK, In cities, While traveling. New session: Session per instance, Session per zone, Zone change delay, Min. session length, Keep session. Goals and alerts: Gold goal, Minutes goal, Drop alert (gold), Alert sound. When a session ends: Session summary in chat, Reset: ask for a note |
+| Gold & value | What counts: Raw gold, Count quest gold, Crafted and bought. Item value: AH cut (5%), Auction from, Destroy values |
+| Price sources | Sources: AH price source, TSM price, Scan price, Scan reminder. Freshness: Price refresh, Old price after. TSM sale info: TSM sale info, Sells well / okay from, High / Medium volume from |
+| Loot list | Rows: Item icons, Price per unit, Hide Vendor tags, Hide worthless, Currencies, Top finds, Scroll to new loot, Sort at login. Money: Large amounts, Coin icons. Item tooltips: Drop chance in tooltips, Price trend in tooltips. Item lists: Ignored items, Kept items, Watched items |
+| History | Daily farm: Daily farm, Min. time, My level. Zones: All characters. Keep: History kept, Trade log kept, Mob data kept. Export: Export History. Delete: Clear History |
+| Appearance | Skin: Skin, Border, Buttons, Lines, Tabs, Sunken list. Fonts: Font, Font outline, Font shadow, List text, Totals text, Section titles. Colors: Color preset, Text, Titles and totals, Hints, Vendor, Auction, Destroy, Tooltip labels, Window background, Window border, Button background, Surface, Reset colors, Delete color preset |
+| Profiles | Active profile: Profile. Create: New, Copy. Share: Export, Import. Manage: Rename, Reset profile, Delete profile |
 
-**Skin** changes the shape of the window at once: its border, buttons,
-lines and tabs, and whether the list sits in a darker sunken box.
+The tooltip of a shortened name shows its full one (When AFK is "Pause when
+AFK").
+
+**Skin** changes the look of the window at once: its border, buttons,
+lines and tabs, and whether the list sits in a darker sunken box. Every skin
+has the same layout (the source chips, Top finds cards, Session tiles, compact
+strip, Zones pills and ranking, and the bar behind the title row); a skin
+changes only how it looks.
 
 | Skin | Border | Buttons | Lines | Tabs | Sunken list |
 | --- | --- | --- | --- | --- | --- |
 | Modern | Rounded | Flat | Zebra | Pills | on |
+| Graphite | Rounded | Flat | Plain | Underline | on |
 | Blizzard | Blizzard | Blizzard | Zebra | Blizzard | on |
 | Classic | Round | Bronze | Gold | Folder | off |
 | Forge | Bevel | Raised | Groove | Folder | on |
 | Slate | Thin | Flat | Plain | Folder | off |
 
-**Modern** is the look a new installation starts with: a flat navy window
+**Graphite** is the look a new profile starts with (a new installation, and
+profiles you create or reset). **Modern** was the default before it: a flat navy window
 with a thin rounded edge, flat buttons, pill tabs with a blue line under the
 chosen one, and every other list row shaded instead of lines between them.
 Picking Modern also sets the **Inter** font and the **Polaris** colors; the
 other skins keep your font and colors, so you can combine Modern's shapes or
-font or colors with anything else. If you used the addon before, your look
-stays as it was until you pick Modern. **Blizzard** looks like the game's
+font or colors with anything else. A profile you already have keeps its skin
+(Modern stays Modern) until you pick another under **Skin**. **Blizzard** looks like the game's
 own windows: the metal frame with the AnotherLedger logo in a round gold
 badge, the title in the frame's title bar with the close button in its
 corner, a dark stone background, red buttons, dark input fields and filled
 tabs. The compact window wears the Game Menu's frame with the title on a
 plate. Picking Blizzard also sets the **Friz Quadrata** font and the
-**Blizzard** colors. **Classic** is the look the addon had before. **Forge** has a carved frame
+**Blizzard** colors. **Classic** is the look the addon had before (with the Graphite colors, like Forge and Slate). **Forge** has a carved frame
 and a sunken list, like the game's profession windows.
-**Slate** is plain and square. With **Folder** tabs the **Border** decides their shape: **Round**
+**Slate** is plain and square. **Graphite**, the default, is charcoal with one gold accent: flat buttons, plain lines and tabs that are
+labels with a gold line under the chosen one. In every skin the Vendor, Auction and Destroy tags are small filled chips in
+capitals with rounded corners, Top finds are slim cards with the item's icon (without **Item icons** the cards show no
+icon), the Session tab has four stat tiles and a bar at the very bottom (see "Session tiles"), the compact window a stat
+strip and a bottom bar (see "Compact strip") and History > Zones period pills and a ranking (see "Zone ranking"). The
+cards, tiles, pills and ranking rows are rounded with the Rounded and Round borders and square with Bevel, Thin and
+Blizzard; the tags are always rounded. The bar behind the title row is in every skin except Blizzard, where the game's
+own title bar takes its place. Picking Graphite also sets the **Inter** font and the **Graphite** colors. With **Folder** tabs the **Border** decides their shape: **Round**
 gives rounded tabs, the others square ones. After a skin you can still change single parts; the skin
 then shows "(edited)". Opacity and Brightness work with every skin. After
 updating the addon, restart the game once (not just /reload) so it finds the
 new skin textures.
 
 **Color preset** changes the whole look at once: the window, the lines, the
-tabs, the buttons and the scrollbar. **AnotherLedger** is the dark leather look,
+tabs, the buttons and the scrollbar. **Graphite** (the default of new profiles) is neutral charcoal with a
+gold accent and three clearly different Vendor, Auction and Destroy colors,
 **Blizzard** is charcoal and bronze with muted gold titles and red buttons
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
-sky blue accents (the Modern skin's colors) and **TSM-style** is slate with a
-gold-orange accent. Item
-quality and coin colors always stay the game's own. Buttons are light on top
+sky blue accents (the Modern skin's colors), **TSM-style** is slate with a
+gold-orange accent. The old brown **AnotherLedger** preset is gone: a profile
+that used it now has the Graphite colors (colors you had changed on top of it
+stay). Item quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
-**Button background** sets their color. After a preset you can
+**Button background** sets their color. **Surface** sets the fill of the stat
+tiles, the Top finds cards, the zone ranking rows, the inactive period pills,
+the bar behind the title row and the bars at the bottom (the source chips have
+colors of their own). After a preset you can
 still change single colors; the preset then shows "(edited)".
 
 **Your own presets**: the last entry of **Color preset**, **Save as
@@ -439,7 +502,9 @@ profile back to its default (it asks first). **Export profile** shows the
 profile as one line of text to copy into a chat or a file; **Import profile**
 opens a box to paste such a line, asks for a name (and before overwriting a
 profile of that name) and switches to it. Settings an import does not
-understand are skipped and counted in chat. Window position and size, filters,
+understand are skipped and counted in chat. A line always names the skin and
+color preset it was made with; a line exported before Graphite became the
+default has none and imports as Modern with the Polaris colors, as it looked. Window position and size, filters,
 the ignore and keep lists and History are not part of a profile. Updating to
 the version with profiles starts with the default settings once.
 

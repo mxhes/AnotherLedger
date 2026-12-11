@@ -60,6 +60,10 @@ function Profiles.init(db, chardb)
   end
   if type(db.profiles) ~= "table" then db.profiles = {} end
   if type(db.profiles[Profiles.DEFAULT]) ~= "table" then db.profiles[Profiles.DEFAULT] = {} end
+  -- Every profile, not only the one in use (so an export of another one is
+  -- right too), and the own color presets.
+  for _, settings in pairs(db.profiles) do ns.DB.migrateSettings(settings) end
+  ns.DB.migratePresets(db)
   local wanted = type(chardb) == "table" and chardb.profile or nil
   local name = find(db, wanted)
   -- A profile another character renamed: follow its new name.
@@ -205,10 +209,18 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Export / import: one line "LP1:key=value;key=value", only the options that
--- differ from their default (colors: from the profile's own preset). Values:
--- booleans t / f, numbers in full, text with % ; = percent-encoded.
+-- differ from their default (colors: from the profile's own preset), except
+-- skin and colorPreset, which are always written: the default skin changed
+-- (Modern, then Graphite), so a string says what it was made with. A string
+-- without them was exported before Graphite became the default and imports as
+-- Modern with the Polaris colors. Values: booleans t / f, numbers in full,
+-- text with % ; = percent-encoded.
 
 Profiles.PREFIX = "LP1:"
+-- Always in the string, and what a string without them means (the defaults
+-- it was exported with).
+local ALWAYS = { skin = true, colorPreset = true }
+local OLD_DEFAULT = { skin = "modern", colorPreset = "polaris" }
 local L_NOT_PROFILE = L["This is not an AnotherLedger profile."]
 local L_NOTHING = L["Nothing to import."]
 
@@ -254,9 +266,9 @@ function Profiles.encode(settings)
   end
   local pairsOut = {}
   for _, spec in ipairs(O.list()) do
-    if portable(spec) and settings[spec.key] ~= nil then -- missing = the default
+    if portable(spec) and (settings[spec.key] ~= nil or ALWAYS[spec.key]) then -- missing = the default
       local v = O.normalize(spec, settings[spec.key])
-      if v ~= O.defaultFor(spec.key, settings) then
+      if ALWAYS[spec.key] or v ~= O.defaultFor(spec.key, settings) then
         pairsOut[#pairsOut + 1] = spec.key .. "=" .. valueText(v)
       end
     end
@@ -298,7 +310,10 @@ function Profiles.decode(text)
     local spec = key and O.spec(key)
     local value -- may be false
     if spec and portable(spec) then value = parse(spec, unescape(raw)) end
-    if LEGACY[key] and (raw == "t" or raw == "f") then
+    if key == "colorPreset" and unescape(raw) == "anotherledger" then
+      out[key] = "anotherledger" -- DB.migrateSettings turns it into Graphite
+      taken = taken + 1
+    elseif LEGACY[key] and (raw == "t" or raw == "f") then
       out[key] = raw == "t" -- DB.migrateSettings turns it into today's option
       taken = taken + 1
     elseif value ~= nil and O.normalize(spec, value) == value then
@@ -309,6 +324,9 @@ function Profiles.decode(text)
     end
   end
   if taken == 0 then return nil, L_NOTHING end
+  for key, old in pairs(OLD_DEFAULT) do
+    if out[key] == nil then out[key] = old end
+  end
   return ns.DB.migrateSettings(out), taken, skipped
 end
 
@@ -360,8 +378,9 @@ local function done(ok, err)
   return ok
 end
 
-local function define(spec)
-  spec.category = "profiles"
+-- `section`: the options page's section (Options.CATEGORIES "profiles").
+local function define(spec, section)
+  spec.category, spec.section = "profiles", section
   return ns.Options.define(spec)
 end
 
@@ -387,10 +406,10 @@ define({
     return L["Used by: "] .. table.concat(users, ", ")
   end,
   picked = refreshPanel,
-})
+}, "active")
 
 define({
-  key = "profileNew", type = "button", label = L["New profile"],
+  key = "profileNew", type = "button", label = L["New"], title = L["New profile"],
   tooltip = L["Creates a profile with the default settings and switches to it."],
   action = function()
     askName(L_NEW_NAME, L_CREATE, "", function(name)
@@ -400,10 +419,10 @@ define({
       done(ok, err)
     end)
   end,
-})
+}, "create")
 
 define({
-  key = "profileCopy", type = "button", label = L["Copy profile"],
+  key = "profileCopy", type = "button", label = L["Copy"], title = L["Copy profile"],
   tooltip = L["Creates a profile with the settings of this one and switches to it."],
   action = function()
     askName(L_NEW_NAME, L_CREATE, "", function(name)
@@ -413,20 +432,20 @@ define({
       done(ok, err)
     end)
   end,
-})
+}, "create")
 
 define({
-  key = "profileRename", type = "button", label = L["Rename profile"],
+  key = "profileRename", type = "button", label = L["Rename"], title = L["Rename profile"],
   tooltip = L["Gives this profile a new name. Default can't be renamed."],
   action = function()
     askName(L_RENAME_TO, L_RENAME, current(), function(name)
       done(Profiles.rename(ns.db, ns.chardb, current(), name))
     end)
   end,
-})
+}, "manage")
 
 define({
-  key = "profileDelete", type = "button", label = L["Delete profile"],
+  key = "profileDelete", warn = true, type = "button", label = L["Delete profile"],
   tooltip = L["Deletes this profile and switches to Default. Characters that used it use Default from now on."],
   action = function()
     local name = current()
@@ -436,10 +455,10 @@ define({
       W.confirm(string.format(L_DELETE_Q, name), L_DELETE, function() done(Profiles.delete(ns.db, ns.chardb, name)) end)
     end
   end,
-})
+}, "manage")
 
 define({
-  key = "profileReset", type = "button", label = L["Reset profile"],
+  key = "profileReset", warn = true, apart = true, type = "button", label = L["Reset profile"],
   tooltip = L["Sets every option of this profile back to its default."],
   action = function()
     local W = widgets()
@@ -447,16 +466,16 @@ define({
       W.confirm(string.format(L_RESET_Q, current()), L_RESET, function() done(Profiles.reset(ns.db)) end)
     end
   end,
-})
+}, "manage")
 
 define({
-  key = "profileExport", type = "button", label = L["Export profile"],
+  key = "profileExport", type = "button", label = L["Export"], title = L["Export profile"],
   tooltip = L["Shows this profile as one line of text to copy and share."],
   action = function()
     local Export = ns.UI and ns.UI.Export
     if Export then Export.show(Profiles.encode(ns.db.settings), L_EXPORT_TITLE) end
   end,
-})
+}, "share")
 
 -- Import: paste box -> decode -> name -> (overwrite?) -> create and switch.
 local function importAs(settings, taken, skipped, name)
@@ -479,7 +498,7 @@ local function importAs(settings, taken, skipped, name)
 end
 
 define({
-  key = "profileImport", type = "button", label = L["Import profile"],
+  key = "profileImport", type = "button", label = L["Import"], title = L["Import profile"],
   tooltip = L["Paste a profile line from an export. It becomes a new profile under a name you choose."],
   action = function()
     local Export = ns.UI and ns.UI.Export
@@ -490,4 +509,4 @@ define({
       askName(L_IMPORT_NAME, L_IMPORT, "", function(name) importAs(settings, taken, skipped, name) end)
     end)
   end,
-})
+}, "share")

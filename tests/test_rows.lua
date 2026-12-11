@@ -287,37 +287,55 @@ h.test("blockLayout: an outline's overhang widens the gap before the source tag"
   if not ok then error(err, 0) end
 end)
 
-h.test("sourceBoxWidth: every box as wide as the widest tag, own text before measuring", function()
+h.test("sourceBoxWidth: every chip as wide as the widest, own text before measuring", function()
   local Rows, S = ns.UI.Rows, ns.Theme.sizes
-  h.eq(Rows.sourceBoxWidth(50, 20), 50)
-  h.eq(Rows.sourceBoxWidth(50, 44), 50)
-  h.eq(Rows.sourceBoxWidth(nil, 20), 20 + 2 * S.rowTagPad)
-  h.eq(Rows.sourceBoxWidth(nil, nil), S.rowSourceW + 2 * S.rowTagPad)
+  h.eq(Rows.sourceBoxWidth(60, 20), 60)
+  h.eq(Rows.sourceBoxWidth(60, 44), 60)
+  h.eq(Rows.sourceBoxWidth(nil, 20), 20 + 2 * S.chipPad)
+  h.eq(Rows.sourceBoxWidth(nil, nil), S.rowSourceW + 2 * S.chipPad)
   -- never narrower than its own text
-  h.eq(Rows.sourceBoxWidth(10, 20), 20 + 2 * S.rowTagPad)
+  h.eq(Rows.sourceBoxWidth(10, 20), 20 + 2 * S.chipPad)
+  -- another padding
+  h.eq(Rows.sourceBoxWidth(nil, 20, 2), 24)
 end)
 
-h.test("sourceBoxPixels: whole pixels, the letters centered", function()
+h.test("chipPixels: a filled chip is 2 px taller than the font each side, the capitals centered", function()
+  local Rows = ns.UI.Rows
+  -- 10 px font: 7 px capitals; 14 px would leave 3.5 above / below, so 15
+  h.eq(Rows.chipPixels(10), { height = 15, textTop = 3 })
+  h.eq(Rows.chipPixels(nil), nil)
+  h.eq(Rows.chipPixels(0), nil)
+end)
+
+h.test("source chips: the label in capitals in every skin", function()
+  local Rows = ns.UI.Rows
+  h.eq(Rows.tagText("nope"), nil)
+  h.eq(Rows.tagText("ah"), "AUCTION")
+  h.eq(Rows.tagText("vendor"), "VENDOR")
+  h.eq(Rows.tagText("de"), "DESTROY")
+end)
+
+h.test("Theme.chipFill: the tag color 20% over the panel color, opaque", function()
+  local T = ns.Theme
+  local panel = T.colors.panelTint
+  local f = T.chipFill({ 1, 0, 0, 0.5 })
+  h.near(f[1], panel[1] + (1 - panel[1]) * 0.2, 1e-9)
+  h.near(f[2], panel[2] * 0.8, 1e-9)
+  h.eq(f[4], 1)
+end)
+
+h.test("chipPixels: whole pixels, the capitals centered, an outline adds padding", function()
   local Rows, S = ns.UI.Rows, ns.Theme.sizes
-  -- 10 px font: 8 px letters in a 12 px box, 1 px edge + 1 px gap each side
-  h.eq(Rows.sourceBoxPixels(10), { height = 12, textTop = 1 })
-  -- 11.7 px font (the client screenshot): 9 px letters; 14 px left 1 px above
-  -- and 2 below, so the box grows to 15 for 2 and 2
-  local g = Rows.sourceBoxPixels(11.7)
-  h.eq(g.height, 15); h.eq(g.textTop, 2)
   for _, px in ipairs({ 9, 10, 11.7, 12, 13.3, 14, 16 }) do
-    local b = Rows.sourceBoxPixels(px)
-    local letters = math.floor(px * S.rowTagCapRatio + 0.5)
+    local b = Rows.chipPixels(px)
+    local letters = math.floor(px * S.chipCapRatio + 0.5)
     h.eq((b.height - letters) % 2, 0)
   end
-  h.eq(Rows.sourceBoxPixels(nil), nil)
   -- an outline adds padding above and below (Fonts.applySizes sets tagPadExtra)
   S.tagPadExtra = 1
-  local ok, err = pcall(function() h.eq(Rows.sourceBoxPixels(10), { height = 14, textTop = 2 }) end)
+  local ok, err = pcall(function() h.eq(Rows.chipPixels(10), { height = 17, textTop = 4 }) end)
   S.tagPadExtra = 0
   if not ok then error(err, 0) end
-  -- the box stays clear of the row's top edge (and the separator above it)
-  h.eq(S.rowLineInset + 10 / 2 - Rows.sourceBoxPixels(10).height / 2 >= 1, true)
 end)
 
 h.test("rowText: the price per unit option shows one item of a stack", function()

@@ -63,6 +63,10 @@ DB.defaults = {
     dailyFarmMinutes = 20,
     -- The Daily farm only picks places whose map fits your level.
     dailyFarmLevel = false,
+    -- History > Zones adds up this period of saved sessions: "today", "7",
+    -- "30" or "all" (the switch of the sub-tab row, UI/RowSwitch.lua; not an
+    -- option of the panel, but saved with the profile).
+    zonePeriod = "all",
     -- Top finds block under the footer table.
     showTopFinds = true,
     -- Compact mode: how many last drops it lists (0..4).
@@ -120,28 +124,32 @@ DB.defaults = {
     fontSizeTitles = 16,
     -- Colors ("rrggbb", Options COLOR_OPTIONS): text, titles / totals, hints,
     -- the Vendor / Auction / Destroy sources, tooltip labels, window background
-    -- and border, button fill. They match Theme.colors.
-    -- Skin (Theme.skins) and its parts; new profiles start on Modern with its
-    -- font and the Polaris colors (profiles saved before keep what they have:
-    -- DB.applyDefaults only fills missing keys). The parts' and colors'
-    -- defaults follow the chosen skin / preset (Options.defaultFor).
-    skin = "modern",
+    -- and border, button fill and surface fill (tiles, cards, bars). They match Theme.colors
+    -- (the Graphite colors; tests/test_options.lua checks).
+    -- Skin (Theme.skins) and its parts; new profiles start on Graphite with
+    -- its font and the Graphite colors (profiles saved before keep what they
+    -- have, Modern and Polaris included: DB.applyDefaults only fills missing
+    -- keys, and every loaded profile has skin / colorPreset saved). The parts'
+    -- and colors' defaults follow the chosen skin / preset (Options.defaultFor);
+    -- the values below are only the fallback for a missing one.
+    skin = "graphite",
     skinBorder = "rounded",
     skinButtons = "flat",
-    skinLines = "zebra",
+    skinLines = "plain",
     skinListBox = true,
-    skinTabs = "pills",
-    colorPreset = "polaris",
-    colorText = "ffffff",
-    colorTitles = "e6ba66",
-    colorHints = "9aa8bd",
-    colorVendor = "e0e6f0",
-    colorAuction = "80d1ff",
-    colorDestroy = "b3b3b3",
-    colorTipLabels = "ccbd9e",
-    colorBackground = "1c2234",
-    colorBorder = "3a4566",
-    colorButtons = "232a40",
+    skinTabs = "underline",
+    colorPreset = "graphite",
+    colorText = "ececec",
+    colorTitles = "f2b632",
+    colorHints = "9aa0aa",
+    colorVendor = "f2c14e",
+    colorAuction = "8cc4ff",
+    colorDestroy = "ff9b8f",
+    colorTipLabels = "b8bdc6",
+    colorBackground = "17181b",
+    colorBorder = "3a3d44",
+    colorButtons = "202227",
+    colorSurface = "202227",
   },
   -- Account-wide options (Options.define `account = true`): { [key] = value }.
   account = {},
@@ -214,6 +222,27 @@ function DB.migrateAccount(db)
   db.accountMigrated = true
 end
 
+-- The color preset "anotherledger" (brown leather) was removed: a profile on
+-- it becomes Graphite. Its single colors that still hold the old preset's
+-- values are dropped (they follow the preset, so they turn Graphite); a
+-- color the player edited on top of it is kept (the preset then shows
+-- "(edited)"). Keys are the color options, values the old preset's colors.
+local OLD_ANOTHERLEDGER = {
+  colorText = "ffffff", colorTitles = "ffd100", colorHints = "ada18c", colorVendor = "eddeb8",
+  colorAuction = "80d1ff", colorDestroy = "b3b3b3", colorTipLabels = "ccbd9e",
+  colorBackground = "261a0f", colorBorder = "8c6b3d", colorButtons = "1a120a", colorSurface = "362416",
+}
+local function migratePreset(settings)
+  if settings.colorPreset ~= "anotherledger" then return end
+  settings.colorPreset = "graphite"
+  for key, old in pairs(OLD_ANOTHERLEDGER) do
+    local v = settings[key]
+    if type(v) == "string" and (v:match("^%s*#?(%x%x%x%x%x%x)%s*$") or ""):lower() == old then
+      settings[key] = nil
+    end
+  end
+end
+
 -- The old checkboxes "Count raw gold" (includeGold) and "Show raw gold row"
 -- (showFooterGold) of a profile's settings become the dropdown rawGold, with
 -- the same footer; the old keys are dropped.
@@ -230,7 +259,18 @@ function DB.migrateSettings(settings)
     end
   end
   settings.includeGold, settings.showFooterGold = nil, nil
+  migratePreset(settings)
   return settings
+end
+
+-- The player's own color presets (AnotherLedgerDB.colorPresets) that stood
+-- on the removed "anotherledger" preset stand on Graphite now (they keep
+-- their colors; one they do not set comes from Graphite).
+function DB.migratePresets(db)
+  if type(db) ~= "table" or type(db.colorPresets) ~= "table" then return end
+  for _, p in ipairs(db.colorPresets) do
+    if type(p) == "table" and p.base == "anotherledger" then p.base = "graphite" end
+  end
 end
 
 -- Fills missing keys of `saved` from `defaults` (recursively), replaces values

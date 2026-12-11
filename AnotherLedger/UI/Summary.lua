@@ -5,8 +5,11 @@ local L = ns.L
 ns.UI = ns.UI or {}
 
 -- The footer value table (rows Items / Raw gold / Total, columns Value and per hour,
--- a notes line and a vendor / AH tooltip) and the Top finds block (topBox, at
--- the bottom of the window under the footer). Client-only widgets; every WoW
+-- a notes line and a vendor / AH tooltip; the Session tab shows the stat tiles
+-- of UI/StatGrid.lua in its place, with the same notes line and tooltip) and
+-- the Top finds block (topBox, at the bottom of the window under the footer):
+-- slim cards with the item icon and a filled source chip. Every skin draws
+-- the same. Client-only widgets; every WoW
 -- global is touched inside functions only. The helpers up to "Widgets" are pure.
 local Summary = {}
 ns.UI.Summary = Summary
@@ -50,6 +53,7 @@ local L_SELL_SPLIT = L["Sell split"]
 local L_DESTROY = L["Destroy: "]
 local DASH = "\226\128\148" -- em dash (UTF-8)
 local MAX_TOP = 3
+local num = ns.Util.isNumber
 
 -- ---------------------------------------------------------------------------
 -- Pure helpers
@@ -112,12 +116,40 @@ function Summary.notesText(view, unpricedFirst)
   return table.concat(parts, SEP), orange
 end
 
+-- Pure. Whether the footer shows the stat tiles for `view`: the Session tab.
+-- Every other tab keeps the value table.
+function Summary.useTiles(view)
+  return (view or NONE).kind == "session"
+end
+
+-- The window's and its header's height as the last draw saw them (set by the
+-- widgets; false before the window exists).
+Summary.window = { height = false, header = false }
+
+-- Pure. The tiles' layout for a window as high as Summary.window says:
+-- "grid" (two rows of tiles) while the list keeps Theme.sizes.statGridListRows
+-- rows beside it, else "row" (one row of four small tiles).
+function Summary.tileMode()
+  local w = Summary.window
+  if not num(w.height) then return "grid" end
+  return w.height >= Summary.requiredWindowHeight("grid", w.header) and "grid" or "row"
+end
+
 -- Which rows, columns and lines the table shows for `view`, and its height.
 -- History and Zones show the same table as the Session tab: the listed
 -- sessions (or places) added up, with rates over their recorded time.
 function Summary.tableLayout(view)
   view = view or NONE
   local s = ns.Theme.sizes
+  -- Session tab: the stat tiles instead of the table. The notes line stays
+  -- under them and `rates` stays true for the tooltip.
+  if Summary.useTiles(view) then
+    local mode = Summary.tileMode()
+    local notes = Summary.notesText(view) ~= nil
+    local gridHeight = ns.StatTiles.gridHeight(mode, type(view.goal) == "table")
+    return { tiles = mode, rates = true, titles = false, rows = {}, notes = notes, gridHeight = gridHeight,
+      bar = s.statBarHeight, height = gridHeight + (notes and s.footerNoteHeight or 0) }
+  end
   local inventory = view.kind == "inventory"
   -- Mobs has no clock to divide by: no per hour column.
   local layout = { rates = not inventory and view.kind ~= "mobs" and not isTrade(view), titles = not inventory }
@@ -269,11 +301,19 @@ end
 -- Top finds
 
 -- Window height the list needs: chrome around the content, header, a full Top
--- finds block, `minListRows` rows and the full session footer table.
-function Summary.requiredWindowHeight()
+-- finds block, `minListRows` rows and the full session footer table. The
+-- Session tab's tiles in one row plus the status bar are smaller than the
+-- table, so the minimum stays the table's.
+-- With `mode` "grid": the height from which the two-row tiles fit (the list
+-- keeps statGridListRows rows); `headerHeight` is the header as high as it is
+-- now (optional rows), default the three fixed rows.
+function Summary.requiredWindowHeight(mode, headerHeight)
   local s = ns.Theme.sizes
-  return 2 * (s.padding + 4) + s.headerHeight + Summary.topBoxHeight(MAX_TOP)
-    + s.minListRows * s.rowHeight + Summary.tableLayout(NONE).height
+  local chrome = 2 * (s.padding + 4) + (num(headerHeight) and headerHeight or s.headerHeight)
+    + Summary.topBoxHeight(MAX_TOP)
+  if mode == "grid" then return chrome + s.statGridListRows * s.rowHeight + ns.StatTiles.footerHeight("grid") end
+  local need = chrome + s.minListRows * s.rowHeight + Summary.tableLayout(NONE).height
+  return math.max(need, chrome + s.minListRows * s.rowHeight + ns.StatTiles.footerHeight("row"))
 end
 
 function Summary.topLines(top, formatMoney)
@@ -290,16 +330,25 @@ function Summary.topLines(top, formatMoney)
       quality = r.quality,
       link = r.link,
       tooltipLink = ns.UI.Rows and ns.UI.Rows.tooltipLink(r) or nil,
+      -- The cards: the item's icon and the source chip of the
+      -- find's counted value ("vendor" / "ah" / "de"); the option "Hide
+      -- Vendor tags" hides the vendor chip but keeps its room.
+      icon = ns.UI.Rows and ns.UI.Rows.iconOf(r) or nil,
+      source = r.bestKind,
+      hideTag = r.bestKind == "vendor" and ns.Util.setting("hideVendorTag", false) == true,
     }
   end
   return out
 end
 
+-- Height of the Top finds block with `count` finds: the title, the finds as
+-- cards with a gap between them, and the divider.
 function Summary.topBoxHeight(count)
   count = math.min(tonumber(count) or 0, MAX_TOP)
   if count <= 0 then return 0 end
   local s = ns.Theme.sizes
-  return s.topHeaderHeight + count * s.topRowHeight + s.padding / 2 + s.dividerHeight
+  local finds = count * s.topCardHeight + (count - 1) * s.topCardGap
+  return s.topHeaderHeight + finds + s.padding / 2 + s.dividerHeight
 end
 
 -- ---------------------------------------------------------------------------
@@ -313,7 +362,6 @@ function Summary.attach(topBox, footer)
   local S = T.sizes
   local ink, stale, gold = T.colors.ink, T.colors.stale, T.colors.gold
   local titleColor = T.colors.sectionTitle
-  local line = T.colors.goldLine
 
   local summary = { topBox = topBox, footer = footer, rows = {}, height = nil }
 
@@ -326,10 +374,11 @@ function Summary.attach(topBox, footer)
   header:SetText(L_TOP)
   summary.header = header
 
-  -- Height and place of Top finds row `i` (again after a size change).
+  -- Height and place of Top finds card `i` (again after a size change): a
+  -- card with a gap to the next one.
   local function placeTopRow(row, i)
-    local y = -(off + S.topHeaderHeight + (i - 1) * S.topRowHeight)
-    row:SetHeight(S.topRowHeight)
+    local y = -(off + S.topHeaderHeight + (i - 1) * (S.topCardHeight + S.topCardGap))
+    row:SetHeight(S.topCardHeight)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", topBox, "TOPLEFT", 0, y)
     row:SetPoint("TOPRIGHT", topBox, "TOPRIGHT", 0, y)
@@ -338,20 +387,33 @@ function Summary.attach(topBox, footer)
   for i = 1, MAX_TOP do
     local row = CreateFrame("Frame", nil, topBox)
     placeTopRow(row, i)
-    local edge = W.line(row, line, "ARTWORK", 0.9)
-    edge:SetWidth(2)
-    edge:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
-    edge:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 1)
-    local value = ns.UI.Coins.new(row, T.fonts.topRow, ink)
-    -- Keep clear of the resize grip in the window's bottom-right corner.
-    value:SetPoint("RIGHT", row, "RIGHT", -(2 + S.gripSize), 0)
-    local qty = makeText(row, T.fonts.topRow, ink, "RIGHT")
-    qty:SetPoint("RIGHT", value, "LEFT", -6, 0)
-    local name = makeText(row, T.fonts.topRow, ink, "LEFT")
-    name:SetPoint("LEFT", row, "LEFT", 6, 0)
-    name:SetPoint("RIGHT", qty, "LEFT", -6, 0)
+    -- The card: fill (square or rounded with the border), icon with its
+    -- quality edge, name and quantity, the value and the filled source chip at
+    -- the right (kept clear of the resize grip).
+    local cardFrame = CreateFrame("Frame", nil, row)
+    cardFrame:SetAllPoints(row)
+    local fill = W.roundedBox(cardFrame, "BACKGROUND", "card")
+    fill:SetColor(T.colors.surface)
+    local iconEdge = cardFrame:CreateTexture(nil, "ARTWORK")
+    iconEdge:SetSize(S.topCardIcon, S.topCardIcon)
+    iconEdge:SetPoint("LEFT", cardFrame, "LEFT", S.topCardPad, 0)
+    iconEdge:SetColorTexture(1, 1, 1, 1)
+    local icon = cardFrame:CreateTexture(nil, "OVERLAY")
+    icon:SetPoint("TOPLEFT", iconEdge, "TOPLEFT", S.topCardIconEdge, -S.topCardIconEdge)
+    icon:SetPoint("BOTTOMRIGHT", iconEdge, "BOTTOMRIGHT", -S.topCardIconEdge, S.topCardIconEdge)
+    icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local chip = ns.UI.Rows.sourceTag(cardFrame)
+    chip:Hide()
+    local cardValue = ns.UI.Coins.new(cardFrame, T.fonts.topCardBold, gold)
+    cardValue:SetPoint("RIGHT", chip, "LEFT", -S.topCardTextGap, 0)
+    local cardName = makeText(cardFrame, T.fonts.topCardBold, ink, "LEFT")
+    local cardQty = makeText(cardFrame, T.fonts.topRow, T.colors.hint, "LEFT")
+    cardQty:SetPoint("LEFT", cardName, "RIGHT", S.rowQtyGap, 0)
+    cardFrame:Hide()
     row:Hide()
-    local entry = { frame = row, name = name, qty = qty, value = value }
+    local entry = { frame = row,
+      card = { frame = cardFrame, fill = fill, edge = iconEdge, icon = icon, chip = chip, value = cardValue,
+        name = cardName, qty = cardQty, icons = true } }
     -- Item tooltip while the mouse is over the find.
     row:EnableMouse(true)
     row:SetScript("OnEnter", function() W.showItemTooltip(row, entry.tooltipLink) end)
@@ -376,6 +438,13 @@ function Summary.attach(topBox, footer)
   tbl:SetAllPoints(footer)
   tbl:EnableMouse(true)
   summary.table = tbl
+
+  -- Skin Graphite, Session tab: the stat tiles (and the window's status bar)
+  -- in place of the table. They take no mouse: the table frame keeps the hover.
+  local win = ns.UI.Window and ns.UI.Window.frame
+  summary.grid = ns.UI.StatGrid and ns.UI.StatGrid.attach(tbl, footer, win and win.statusBar or nil) or false
+  summary.layout = {}
+  summary.session, summary.now = false, false
 
   local rateW = rateColumnWidth() -- recomputed by ApplySizes
   local function makeLine()
@@ -480,7 +549,17 @@ function Summary.attach(topBox, footer)
     c.rate:SetShown(shown and rates)
   end
   function summary:SetLayout(layout)
-    local stack, y = {}, 0
+    -- The tiles take the top of the footer; the notes line comes under them.
+    local stack, y = {}, layout.gridHeight or 0
+    self.layout = layout
+    if self.grid then self.grid:SetShown(layout.tiles ~= nil) end
+    if ns.UI.Window and ns.UI.Window.setStatusBarHeight then
+      local bar = layout.tiles and layout.bar or 0
+      if bar ~= self.barHeight then
+        self.barHeight = bar
+        ns.UI.Window.setStatusBarHeight(bar)
+      end
+    end
     tbl:SetShown(layout.height > 0)
     titles.frame:SetShown(layout.titles)
     titles.value:SetShown(layout.titles)
@@ -524,7 +603,11 @@ function Summary.attach(topBox, footer)
       ns.UI.Coins.clear(cells[key].value)
       ns.UI.Coins.clear(cells[key].rate)
     end
-    for i = 1, MAX_TOP do ns.UI.Coins.clear(self.rows[i].value) end
+    for i = 1, MAX_TOP do
+      ns.UI.Coins.clear(self.rows[i].card.value)
+      -- The names are measured again in the new font.
+      self.rows[i].card.name:SetText("")
+    end
     titles.frame:SetHeight(S.footerRowHeight)
     for _, key in ipairs(Summary.ROWS) do cells[key].frame:SetHeight(S.footerRowHeight) end
     notesFrame:SetHeight(S.footerNoteHeight)
@@ -532,8 +615,9 @@ function Summary.attach(topBox, footer)
     placeValue(titles.value, titles.frame, true)
     placeRate(titles.rate, titles.frame)
     for _, key in ipairs(Summary.ROWS) do placeRate(cells[key].rate, cells[key].frame) end
-    self.footerHeight, self.height = nil, nil
-    self:Set(self.view)
+    self.footerHeight, self.height, self.barHeight = nil, nil, nil
+    if self.grid then self.grid:ApplySizes() end
+    self:Set(self.view, self.session or nil, self.now or nil)
   end
 
   function summary:SetNotes(view)
@@ -545,26 +629,69 @@ function Summary.attach(topBox, footer)
     notes:SetText(text)
   end
 
-  -- Top finds: up to MAX_TOP lines; the box collapses without any.
+  -- Lays one card out: the name takes what is left between the
+  -- icon and the value, so the quantity right after it always stays visible.
+  -- `valueW`: the width of the values' coin column.
+  local function layoutCard(entry, valueW)
+    local c = entry.card
+    local left = S.topCardPad + (c.icons and (S.topCardIcon + S.topCardTextGap) or 0)
+    c.name:ClearAllPoints()
+    c.name:SetPoint("LEFT", c.frame, "LEFT", left, 0)
+    local w = entry.frame:GetWidth()
+    if type(w) ~= "number" or w <= 0 then return end
+    c.name:SetWidth(0) -- auto width, to read the natural text width
+    local chipW = c.chip:IsShown() and c.chip:GetWidth() or 1
+    if type(chipW) ~= "number" then chipW = 1 end
+    local qtyW = c.qty:GetStringWidth()
+    if type(qtyW) ~= "number" then qtyW = 0 end
+    local right = 2 + S.gripSize + chipW + S.topCardTextGap + (valueW or 0) + S.topCardTextGap
+    c.name:SetWidth(ns.UI.Rows.nameFit(w - left - right, qtyW, c.name:GetStringWidth()))
+  end
+
+  -- Fills one card from a Summary.topLines entry.
+  local function fillCard(entry, l)
+    local c = entry.card
+    local r, g, b = T.qualityColor(l.quality)
+    local icons = ns.UI.Rows.showIcons()
+    c.icons = icons
+    c.edge:SetShown(icons)
+    c.icon:SetShown(icons)
+    if icons then
+      c.edge:SetColorTexture(r, g, b, 1)
+      c.icon:SetTexture(l.icon)
+    end
+    W.setTextRGB(c.name, r, g, b, 1)
+    c.name:SetText(l.name)
+    c.qty:SetText(l.qty)
+    ns.UI.Coins.set(c.value, l.copper, l.value)
+    -- The filled chip of the counted value's source, as wide as the widest
+    -- one of the list; the right edge keeps clear of the resize grip.
+    ns.UI.Rows.setSourceTag(c.chip, l.source, ns.UI.Rows.widestSource)
+    c.chip:SetAlpha(l.hideTag and 0 or 1)
+    W.snapPoint(c.chip, "RIGHT", c.frame, "RIGHT", -(2 + S.gripSize), 0)
+  end
+
+  -- Top finds: up to MAX_TOP cards; the box collapses without any.
   function summary:SetTop(top)
     local lines = Summary.topLines(top)
     local values = {}
     for i = 1, MAX_TOP do
       local w, l = self.rows[i], lines[i]
       if l then
-        local r, g, b = T.qualityColor(l.quality)
-        W.setTextRGB(w.name, r, g, b, 1)
-        w.name:SetText(l.name)
-        w.qty:SetText(l.qty)
-        ns.UI.Coins.set(w.value, l.copper, l.value)
-        values[#values + 1] = w.value
+        w.card.frame:Show()
+        fillCard(w, l)
+        values[#values + 1] = w.card.value
         w.tooltipLink, w.link = l.tooltipLink, l.link
         w.frame:Show()
       else
         w.frame:Hide()
       end
     end
-    ns.UI.Coins.align(values)
+    local valueW = ns.UI.Coins.align(values)
+    self.cardValueW = valueW
+    for i = 1, MAX_TOP do
+      if lines[i] then layoutCard(self.rows[i], valueW) end
+    end
     -- Option "showTopFinds" off: the block stays collapsed.
     local shown = ns.Util.setting("showTopFinds", true)
     local height = shown and Summary.topBoxHeight(#lines) or 0
@@ -578,6 +705,19 @@ function Summary.attach(topBox, footer)
 
   -- The amounts and rates of the table (the rates are the only texts that
   -- change with the clock; a tick redraws the values too, which is cheap).
+  -- The stat tiles and the status bar (Session tab) from the
+  -- view, the session and the time; also on every clock tick.
+  function summary:SetTiles(view, session, now)
+    if not (self.grid and self.layout.tiles) then return end
+    local tiles = ns.StatTiles.build(view, session, now)
+    self.grid:SetTiles(tiles, self.layout.tiles)
+    local opts = { now = now, dateFn = type(date) == "function" and date or os.date,
+      includeGold = ns.Util.goldCounted(), questGold = ns.Util.questGoldCounted(),
+      ignored = ns.db and ns.db.ignored or nil }
+    local saved = ns.StatTiles.bestSaved(ns.chardb and ns.chardb.history, opts)
+    self.grid:SetBar(ns.StatTiles.footer(view, session, saved))
+  end
+
   function summary:SetValues(view)
     local texts = Summary.rowTexts(view)
     local values, rates = {}, {}
@@ -592,24 +732,56 @@ function Summary.attach(topBox, footer)
     ns.UI.Coins.align(rates)
   end
 
-  function summary:Set(view)
+  -- The window's and the header's height decide the tiles' layout.
+  local function readWindow()
+    local frame = ns.UI.Window and ns.UI.Window.frame
+    local w, header = Summary.window, frame and frame.header
+    local height, hh = frame and frame:GetHeight(), header and header:GetHeight()
+    w.height, w.header = num(height) and height or false, num(hh) and hh or false
+  end
+
+  function summary:Set(view, session, now)
     view = view or NONE
     self.view = view
+    if session then self.session, self.now = session, now end
+    readWindow()
     self:SetLayout(Summary.tableLayout(view))
     self:SetNotes(view)
     self:SetTop(view.top)
     self:SetValues(view)
+    self:SetTiles(view, self.session or nil, self.now or nil)
   end
 
   -- Ledger part: everything on a full refresh, only the amounts on a clock tick.
   local part = {}
-  function part:Update(view) summary:Set(view) end
+  function part:Update(view, session, now) summary:Set(view, session, now) end
   function part:Relayout() summary:ApplySizes() end
-  function part:Tick(view)
+  function part:Tick(view, session, now)
     summary.view = view or NONE
+    summary.session, summary.now = session or summary.session, now or summary.now
     summary:SetValues(summary.view)
+    summary:SetTiles(summary.view, summary.session or nil, summary.now or nil)
   end
   if ns.UI.Ledger then ns.UI.Ledger.register(part) end
+
+  -- A card's width follows the window: lay the cards out again.
+  for i = 1, MAX_TOP do
+    local entry = summary.rows[i]
+    entry.frame:SetScript("OnSizeChanged", function()
+      if entry.frame:IsShown() then layoutCard(entry, summary.cardValueW) end
+    end)
+  end
+
+  -- A taller or shorter window may switch the stat tiles between two rows and
+  -- one row of small tiles (Summary.tileMode): redraw when it does.
+  local frame = ns.UI.Window and ns.UI.Window.frame
+  if frame then
+    frame:HookScript("OnSizeChanged", function()
+      if not summary.layout.tiles then return end
+      readWindow()
+      if Summary.tileMode() ~= summary.layout.tiles then summary:Set(summary.view, summary.session or nil, summary.now or nil) end
+    end)
+  end
 
   Summary.instance = summary
   return summary

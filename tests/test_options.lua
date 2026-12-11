@@ -21,7 +21,7 @@ h.test("Options: the built-in options are registered in panel order", function()
     "exportHistory", "clearHistory", "historyLimit", "tradeLogDays", "mobDataDays",
     "skin", "skinBorder", "skinButtons", "skinLines", "skinListBox", "skinTabs",
     "colorPreset", "colorText", "colorTitles", "colorHints", "colorVendor", "colorAuction", "colorDestroy", "colorTipLabels",
-    "colorBackground", "colorBorder", "colorButtons", "resetColors", "deleteColorPreset" })
+    "colorBackground", "colorBorder", "colorButtons", "colorSurface", "resetColors", "deleteColorPreset" })
   -- every option but a button has its default in DB.defaults.settings
   for _, s in ipairs(O.list()) do
     if s.type ~= "button" and not s.get then h.eq(ns.DB.defaults.settings[s.key] ~= nil, true, s.key) end
@@ -104,52 +104,80 @@ h.test("Options.define: a new option is picked up and listed, redefining replace
   O.byKey.demoFlag = nil
 end)
 
-h.test("Options.layout stacks the blocks with a gap", function()
-  local specs = O.list()
-  local L = O.layout(specs)
-  local y = 0
-  for _, spec in ipairs(specs) do
-    -- a heading sits right above its option
-    if spec.heading then
-      h.eq(L.heads[spec.key], y, spec.key)
-      y = y + O.HEIGHTS.header + O.GAP
+h.test("Options.groupLayout: the heading first, the rows one above the other, a warning button apart", function()
+  local specs = { { key = "a", type = "slider" }, { key = "b", type = "checkbox" }, { key = "c", type = "button", apart = true } }
+  local G = O.groupLayout({ label = "Head", specs = specs })
+  local y = O.HEIGHTS.header + O.GAP
+  h.eq(G.tops.a, y)
+  y = y + O.HEIGHTS.slider + O.GAP
+  h.eq(G.tops.b, y)
+  y = y + O.HEIGHTS.checkbox + O.GAP + O.APART_GAP
+  h.eq(G.tops.c, y)
+  h.eq(G.height, y + O.HEIGHTS.button)
+  -- no heading, no room for one
+  h.eq(O.groupLayout({ label = false, specs = { specs[1] } }).tops.a, 0)
+  h.eq(O.groupLayout({ label = false, specs = {} }).height, 0)
+end)
+
+h.test("Options.balance: runs of neighbors, the tallest column as low as possible, the left one fuller on a tie", function()
+  local B = O.balance
+  h.eq(B({}, 2, 10).height, 0)
+  h.eq(B({ 10 }, 2, 10).cols, { 1 })
+  h.eq(B({ 10 }, 2, 10).heights, { 10, 0 })
+  h.eq(B({ 100, 50, 50 }, 2, 10).cols, { 1, 2, 2 })
+  h.eq(B({ 100, 50, 50 }, 2, 10).height, 110)
+  h.eq(B({ 30, 30, 30 }, 2, 0).cols, { 1, 1, 2 })
+  h.eq(B({ 50, 50 }, 2, 10).cols, { 1, 2 })
+  h.eq(B({ 10, 20, 30 }, 1, 5).height, 10 + 20 + 30 + 2 * 5)
+  h.eq(B({ 10, 20, 30 }, 3, 5).cols, { 1, 2, 3 })
+  -- as good as trying every split of random pages
+  local seed = 7
+  local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n + 1 end
+  for _ = 1, 40 do
+    local heights = {}
+    for i = 1, rnd(7) do heights[i] = rnd(120) end
+    local function run(from, to)
+      local sum = 0
+      for i = from, to do sum = sum + heights[i] end
+      return sum + 8 * math.max(0, to - from)
     end
-    h.eq(L.tops[spec.key], y, spec.key)
-    y = y + O.HEIGHTS[spec.type] + O.GAP
+    local best = run(1, #heights)
+    for split = 0, #heights do
+      best = math.min(best, math.max(split >= 1 and run(1, split) or 0, split < #heights and run(split + 1, #heights) or 0))
+    end
+    local got = B(heights, 2, 8)
+    h.eq(got.height, best)
+    -- the runs are contiguous and the left column comes first
+    local last = 1
+    for i = 1, #heights do h.eq(got.cols[i] >= last, true); last = got.cols[i] end
   end
-  h.eq(L.height, y - O.GAP)
-  h.eq(O.layout({}).height, 0)
 end)
 
-h.test("Options.layout: columns split the blocks, each column stacks from the top", function()
-  local specs = O.list()
-  local L = O.layout(specs, 2)
-  local seen, last = { 0, 0 }, 1
-  for _, spec in ipairs(specs) do
-    local col = L.cols[spec.key]
-    h.eq(col >= last, true, spec.key) -- columns fill in order
-    last = col
-    if seen[col] == 0 then h.eq((L.heads[spec.key] or L.tops[spec.key]), 0, spec.key) end
-    seen[col] = seen[col] + 1
+h.test("Options.pageLayout: a section never splits across columns; the order reads left column first", function()
+  for _, page in ipairs(O.sections()) do
+    local L = O.pageLayout(page.groups, 2)
+    local last = 1
+    local colHeight = { 0, 0 }
+    for gi, group in ipairs(page.groups) do
+      local place = L.groups[gi]
+      h.eq(place.col >= last, true, page.id)
+      last = place.col
+      for _, spec in ipairs(group.specs) do h.eq(L.cols[spec.key], place.col, spec.key) end
+      -- every row sits below its heading, inside the page
+      local inner = O.groupLayout(group)
+      for _, spec in ipairs(group.specs) do h.eq(L.tops[spec.key], place.top + inner.tops[spec.key], spec.key) end
+      colHeight[place.col] = math.max(colHeight[place.col], place.top + inner.height)
+    end
+    h.eq(L.height, math.max(colHeight[1], colHeight[2]), page.id)
+    -- two columns are lower than one
+    if #page.groups > 1 then h.eq(L.height < O.pageLayout(page.groups, 1).height, true, page.id) end
   end
-  h.eq(seen[1] > 0 and seen[2] > 0, true)
-  h.eq(L.height < O.layout(specs, 1).height, true)
-end)
-
-h.test("Options.layout: Appearance breaks its columns at Colors only, under headings", function()
+  -- Appearance: Skin and Fonts left, Colors right
   local look
   for _, s in ipairs(O.sections()) do if s.id == "look" then look = s end end
-  local L = O.layout(look.specs, 2)
-  for _, spec in ipairs(look.specs) do
-    local inColors = spec.key == "colorPreset" or spec.key:match("^color") or spec.key == "resetColors"
-      or spec.key == "deleteColorPreset"
-    h.eq(L.cols[spec.key], inColors and 2 or 1, spec.key)
-  end
-  h.eq(L.heads.fontFace, 0); h.eq(L.heads.colorPreset, 0)
-  h.eq(L.tops.colorPreset, O.HEIGHTS.header + O.GAP)
-  h.eq(L.heads.skin > L.tops.fontSizeTitles, true)
-  -- the heading texts are translated
-  h.eq(O.spec("fontFace").heading, ns.L["Fonts"]); h.eq(O.spec("colorPreset").heading, ns.L["Colors"])
+  local L = O.pageLayout(look.groups, 2)
+  h.eq({ L.cols.skin, L.cols.fontFace, L.cols.colorPreset }, { 1, 1, 2 })
+  h.eq(L.groups[3].top, 0)
 end)
 
 h.test("Options.normalize: text is trimmed and falls back when empty, tsmSource and the new ranges", function()
@@ -292,19 +320,97 @@ h.test("Options: historyLimit apply prunes the saved history", function()
   ns.History, ns.chardb = nil, nil
 end)
 
-h.test("Options.sections: one per category in order, every option once, in its own section", function()
-  local ids, seen = {}, {}
-  for _, s in ipairs(O.sections()) do
-    ids[#ids + 1] = s.id
-    h.eq(#s.specs > 0, true, s.id)
-    for _, spec in ipairs(s.specs) do
-      h.eq(seen[spec.key], nil, spec.key)
-      seen[spec.key] = true
-      h.eq(spec.category, s.id, spec.key)
+local PAGES = {
+  { "window", { screen = "alpha brightness windowScale lockWindow snapToGrid",
+    show = "showOnLoot showInInstance startHidden hideInCities combatHide",
+    compact = "compactDrops compactIcons", minimap = "minimapButton minimapReset" },
+    { "screen", "show", "compact", "minimap" } },
+  { "session", { pauses = "afkPause cityPause travelPause",
+    new = "instanceSession zoneSession zoneSessionMinutes minSessionMinutes keepSession",
+    goals = "goalGold goalMinutes alertGold alertSound", ending = "sessionChat resetNote" },
+    { "pauses", "new", "goals", "ending" } },
+  { "gold", { counts = "rawGold countQuestGold countCrafted", value = "ahCut ahMinGain destroyMode" },
+    { "counts", "value" } },
+  { "sources", { sources = "priceSource tsmSource scanPrice scanReminder", fresh = "refreshSeconds staleHours",
+    tsm = "showMarket saleRateGood saleRateOk soldHigh soldMedium" },
+    { "sources", "fresh", "tsm" } },
+  { "list", { rows = "showIcons unitPrice hideVendorTag hideWorthless showCurrencies showTopFinds followLoot defaultSort",
+    money = "goldDisplay coinIcons", tooltips = "itemTooltipDrops itemTooltipTrend",
+    items = "ignoredItems keptItems watchedItems" },
+    { "rows", "money", "tooltips", "items" } },
+  { "history", { daily = "dailyFarm dailyFarmMinutes dailyFarmLevel", zones = "accountZones",
+    keep = "historyLimit tradeLogDays mobDataDays", export = "exportHistory", delete = "clearHistory" },
+    { "daily", "zones", "keep", "export", "delete" } },
+}
+
+local function keysOf(specs)
+  local keys = {}
+  for _, s in ipairs(specs) do keys[#keys + 1] = s.key end
+  return keys
+end
+local function words(text)
+  local out = {}
+  for w in text:gmatch("%S+") do out[#out + 1] = w end
+  return out
+end
+
+h.test("Options.sections: the pages, their sections and the options in each, in order", function()
+  local sections = O.sections()
+  local ids = {}
+  for _, s in ipairs(sections) do ids[#ids + 1] = s.id end
+  h.eq(ids, { "window", "session", "gold", "sources", "list", "history", "look" }) -- no empty Other (Profiles is loaded elsewhere)
+  for i, page in ipairs(PAGES) do
+    local s = sections[i]
+    h.eq(s.id, page[1])
+    local groupIds = {}
+    for gi, g in ipairs(s.groups) do
+      groupIds[gi] = g.id
+      h.eq(keysOf(g.specs), words(page[2][g.id]), page[1] .. "/" .. g.id)
+      h.eq(type(g.label), "string", g.id)
     end
+    h.eq(groupIds, page[3], page[1])
   end
-  h.eq(ids, { "window", "prices", "display", "session", "history", "look" }) -- no empty Other
+  -- Appearance: Skin (and its parts), then Fonts, then Colors
+  local look = sections[7]
+  local groupIds = {}
+  for gi, g in ipairs(look.groups) do groupIds[gi] = g.id end
+  h.eq(groupIds, { "skin", "fonts", "colors" })
+  h.eq(keysOf(look.groups[1].specs), { "skin", "skinBorder", "skinButtons", "skinLines", "skinTabs", "skinListBox" })
+  h.eq(keysOf(look.groups[2].specs), { "fontFace", "fontOutline", "fontShadow", "fontSizeRows", "fontSizeTotals", "fontSizeTitles" })
+  h.eq(look.groups[3].specs[1].key, "colorPreset")
+  h.eq(look.groups[3].specs[#look.groups[3].specs].key, "deleteColorPreset")
+end)
+
+h.test("Options.sections: every option sits on one known page and in one of its sections", function()
+  local seen, count = {}, 0
+  local pageOf = {}
+  for _, c in ipairs(O.CATEGORIES) do
+    local known = {}
+    for _, s in ipairs(c.sections) do known[s.id] = true; h.eq(#s.label > 0, true) end
+    pageOf[c.id] = known
+  end
+  for _, s in ipairs(O.sections()) do
+    local inGroups = 0
+    for _, g in ipairs(s.groups) do
+      for _, spec in ipairs(g.specs) do
+        h.eq(seen[spec.key], nil, spec.key)
+        seen[spec.key] = true
+        inGroups = inGroups + 1
+        h.eq(spec.category, s.id, spec.key)
+        h.eq(pageOf[spec.category][spec.section], true, spec.key)
+        h.eq(g.id, spec.section, spec.key)
+      end
+    end
+    h.eq(#s.specs, inGroups, s.id)
+    count = count + inGroups
+  end
+  h.eq(count, #O.list()) -- no option lost
   for _, s in ipairs(O.list()) do h.eq(seen[s.key], true, s.key) end
+  -- a warning button is a button
+  for _, s in ipairs(O.list()) do
+    if s.warn or s.apart then h.eq(s.type, "button", s.key) end
+  end
+  h.eq(O.spec("clearHistory").warn, true)
 end)
 
 h.test("Options.sections: an option without a known category goes to Other", function()
@@ -312,25 +418,29 @@ h.test("Options.sections: an option without a known category goes to Other", fun
   local sections = O.sections()
   h.eq(sections[#sections].label, "Other")
   h.eq(sections[#sections].specs, { spec })
-  for i, s in ipairs(O.specs) do if s == spec then table.remove(O.specs, i) end end
-  O.byKey.zzTest = nil
+  h.eq(sections[#sections].groups[1].specs, { spec })
+  h.eq(sections[#sections].groups[1].label, false) -- no heading
+  -- a known page with an unknown section: a last "Other" section of that page
+  local lost = O.define({ key = "zzLost", type = "checkbox", label = "T", category = "gold", section = "nope" })
+  local gold = O.sections()[3]
+  h.eq(gold.id, "gold")
+  h.eq(gold.groups[#gold.groups].specs, { lost })
+  h.eq(gold.groups[#gold.groups].label, "Other")
+  for _, key in ipairs({ "zzTest", "zzLost" }) do
+    for i, s in ipairs(O.specs) do if s.key == key then table.remove(O.specs, i) break end end
+    O.byKey[key] = nil
+  end
 end)
 
-h.test("Options.layout: a header or a withPrevious option never starts a column", function()
-  local specs = {
-    { key = "a", type = "slider" }, { key = "b", type = "slider" },
-    { key = "h", type = "header" }, { key = "c", type = "slider" },
-    { key = "d", type = "slider" }, { key = "e", type = "slider", withPrevious = true },
-  }
-  local L = O.layout(specs, 2)
-  h.eq(L.cols.c, L.cols.h)
-  h.eq(L.tops.c, L.tops.h + O.HEIGHTS.header + O.GAP)
-  h.eq(L.cols.e, L.cols.d)
-  -- the Prices tab: Medium volume from stays under High volume from
-  local prices
-  for _, s in ipairs(O.sections()) do if s.id == "prices" then prices = s.specs end end
-  local P = O.layout(prices, 2)
-  h.eq(P.cols.soldMedium, P.cols.soldHigh)
+h.test("Options: a shortened label keeps its full name as the tooltip title", function()
+  for key, full in pairs({ afkPause = "Pause when AFK", goalGold = "Session goal (gold)", dailyFarmMinutes = "Daily farm: min. time",
+      compactDrops = "Compact: last drops", accountZones = "Zones: all characters" }) do
+    local spec = O.spec(key)
+    h.eq(spec.title, full, key)
+    h.eq(#spec.label < #full, true, key)
+    h.eq(O.tooltip(spec).title, full, key)
+  end
+  h.eq(O.tooltip(O.spec("alpha")).title, "Opacity") -- no title: the label
 end)
 
 h.test("Options: Top finds and the Raw gold footer row show by default", function()
@@ -407,12 +517,17 @@ h.test("Options: color defaults match the theme colors they set", function()
   end
 end)
 
-h.test("Options: default colors (Polaris) are white text, pale vendor, blue AH, grey destroy", function()
+h.test("Options: default colors (Graphite) are soft white text, gold vendor, blue AH, red destroy", function()
   local d = function(k) return O.defaultFor(k) end
-  h.eq(d("colorText"), "ffffff")
-  h.eq(d("colorVendor"), "e0e6f0")
-  h.eq(d("colorAuction"), "80d1ff")
-  h.eq(d("colorDestroy"), "b3b3b3")
+  h.eq(d("colorText"), "ececec")
+  h.eq(d("colorVendor"), "f2c14e")
+  h.eq(d("colorAuction"), "8cc4ff")
+  h.eq(d("colorDestroy"), "ff9b8f")
+  h.eq(d("colorSurface"), "202227")
+  -- the saved defaults are the Graphite preset's colors
+  for _, o in ipairs(O.COLOR_OPTIONS) do
+    h.eq(ns.DB.defaults.settings[o[1]], ns.Theme.preset("graphite").colors[o[4][1]], o[1])
+  end
   h.eq(ns.Theme.colors.tipValue, { 1, 1, 1, 1 })
 end)
 
@@ -421,7 +536,7 @@ h.test("Options.normalize: a color takes rrggbb (any case, # allowed), else the 
   h.eq(O.normalize(spec, "FF8000"), "ff8000")
   h.eq(O.normalize(spec, " #00aaFF "), "00aaff")
   for _, bad in ipairs({ "fff", "zzzzzz", "ff80001", 5, false }) do
-    h.eq(O.normalize(spec, bad), "e0e6f0", tostring(bad))
+    h.eq(O.normalize(spec, bad), "f2c14e", tostring(bad))
   end
   h.eq(O.valueText(spec, "ff8000"), "#FF8000")
 end)
@@ -440,8 +555,8 @@ h.test("Options.set on a color changes the theme color in place, alpha kept", fu
   ns.db = db
   O.spec("resetColors").action()
   ns.db = saved
-  h.eq(db.settings.colorBackground, "1c2234")
-  h.eq(ns.Theme.colorToHex(ns.Theme.colors.ink), "ffffff")
+  h.eq(db.settings.colorBackground, "17181b") -- Graphite, the default preset
+  h.eq(ns.Theme.colorToHex(ns.Theme.colors.ink), "ececec")
 end)
 
 -- Color presets ---------------------------------------------------------------
@@ -458,12 +573,15 @@ h.test("colorPreset is the first color option of Look: five presets and Save as 
   h.eq(first.type, "dropdown")
   local values = {}
   for _, c in ipairs(O.choices(first)) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", O.CUSTOM })
   h.eq(#first.label <= 24, true)
-  h.eq(O.defaultFor("colorPreset"), "polaris")
+  h.eq(O.defaultFor("colorPreset"), "graphite")
   -- The save entry is never a stored value; the removed Parchment neither.
-  h.eq(O.normalize(first, O.CUSTOM), "polaris")
-  h.eq(O.normalize(first, "parchment"), "polaris")
+  h.eq(O.normalize(first, O.CUSTOM), "graphite")
+  h.eq(O.normalize(first, "parchment"), "graphite")
+  -- the removed AnotherLedger preset reads as Graphite
+  h.eq(O.normalize(first, "anotherledger"), "graphite")
+  h.eq(ns.Theme.preset("anotherledger"), nil)
 end)
 
 h.test("picking a preset writes the 11 colors", function()
@@ -475,7 +593,7 @@ h.test("picking a preset writes the 11 colors", function()
   end
   h.eq(hex("panelTint"), presetHex("midnight", "panelTint"))
   h.eq(hex("divider"), presetHex("midnight", "divider"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -494,7 +612,7 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   -- listed after the built-in ones, before the save entry
   local values = {}
   for _, c in ipairs(O.choices(O.spec("colorPreset"))) do values[#values + 1] = c.value end
-  h.eq(values, { "anotherledger", "blizzard", "midnight", "polaris", "tsm", "user:Mine", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", "user:Mine", O.CUSTOM })
   -- another preset, then back: the own colors on the base's other colors
   O.pick(d, "colorPreset", "tsm")
   h.eq(d.settings.colorText, presetHex("tsm", "ink"))
@@ -503,7 +621,7 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   h.eq(d.settings.colorBackground, presetHex("midnight", "panelTint"))
   h.eq(hex("divider"), presetHex("midnight", "divider"))
   h.eq(hex("ink"), "123456")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -523,7 +641,7 @@ h.test("own color preset: names are checked, a taken one needs replace", functio
   h.eq(O.saveColorPreset(d, "MINE", true), "user:Mine")
   h.eq(#d.colorPresets, 1)
   h.eq(d.colorPresets[1].colors.colorText, "abcdef")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -543,7 +661,7 @@ h.test("own color preset: delete keeps every profile's colors", function()
   h.eq(d.profiles.Other.colorBorder, "112233")
   h.eq(d.profiles.Other.colorText, presetHex("blizzard", "ink"))
   h.eq(O.presetEdited(d.settings), true)
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -552,12 +670,12 @@ h.test("Save as preset opens a name prompt and stores nothing itself", function(
   ns.db = d
   local asked, savedUI = nil, ns.UI
   ns.UI = { Widgets = { prompt = function(text, accept, initial, fn) asked = fn end } }
-  h.eq(O.pick(d, "colorPreset", O.CUSTOM), "polaris")
+  h.eq(O.pick(d, "colorPreset", O.CUSTOM), "graphite")
   h.eq(d.settings.colorPreset, nil)
   asked("Night")
   h.eq(d.settings.colorPreset, "user:Night")
   ns.UI = savedUI
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -569,7 +687,7 @@ h.test("applyAll keeps tweaks over preset", function()
   h.eq(hex("panelTint"), presetHex("tsm", "panelTint"))
   h.eq(hex("divider"), presetHex("tsm", "divider"))
   h.eq(d.settings.colorText, "ff0000")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -581,7 +699,7 @@ h.test("edited marker after a color tweak", function()
   h.eq(O.valueText(spec, "midnight"), "Midnight")
   O.set(d, "colorText", "ff0000")
   h.eq(O.valueText(spec, "midnight"), "Midnight (edited)")
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -591,7 +709,7 @@ h.test("color default is the active preset's color", function()
   O.pick(d, "colorPreset", "midnight")
   h.eq(O.defaultFor("colorBackground"), presetHex("midnight", "panelTint"))
   h.eq(O.defaultFor("colorBackground", { colorPreset = "tsm" }), presetHex("tsm", "panelTint"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -606,7 +724,7 @@ h.test("Reset colors goes back to the chosen preset's colors", function()
   h.eq(d.settings.colorText, presetHex("midnight", "ink"))
   h.eq(O.presetEdited(d.settings), false)
   h.eq(hex("panelTint"), presetHex("midnight", "panelTint"))
-  O.pick(d, "colorPreset", "anotherledger")
+  O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)
 
@@ -617,18 +735,6 @@ h.test("raw gold is one dropdown: counted in Total and its own row, each on or o
   local values = {}
   for _, c in ipairs(O.choices(O.spec("rawGold"))) do values[#values + 1] = c.value end
   h.eq(values, { "row", "total", "apart", "off" })
-end)
-
-h.test("Session tab: drop alert and both goals stand together in one column", function()
-  local specs = {}
-  for _, s in ipairs(O.list()) do if s.category == "session" then specs[#specs + 1] = s end end
-  local L = O.layout(specs, 2)
-  local order, col = {}, L.cols.alertGold
-  for _, s in ipairs(specs) do if L.cols[s.key] == col then order[#order + 1] = s.key end end
-  local at
-  for i, k in ipairs(order) do if k == "alertGold" then at = i end end
-  h.eq({ order[at], order[at + 1], order[at + 2], order[at + 3] },
-    { "alertGold", "alertSound", "goalGold", "goalMinutes" })
 end)
 
 h.test("tooltip titles and notes are not tied to the panel colors", function()
@@ -690,7 +796,8 @@ h.test("skin options: bad saved values fall back to the skin's part", function()
   h.eq(O.get(ns.db, "skinBorder"), "thin")
   h.eq(O.get(ns.db, "skinListBox"), false)
   ns.db.settings.skin = "nope"
-  h.eq(O.get(ns.db, "skin"), "modern"); h.eq(O.get(ns.db, "skinBorder"), "rounded")
+  h.eq(O.get(ns.db, "skin"), "graphite"); h.eq(O.get(ns.db, "skinBorder"), "rounded")
+  h.eq(O.get(ns.db, "skinTabs"), "underline")
   ns.db = saved
 end)
 

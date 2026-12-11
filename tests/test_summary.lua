@@ -1,5 +1,5 @@
 local h = ...
-local ns = h.load({ "Util.lua", "Money.lua", "Theme.lua", "View.lua", "ViewZones.lua", "ViewTrade.lua", "UI/Summary.lua" })
+local ns = h.load({ "Util.lua", "Money.lua", "Theme.lua", "View.lua", "ViewZones.lua", "ViewTrade.lua", "StatTiles.lua", "UI/Summary.lua" })
 local S = ns.UI.Summary
 local M = ns.Money
 
@@ -22,31 +22,46 @@ h.test("topLines", function()
   h.eq(l[1].quality, 2)
 end)
 
-h.test("topBoxHeight", function()
+h.test("topBoxHeight: slim cards with a gap (every skin)", function()
+  local s = ns.Theme.sizes
+  h.eq(s.topCardHeight, 26); h.eq(s.topCardGap, 4); h.eq(s.topCardIcon, 20)
   h.eq(S.topBoxHeight(0), 0)
   h.eq(S.topBoxHeight(nil), 0)
-  local T = ns.Theme.sizes
-  h.eq(S.topBoxHeight(1), T.topHeaderHeight + T.topRowHeight + T.padding / 2 + T.dividerHeight)
-  h.eq(S.topBoxHeight(3), T.topHeaderHeight + 3 * T.topRowHeight + T.padding / 2 + T.dividerHeight)
-  h.eq(S.topBoxHeight(3), 22 + 3 * 20 + 4 + 2)
+  h.eq(S.topBoxHeight(1), s.topHeaderHeight + 26 + s.padding / 2 + s.dividerHeight)
+  h.eq(S.topBoxHeight(3), s.topHeaderHeight + 3 * 26 + 2 * 4 + s.padding / 2 + s.dividerHeight)
+  h.eq(S.topBoxHeight(3), 22 + 78 + 8 + 4 + 2)
   h.eq(S.topBoxHeight(5), S.topBoxHeight(3))
 end)
 
 h.test("minHeight leaves the list at least four rows beside a full Top finds block", function()
   local T = ns.Theme.sizes
   h.eq(T.minListRows, 4)
-  h.eq(S.requiredWindowHeight(), 24 + 84 + 88 + 4 * 30 + 72)
+  h.eq(S.requiredWindowHeight(), 24 + 84 + 114 + 4 * 30 + 72)
   h.eq(T.minHeight >= S.requiredWindowHeight(), true)
-  h.eq(T.minHeight, 388)
+  h.eq(T.minHeight, 414)
   h.eq(T.footerHeight, 72)
 end)
 
 h.test("topLines carries a tooltip link when Rows is loaded", function()
   local rows = { { name = "A", quantity = 1, value = 5, quality = 1, id = 7, link = "L" } }
   h.eq(S.topLines(rows)[1].tooltipLink, nil) -- test namespace has no Rows
-  ns.UI.Rows = { tooltipLink = function(r) return r.link end }
+  ns.UI.Rows = { tooltipLink = function(r) return r.link end, iconOf = function(r) return r.id * 10 end }
   h.eq(S.topLines(rows)[1].tooltipLink, "L")
+  h.eq(S.topLines(rows)[1].icon, 70)
   ns.UI.Rows = nil
+end)
+
+h.test("topLines carries the source of the counted value for the cards' chips", function()
+  local rows = { { name = "A", quantity = 1, value = 5, bestKind = "ah" },
+    { name = "B", quantity = 1, value = 4, bestKind = "vendor" }, { name = "C", quantity = 1, value = 3 } }
+  local l = S.topLines(rows)
+  h.eq(l[1].source, "ah"); h.eq(l[2].source, "vendor"); h.eq(l[3].source, nil)
+  h.eq(l[1].hideTag, false); h.eq(l[2].hideTag, false)
+  local saved = ns.Util.setting
+  ns.Util.setting = function(key, default) if key == "hideVendorTag" then return true end return default end
+  l = S.topLines(rows)
+  ns.Util.setting = saved
+  h.eq(l[1].hideTag, false); h.eq(l[2].hideTag, true) -- only the vendor chip hides
 end)
 
 h.test("tableLayout: session, inventory, noCombined", function()

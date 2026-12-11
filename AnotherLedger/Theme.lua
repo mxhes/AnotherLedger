@@ -7,7 +7,7 @@ Theme.textures = {
   -- The addon's logo (ledger book with the AL coin): minimap and broker icon.
   -- Drawn by tools/render_logo.py; no extension, the client finds the .tga.
   logo = "Interface\\AddOns\\AnotherLedger\\Media\\Logo",
-  -- No certain retail leather path; a flat tile tinted with colors.panelTint.
+  -- A flat white tile tinted with colors.panelTint.
   parchment = "Interface\\Buttons\\WHITE8X8",
   -- Rounded window edge (tinted with colors.panelBorder); the fill sits inside
   -- its curve (sizes.backdropInset), so the corners read round.
@@ -38,6 +38,15 @@ Theme.textures = {
   skinDotted = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Dotted",
   -- Backdrop edge strip of the Rounded border (1 unit line, rounded corners).
   skinRounded = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Rounded",
+  -- Rounded boxes (Widgets.roundedBox; chips, cards, tiles, pills,
+  -- ranking rows): a 16 x 16 white rounded square per corner radius in screen
+  -- pixels (roundFill<R> filled, roundLine<R> its 1 px outline), cut into nine
+  -- pieces and tinted. Radii: Widgets.ROUND_FILL_RADII / ROUND_LINE_RADII.
+  roundFill3 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round3",
+  roundFill4 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round4",
+  roundFill6 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\Round6",
+  roundLine4 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\RoundLine4",
+  roundLine6 = "Interface\\AddOns\\AnotherLedger\\Media\\Skins\\RoundLine6",
 }
 
 Theme.fonts = {
@@ -46,116 +55,155 @@ Theme.fonts = {
   number = "GameFontHighlight",
   small = "GameFontHighlightSmall",
   rowSmall = "GameFontHighlightSmall", -- second and third line of a list row
-  -- Source tag (Vendor / Auction / Destroy): the row's small size in a narrow
-  -- typeface (Theme.fontFiles), so the spelled-out words fit.
-  sourceTag = "GameFontHighlightSmall",
+  -- Filled source chip (Vendor / Auction / Destroy; every skin): the row's
+  -- small size, set in capitals. Bold font (Theme.boldFonts).
+  chipTag = "GameFontHighlightSmall",
+  -- Name and value of a Top finds card: the totals font's size, bold.
+  topCardBold = "GameFontHighlight",
+  -- Stat tiles and the footer bar of the Session tab: label, value (big and,
+  -- in the one-row layout, small) and sub-line of a tile, and the bar's text.
+  -- The px sizes are in Theme.fontPx (the game font only lends its file); the
+  -- labels and values are bold (Theme.boldFonts).
+  statLabel = "GameFontHighlightSmall",
+  statValue = "GameFontHighlight",
+  statValueSmall = "GameFontHighlight",
+  statSub = "GameFontHighlightSmall",
+  statBar = "GameFontHighlight",
+  statBarBold = "GameFontHighlight",
+  -- Compact stat strip and footer bar: the strip's label (10 px) and value
+  -- (16 px, bold) and the bar's text (11 px).
+  compactStatLabel = "GameFontHighlightSmall",
+  compactStatValue = "GameFontHighlight",
+  compactBar = "GameFontHighlightSmall",
   -- Summary (footer table, Top finds): about 12 pt; column titles and the notes
   -- line stay small.
   summary = "GameFontHighlight",
   summaryMarker = "GameFontHighlightSmall",
   topHeader = "GameFontHighlightLarge",
-  -- Compact mode: the gold per hour (large) and the session total.
-  -- Large (about 16 px), not Huge: with coin icons a Huge rate pushed the
-  -- session total out of the window.
-  compactBig = "GameFontNormalLarge",
-  compactMid = "GameFontHighlight",
   tab = "GameFontHighlight", -- tab labels, white (dimmed through colors.tabText)
-  topRow = "GameFontHighlight",
+  topRow = "GameFontHighlight", -- the quantity on a Top finds card
   button = "GameFontHighlightSmall", -- white; the disabled state stays gray
   buttonHighlight = "GameFontHighlightSmall",
   buttonDisabled = "GameFontDisableSmall",
   file = "Fonts\\FRIZQT__.TTF",
 }
 
--- Font objects pinned to one typeface whatever the "fontFace" option says
--- (the game's own file when the client refuses it), and the addon's own
--- fonts (Media/Fonts; Inter is the Modern skin's font).
+-- The addon's own fonts (Media/Fonts; Inter is the Modern and Graphite
+-- skins' font).
 Theme.fontFiles = {
-  sourceTag = "Fonts\\ARIALN.TTF",
   inter = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-Regular.ttf",
   interSemiBold = "Interface\\AddOns\\AnotherLedger\\Media\\Fonts\\Inter-SemiBold.ttf",
 }
+-- The bold font objects (chips, cards, stat tiles, the compact strip, the
+-- ranking rows). They follow the option "fontFace" like every font; only
+-- with Inter they take its semibold (Theme.boldFace).
+Theme.boldFonts = {}
+for _, key in ipairs({ "chipTag", "topCardBold", "statLabel", "statValue", "statValueSmall", "statBarBold",
+    "compactStatLabel", "compactStatValue" }) do
+  Theme.boldFonts[key] = true
+end
+-- Pure. The typeface of a bold font object when the option "fontFace" is
+-- `chosen` ("default" or a file): Inter's semibold for Inter, else the chosen
+-- face itself (the game font of the object for "default").
+function Theme.boldFace(chosen)
+  if chosen == Theme.fontFiles.inter then return Theme.fontFiles.interSemiBold end
+  return chosen
+end
+-- Font objects with a px size of their own (the game font of the same key
+-- gives only the file); scaled by their group's size option (UI/Fonts.lua).
+Theme.fontPx = { statLabel = 10, statValue = 22, statValueSmall = 14, statSub = 11, statBar = 12, statBarBold = 12,
+  compactStatLabel = 10, compactStatValue = 16, compactBar = 11 }
 
--- Dark leather look: a dark warm brown panel with light text and the real,
--- bright game coin / quality colors. tests/test_theme.lua pins the contrast.
+-- The base colors, the Graphite look: charcoal panel, gold accents, light
+-- text and the real, bright game coin colors. Every color preset falls back
+-- to these for a color it leaves out. tests/test_theme.lua pins the contrast.
+local function hexColor(hex, alpha)
+  return { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255,
+    tonumber(hex:sub(5, 6), 16) / 255, alpha or 1 }
+end
+
 Theme.colors = {
-  -- Body text: white. The colors the "Colors" options change (Options.lua,
+  -- Body text: soft white. The colors the "Colors" options change (Options.lua,
   -- COLOR_OPTIONS) are overwritten in place by Theme.setColor; their defaults
   -- in DB.defaults.settings match these values (tests/test_options.lua).
-  ink = { 1, 1, 1, 1 },
-  -- Age tag of stale prices: bright orange (ff8a4a).
-  stale = { 1.00, 0.54, 0.29, 1 },
-  -- Section title (Top finds): white.
-  sectionTitle = { 1, 1, 1, 1 },
+  ink = hexColor("ececec"),
+  -- Age tag of stale prices: bright orange.
+  stale = hexColor("ff8a4a"),
+  -- Section title (Top finds).
+  sectionTitle = hexColor("ececec"),
   -- Label of the line that holds a row's value (best of vendor / AH / DE).
-  best = { 1.00, 0.82, 0.00, 1 },
+  best = hexColor("f2b632"),
   -- Daily farm strip text (header row between the filters and the tabs).
-  dailyFarm = { 1.00, 0.82, 0.00, 1 },
-  -- The in-game gold (ffd100).
-  gold = { 1.00, 0.82, 0.00, 1 },
-  -- Bright gold for lines (divider, edge, filter underline); not for text.
-  goldLine = { 1.00, 0.82, 0.20, 1 },
-  -- Divider between the footer summaries and Top finds below them (goldLine at
-  -- partial alpha). Window stack, top to bottom: header, list, footer, Top finds.
-  divider = { 1.00, 0.82, 0.20, 0.85 },
-  -- Row flash: soft warm glow, strong one brighter (alpha highlight on dark).
-  -- Thin line between ledger rows: goldLine at low alpha (quiet but visible).
-  rowSeparator = { 1.00, 0.82, 0.20, 0.20 },
-  flashNormal = { 1.00, 0.90, 0.60, 0.22 },
-  flashStrong = { 1.00, 0.80, 0.35, 0.45 },
-  -- Dark warm leather brown.
-  -- Fully opaque: the Opacity option scales this alpha, so 100% is solid.
-  panelTint = { 0.15, 0.10, 0.06, 1 },
-  -- Border tint (a shade lighter and warmer than the panel so the frame reads).
-  panelBorder = { 0.55, 0.42, 0.24, 1 },
-  -- Real game coin colors.
-  moneyGold = { 1.00, 0.82, 0.00, 1 },   -- ffd100
-  moneySilver = { 0.780, 0.780, 0.812, 1 }, -- c7c7cf
-  moneyCopper = { 0.929, 0.647, 0.373, 1 }, -- eda55f
-  hint = { 0.68, 0.63, 0.55, 1 },
+  dailyFarm = hexColor("f2b632"),
+  -- Gold accent (totals, titles).
+  gold = hexColor("f2b632"),
+  -- Gold for lines (filter underline); not for text.
+  goldLine = hexColor("f2b632"),
+  -- Divider between the footer summaries and Top finds below them (a quiet
+  -- grey line). Window stack, top to bottom: header, list, footer, Top finds.
+  divider = hexColor("2e3036", 0.85),
+  -- Thin line between ledger rows: quiet but visible.
+  rowSeparator = hexColor("2e3036", 0.20),
+  -- Row flash: soft gold glow, strong one brighter (alpha highlight on dark).
+  flashNormal = hexColor("f2c96b", 0.22),
+  flashStrong = hexColor("f2b632", 0.45),
+  -- Charcoal panel. Fully opaque: the Opacity option scales this alpha, so
+  -- 100% is solid.
+  panelTint = hexColor("17181b"),
+  -- Border tint (a shade lighter than the panel so the frame reads).
+  panelBorder = hexColor("3a3d44"),
+  -- Real game coin colors (fixed: no preset changes them).
+  moneyGold = hexColor("ffd100"),
+  moneySilver = hexColor("c7c7cf"),
+  moneyCopper = hexColor("eda55f"),
+  hint = hexColor("9aa0aa"),
   -- TSM sale info under the item name: good / high, ok / medium, bad / low.
-  marketGood = { 0.45, 0.85, 0.35, 1 },
-  marketOk = { 0.95, 0.80, 0.40, 1 },
-  marketBad = { 0.95, 0.38, 0.32, 1 },
+  marketGood = hexColor("5fd35f"),
+  marketOk = hexColor("f2c14e"),
+  marketBad = hexColor("ff8a80"),
   -- Source tags of a row's value (frame and text) and the Vendor / AH /
-  -- Destroy labels of tooltips: cream, blue, grey.
-  tagVendor = { 0.93, 0.87, 0.72, 1 },
-  tagAh = { 0.50, 0.82, 1.00, 1 },
-  tagDe = { 0.70, 0.70, 0.70, 1 },
-  -- Bronze dark buttons (Widgets.buttonColors) and input boxes.
-  buttonFill = { 0.10, 0.07, 0.04, 0.95 },
-  buttonEdge = { 0.55, 0.42, 0.24, 1 },
-  buttonEdgeHover = { 1.00, 0.82, 0.20, 1 },
-  buttonText = { 1, 1, 1, 1 },
-  buttonTextDisabled = { 0.50, 0.46, 0.38, 1 },
-  buttonWarnEdge = { 0.62, 0.24, 0.17, 1 },
-  buttonWarnEdgeHover = { 0.90, 0.36, 0.26, 1 },
-  buttonWarnText = { 1.00, 0.70, 0.62, 1 },
-  inputFill = { 0.06, 0.04, 0.02, 0.95 },
+  -- Destroy labels of tooltips: gold, blue, red.
+  tagVendor = hexColor("f2c14e"),
+  tagAh = hexColor("8cc4ff"),
+  tagDe = hexColor("ff9b8f"),
+  -- Buttons and input boxes.
+  buttonFill = hexColor("202227", 0.95),
+  -- Fill of the raised surfaces: stat tiles, Top finds cards, ranking rows,
+  -- the idle period pills, the header bar and the status / footer bars. A
+  -- little lighter than the panel so they read raised.
+  surface = hexColor("202227"),
+  buttonEdge = hexColor("3a3d44"),
+  buttonEdgeHover = hexColor("f2b632"),
+  buttonText = hexColor("ececec"),
+  buttonTextDisabled = hexColor("6b6f78"),
+  buttonWarnEdge = hexColor("9e3d2b"),
+  buttonWarnEdgeHover = hexColor("e65c42"),
+  buttonWarnText = hexColor("ffb39e"),
+  inputFill = hexColor("111214", 0.95),
   -- Column titles of the footer table (Value, /h): the hint color.
-  columnTitle = { 0.68, 0.63, 0.55, 1 },
+  columnTitle = hexColor("9aa0aa"),
   -- Tab buttons: no fill of their own (they show the window background, so its
-  -- opacity / brightness options apply), a thin tan edge on top and both sides,
-  -- open at the bottom; the selected tab has a bright gold edge and a gold glow
-  -- falling from its top edge. tabBorder is also the line under the tab row.
-  tabBorder = { 0.62, 0.56, 0.45, 1 },
-  tabBorderHover = { 0.86, 0.76, 0.52, 1 },
-  tabBorderSelected = { 1.00, 0.82, 0.00, 1 },
-  tabGlow = { 1.00, 0.84, 0.10, 0.55 },
-  tabText = { 0.86, 0.86, 0.86, 1 },
-  tabTextSelected = { 1, 1, 1, 1 },
-  -- Rich tooltips (Tooltip.render): gold title and sub-headings, tan labels,
-  -- white values (coins in the game colors), quiet notes, red warnings and
+  -- opacity / brightness options apply); the selected tab has a gold edge and
+  -- a gold glow falling from its top edge. tabBorder is also the line under
+  -- the tab row.
+  tabBorder = hexColor("2e3036"),
+  tabBorderHover = hexColor("6b6f78"),
+  tabBorderSelected = hexColor("f2b632"),
+  tabGlow = hexColor("f2b632", 0.55),
+  tabText = hexColor("9aa0aa"),
+  tabTextSelected = hexColor("ececec"),
+  -- Rich tooltips (Tooltip.render): gold title and sub-headings, grey labels,
+  -- light values (coins in the game colors), quiet notes, red warnings and
   -- green click hints, like the game's own tooltips.
-  tipTitle = { 1.00, 0.82, 0.00, 1 },
-  tipSection = { 1.00, 0.82, 0.00, 1 },
-  tipLabel = { 0.80, 0.74, 0.62, 1 },
-  tipValue = { 1, 1, 1, 1 },
-  tipNote = { 0.68, 0.63, 0.55, 1 },
-  tipWarn = { 0.95, 0.38, 0.32, 1 },
-  tipHint = { 0.25, 0.90, 0.25, 1 },
-  scrollTrack = { 0.93, 0.87, 0.72, 0.10 },
-  scrollThumb = { 0.93, 0.87, 0.72, 0.45 },
+  tipTitle = hexColor("f2b632"),
+  tipSection = hexColor("f2b632"),
+  tipLabel = hexColor("b8bdc6"),
+  tipValue = hexColor("ffffff"),
+  tipNote = hexColor("ada18c"),
+  tipWarn = hexColor("f26152"),
+  tipHint = hexColor("40e640"),
+  scrollTrack = hexColor("2e3036", 0.10),
+  scrollThumb = hexColor("6b6f78", 0.45),
 }
 
 -- ---------------------------------------------------------------------------
@@ -180,14 +228,16 @@ local function withTips(colors, tips)
 end
 
 Theme.presets = {
-  { id = "anotherledger", label = "AnotherLedger", colors = {} }, -- filled from Theme.colors below
+  -- Graphite: the base colors above (filled from Theme.colors below, so it
+  -- can never drift from them); the default of new profiles.
+  { id = "graphite", label = "Graphite", colors = {} },
   -- The Blizzard skin's colors, shared with AnotherHUD and AnotherBars:
   -- charcoal panel, bronze border, muted gold titles, Blizzard red buttons.
   { id = "blizzard", label = "Blizzard", colors = withTips({
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "e6c35c", best = "ffd100", dailyFarm = "ffd100",
     gold = "e6c35c", goldLine = "c9a24a", divider = "c9a24a", rowSeparator = "c9a24a",
     flashNormal = "ffe699", flashStrong = "ffcc59",
-    panelTint = "15120f", panelBorder = "8c6a3a", hint = "9d9d9d", columnTitle = "9d9d9d",
+    panelTint = "15120f", surface = "2b241c", panelBorder = "8c6a3a", hint = "9d9d9d", columnTitle = "9d9d9d",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "eddeb8", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "8a2b12", buttonEdge = "c9a24a", buttonEdgeHover = "ffd100", buttonText = "ffffff",
@@ -200,7 +250,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "ffd100", dailyFarm = "ffd100",
     gold = "ffd100", goldLine = "5b8fd9", divider = "5b8fd9", rowSeparator = "7fa6e0",
     flashNormal = "99c2ff", flashStrong = "66a3ff",
-    panelTint = "081a2e", panelBorder = "3d5a80", hint = "9aa8bd", columnTitle = "9aa8bd",
+    panelTint = "081a2e", surface = "102c4a", panelBorder = "3d5a80", hint = "9aa8bd", columnTitle = "9aa8bd",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e0e6f0", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "0d2440", buttonEdge = "3d5a80", buttonEdgeHover = "82c5ff", buttonText = "ffffff",
@@ -215,7 +265,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "e6ba66", dailyFarm = "e6ba66",
     gold = "e6ba66", goldLine = "5f6f99", divider = "2e3650", rowSeparator = "2e3650",
     flashNormal = "80d1ff", flashStrong = "4db8ff",
-    panelTint = "1c2234", panelBorder = "3a4566", hint = "9aa8bd", columnTitle = "9aa8bd",
+    panelTint = "1c2234", surface = "262d44", panelBorder = "3a4566", hint = "9aa8bd", columnTitle = "9aa8bd",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e0e6f0", tagAh = "80d1ff", tagDe = "b3b3b3",
     buttonFill = "232a40", buttonEdge = "2e3650", buttonEdgeHover = "80d1ff", buttonText = "ffffff",
@@ -228,7 +278,7 @@ Theme.presets = {
     ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "f0b429", dailyFarm = "f0b429",
     gold = "f0b429", goldLine = "dbb431", divider = "dbb431", rowSeparator = "8fa3a8",
     flashNormal = "f0c75e", flashStrong = "f0b429",
-    panelTint = "192428", panelBorder = "3a4a50", hint = "9aa5a8", columnTitle = "9aa5a8",
+    panelTint = "192428", surface = "26363b", panelBorder = "3a4a50", hint = "9aa5a8", columnTitle = "9aa5a8",
     marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
     tagVendor = "e6e6e6", tagAh = "6cc4f0", tagDe = "b3b3b3",
     buttonFill = "0a1519", buttonEdge = "3a4a50", buttonEdgeHover = "f0b429", buttonText = "ffffff",
@@ -239,7 +289,7 @@ Theme.presets = {
   }, { tipTitle = "f0b429", tipSection = "f0b429" }) },
 }
 
-do -- AnotherLedger = the colors above, so it can never drift from them.
+do -- Graphite = the base colors, so it can never drift from them.
   local own = Theme.presets[1].colors
   for key, c in pairs(Theme.colors) do
     if not Theme.FIXED_COLORS[key] then
@@ -255,18 +305,17 @@ Theme.durations = {
   flashStrong = 2.2,
 }
 
--- Opacity of regions tinted with a theme color whose own alpha is opaque.
-Theme.alphas = {
-  -- Frame of the source tags (Vendor / Auction / Destroy), in the tag's color.
-  sourceTagEdge = 0.8,
-}
-
 Theme.sizes = {
   minWidth = 350,
-  -- Window chrome 2 * 12 + header 84 (filters, buttons, tabs) + Top finds (3 rows) 88
-  -- + 4 list rows (4 * 30) + footer 72 = 388 (tests/test_summary.lua recomputes it).
-  minHeight = 388,
+  -- Window chrome 2 * 12 + header 84 (filters, buttons, tabs) + Top finds (3
+  -- cards) 114 + 4 list rows (4 * 30) + footer 72 = 414 (tests/test_summary.lua
+  -- recomputes it).
+  minHeight = 414,
   minListRows = 4,
+  -- The Session tab's two-row stat tiles need the list to keep
+  -- this many rows; a shorter window shows one row of small tiles instead
+  -- (Summary.tileMode).
+  statGridListRows = 3,
   -- Two text lines: name and Vendor, then Best (the better of AH and DE). The
   -- icon scales with the list text size (UI/Fonts.lua) like the row height.
   rowHeight = 30,
@@ -287,17 +336,38 @@ Theme.sizes = {
   compactWidth = 260,
   compactHeight = 210,
   compactMinWidth = 240, -- title, clock, mode, gear and close in one row
-  compactMinHeight = 190, -- >= UI.Compact.requiredHeight() (186)
+  compactMinHeight = 190, -- >= UI.Compact.requiredHeight() (the four-drop strip)
   compactRowHeight = 16,
   -- Gold per hour graph in tooltips: height of the tallest bar and the
   -- width all bars share (each bar 2 to 10 px).
   graphHeight = 36,
   graphWidth = 180,
-  compactDropsTop = 46, -- first drop row under the rate, total and divider
-  compactGap = 4,
   -- The session goal's progress: a bar of this height over the divider under
   -- the rate (color `gold`), as long as the share of the goal reached.
   compactGoalBarHeight = 3,
+  -- Compact stat strip and footer bar: padding above and below the strip's text, its label and value line heights,
+  -- the gap between columns and the narrowest a column may be (so three fit the
+  -- 240 px minimum), the drop rows' height with their gap under the divider, and
+  -- the footer bar's height, side padding and the gap between its two texts.
+  -- The line heights, column width and bar height scale with the totals font
+  -- (UI/Fonts.lua); the rest is fixed.
+  compactStripPadY = 3,
+  compactStripLabelHeight = 12,
+  compactStripValueHeight = 20,
+  compactColGap = 8,
+  -- The one-line strip (a window too low or too narrow for the columns): pad
+  -- above and below the value, and the gap between its label and the value.
+  compactLinePad = 1,
+  compactLineGap = 4,
+  compactColMin = 64,
+  compactChipRowHeight = 22,
+  compactDropsGap = 2,
+  compactBarHeight = 20,
+  compactBarPad = 8,
+  compactBarGap = 8,
+  -- The hover area of the breakdown on the footer bar's right end, when the
+  -- strip is not shown (at least this wide).
+  compactHoverMin = 64,
   titleButtonWidth = 140,
   -- Star in front of the Daily farm strip.
   dailyFarmIcon = 16,
@@ -323,7 +393,15 @@ Theme.sizes = {
   tabHeight = 24,
   tabEdge = 12,
   tabGlowHeight = 12,
-  tabUnderline = 2, -- the selected tab's underline (tabs "pills")
+  tabUnderline = 2, -- the selected tab's underline (tabs "pills", "underline")
+  -- Header bar: a strip behind the title row, from the window's inner edge
+  -- (Theme.headerBarInset: inside the border, which differs per border;
+  -- headerBarInset here is the Rounded border's) to headerBarPad below the
+  -- row; the rule (headerBarRule high) is drawn along its bottom, so it sits
+  -- under the row and moves nothing.
+  headerBarInset = 4,
+  headerBarRule = 2,
+  headerBarPad = 2,
   tabTextPad = 10, -- space left and right of a label wider than widths.tab
   tabLine = 1, -- the line under the tab row (open below the selected tab)
   buttonGap = 2,
@@ -344,16 +422,76 @@ Theme.sizes = {
   -- right of a right-aligned amount (rows, compact, footer).
   outlineOverhangPx = { OUTLINE = 2, THICKOUTLINE = 5 },
   textOverhang = 0,
-  -- Source tags with an outline: the client centers the text a little too far
+  -- Source chips with an outline: the client centers the text a little too far
   -- left (screen px to move it right) and the outline needs more room above
-  -- and below (screen px added to rowTagPadY). Copied by Fonts.applySizes to
+  -- and below (screen px added to chipPadY). Copied by Fonts.applySizes to
   -- tagTextShift / tagPadExtra.
   outlineTagShiftPx = { OUTLINE = 2, THICKOUTLINE = 3 },
   outlineTagPadPx = { OUTLINE = 1, THICKOUTLINE = 1 },
   tagTextShift = 0,
   tagPadExtra = 0,
   topHeaderHeight = 22,
-  topRowHeight = 20,
+  -- Top finds cards: card height, gap between
+  -- cards, item icon with its quality edge, padding left of the icon, gap
+  -- between the card's parts.
+  topCardHeight = 26,
+  topCardGap = 4,
+  topCardIcon = 20,
+  topCardIconEdge = 2,
+  topCardPad = 4,
+  topCardTextGap = 6,
+  -- Filled source chip: padding left and right of the text, screen pixels above and below it, height of the
+  -- capitals as a share of the font size (Inter), to center them on whole pixels.
+  chipPad = 6,
+  chipPadY = 2,
+  chipCapRatio = 0.73,
+  -- Corner radii in screen pixels (the design's 3 px at a 15 px chip): the
+  -- source chip (always), the pill of the period switch and the rank chip, and
+  -- the Top finds cards, stat tiles and zone ranking rows; the last two kinds
+  -- are square with the Bevel, Thin and Blizzard borders
+  -- (Theme.surfaceRadius). Only 3, 4 and 6 have a texture
+  -- (Theme.textures.round*); a box clamps its radius to half its height.
+  chipRadius = 3,
+  pillRadius = 4,
+  cardRadius = 6,
+  -- Stat tiles (Session tab): the line heights of the label, the value (big, or small in the one-row layout)
+  -- and the sub-line, and the footer bar's height; they scale with the totals
+  -- font (UI/Fonts.lua). The rest is fixed: padding inside a tile, gap between
+  -- tiles (two rows / one row of four), the goal bar and its gap above, the
+  -- bar's padding and the gap between its zone and its best today.
+  statLabelHeight = 12,
+  statValueHeight = 24,
+  statValueSmallHeight = 18,
+  statSubHeight = 13,
+  statBarHeight = 24,
+  statPadX = 8,
+  statPadY = 5,
+  statGap = 6,
+  statGapSmall = 4,
+  statGoalBar = 6,
+  statGoalBarGap = 3,
+  statBarPad = 8,
+  statBarGap = 12,
+  -- Zones period pills and ranking rows (History > Zones). A pill: height inside the 28 px sub-tab row, padding left
+  -- and right of its label, the gap between pills. A ranking row: padding left
+  -- and right, above and below, the height of its first line (name and rate;
+  -- scales with the totals font like the chip's height), the bar under it and
+  -- its gap above and below (the third line is statSubHeight high), the gap
+  -- between rows (and under the last), the rank chip's padding and the gap
+  -- between the name, the sessions note and the rate. UI/ZoneRanking.rowHeight
+  -- adds them up (48 px by default).
+  pillHeight = 24,
+  pillPad = 10,
+  pillGap = 4,
+  rankPadX = 8,
+  rankPadY = 4,
+  rankLine1Height = 17,
+  rankBar = 4,
+  rankBarGap = 3,
+  rankGap = 4,
+  rankChipPad = 6,
+  rankChipHeight = 15,
+  rankTextGap = 6,
   dividerHeight = 2,
   -- Estimated average glyph widths in FRIZQT (px) of the 12 pt summary font and
   -- the 10 pt marker font; Summary.tableWorstWidth() budgets with them.
@@ -397,18 +535,11 @@ Theme.sizes = {
   rowQtyW = 36,
   rowLabelGap = 2,
   rowVendorColW = 84,
-  -- Source tag after the value (Vendor / AH / DE): fallback width with its
-  -- frame, inner padding left / right; screen pixels above / below the text
-  -- (Rows.sourceBoxPixels); height of the tag's letters as a share of the
-  -- font size (Arial Narrow capitals with their soft top row, measured in the
-  -- client), to center them on whole pixels; fallback height while the font
-  -- size is unknown; frame thickness (rounded to whole screen pixels).
+  -- Source chip after the value (Vendor / AH / DE): fallback width while the
+  -- font cannot be measured, fallback height while the font size is unknown;
+  -- rowTagW: fallback width of the age tag.
   rowSourceW = 52,
-  rowTagPad = 3,
-  rowTagPadY = 1,
-  rowTagCapRatio = 0.77,
   rowTagHeight = 12,
-  rowTagEdge = 1,
   rowTagW = 36,
   -- Padding added around each measured string width.
   rowMeasurePad = 2,
@@ -461,13 +592,14 @@ Theme.widths = {
   tab = 72, -- tab buttons in header row 3
 }
 
--- Options window (UI/OptionsPanel.lua): two columns of options. Buttons,
--- dropdowns and sliders are `control` wide, not the whole column; the
--- column fits the longest label with its value ("Zone change delay: 15 min",
--- German too). The block heights per option type are Options.HEIGHTS.
+-- Options window (UI/OptionsPanel.lua): two columns of sections, one option
+-- per row: the label left, the control right-aligned (a dropdown or a text box
+-- `control` wide, a slider with its value in `slider`, a number box, a switch);
+-- an action button spans the column. The column fits the longest label with
+-- its control (German too). The row heights per option type are Options.HEIGHTS.
 Theme.options = {
-  columnWidth = 210,
-  columnGap = 16,
+  columnWidth = 300,
+  columnGap = 24,
   titleHeight = 22, -- the window title above the category list
   -- The category list on the left (UI/OptionsPanel.lua Panel.nav)
   navWidth = 120, -- at least; wider when a label needs it
@@ -476,9 +608,19 @@ Theme.options = {
   navBar = 2, -- the accent bar on the chosen category
   navTextPad = 10,
   navGap = 17, -- between the list and the options (the divider in its middle)
-  control = 150, -- width of a button, dropdown or slider
-  controlTop = 17, -- a control under its label
-  checkbox = 20,
+  control = 160, -- width of a dropdown or a text box
+  chevron = 16, -- room at the right end of a dropdown for its arrow
+  slider = 150, -- a slider's track and its value text together
+  sliderValueMin = 40, -- the value text is at least this wide
+  sliderTrackMin = 50,
+  labelGap = 8, -- between a row's label and its control
+  switchWidth = 28, -- the pill of a switch
+  switchHeight = 14,
+  switchRadius = 6,
+  switchKnob = 10,
+  switchKnobRadius = 4,
+  switchPad = 2, -- the knob's inset in the pill
+  switchRow = 20, -- height of the clickable row of a switch
   swatch = 16,
   numberBox = 80,
   boxHeight = 18,
@@ -569,7 +711,7 @@ function Theme.preset(id)
 end
 
 -- Sets every color of the preset `id` in place (alpha kept); an unknown id
--- gets the AnotherLedger look. Returns { [color table] = true } of the colors set
+-- gets the Graphite look. Returns { [color table] = true } of the colors set
 -- (for Widgets.recolor).
 function Theme.applyPreset(id)
   local p = Theme.preset(id) or Theme.presets[1]
@@ -583,8 +725,11 @@ end
 
 -- ---------------------------------------------------------------------------
 -- Skins (options "skin", "skinBorder", ...): the shape of the window border,
--- the buttons and the lines, and the Sunken list box. The window background
--- is flat (textured backgrounds are planned: tools/render_skins.py).
+-- the buttons, the lines and the tabs, and the Sunken list box. Every skin
+-- draws the same layout (source chips, Top finds cards, stat tiles, the
+-- compact strip, the Zones pills and ranking rows, the header bar); a skin
+-- changes only its look. The window background is flat (textured
+-- backgrounds are planned: tools/render_skins.py).
 -- They never change colors: every style is tinted with Theme.colors.
 
 -- The choices of each part, in option order.
@@ -592,27 +737,31 @@ Theme.skinParts = {
   border = { "rounded", "round", "bevel", "thin", "blizzard" },
   buttons = { "bronze", "raised", "flat", "blizzard" },
   lines = { "zebra", "gold", "groove", "plain", "dotted" },
-  tabs = { "pills", "folder", "blizzard" },
+  tabs = { "pills", "underline", "folder", "blizzard" },
 }
 
--- Modern is the default of new profiles; Classic is the look before it.
--- Modern also brings its font (option "fontFace") and color preset
--- ("colorPreset"): `font` / `preset`, set when the skin is picked.
+-- Graphite is the default of new profiles (DB.defaults); Modern is the look
+-- before it and Classic the one before that. Every skin brings a color preset
+-- ("colorPreset") and Modern, Graphite and Blizzard also a font (option
+-- "fontFace"): `preset` / `font`, set when the skin is picked.
 Theme.skins = {
   { id = "modern", label = "Modern", border = "rounded", buttons = "flat",
     lines = "zebra", listBox = true, tabs = "pills",
     font = Theme.fontFiles.inter, preset = "polaris" },
+  -- Graphite: charcoal and gold; tabs are labels with an underline.
+  { id = "graphite", label = "Graphite", border = "rounded", buttons = "flat", lines = "plain", listBox = true,
+    tabs = "underline", font = Theme.fontFiles.inter, preset = "graphite" },
   -- Blizzard: the game's own window frame, red buttons, input boxes and stone
   -- backgrounds (Theme.blizzard), Friz Quadrata and the Blizzard colors.
   { id = "blizzard", label = "Blizzard", border = "blizzard", buttons = "blizzard",
     lines = "zebra", listBox = true, tabs = "blizzard",
     font = "Fonts\\FRIZQT__.TTF", preset = "blizzard" },
   { id = "classic", label = "Classic", border = "round", buttons = "bronze",
-    lines = "gold", listBox = false, tabs = "folder" },
+    lines = "gold", listBox = false, tabs = "folder", preset = "graphite" },
   { id = "forge", label = "Forge", border = "bevel", buttons = "raised",
-    lines = "groove", listBox = true, tabs = "folder" },
+    lines = "groove", listBox = true, tabs = "folder", preset = "graphite" },
   { id = "slate", label = "Slate", border = "thin", buttons = "flat",
-    lines = "plain", listBox = false, tabs = "folder" },
+    lines = "plain", listBox = false, tabs = "folder", preset = "graphite" },
 }
 
 -- How the styles shade the theme colors: the dark edge lines, the groove's
@@ -636,6 +785,10 @@ Theme.skinScales = {
   -- chosen tab's (its glow color darkened).
   blizzardTab = 1.8,
   blizzardTabSelected = 0.35,
+  -- Filled source chip: the tag color this far over the panel color.
+  chipMix = 0.2,
+  -- The chosen period pill (Zones): the gold this far over the panel color.
+  pillMix = 0.15,
 }
 
 -- The Blizzard skin's game art (border, buttons and tabs "blizzard"). Every
@@ -681,6 +834,8 @@ Theme.blizzard = {
 }
 
 -- The active picks; the options write them with Theme.setStyle.
+-- The starting values only: Options.applyAll sets every pick at login, before
+-- any window is drawn (the defaults live in DB.defaults).
 Theme.style = { border = "rounded", buttons = "flat", lines = "zebra", listBox = true, tabs = "pills" }
 
 -- Removed skins and the skin a saved one becomes (option "skin" reads it
@@ -699,7 +854,7 @@ end
 function Theme.setStyle(part, value)
   if part == "listBox" then
     if type(value) ~= "boolean" then return false end
-    Theme.style.listBox = value
+    Theme.style[part] = value
     return true
   end
   local list = Theme.skinParts[part]
@@ -758,6 +913,46 @@ function Theme.edgeRects(border)
   return {}
 end
 
+-- Borders with square corners: the surfaces drawn inside them (cards, tiles,
+-- ranking rows, pills) are square too.
+Theme.squareBorders = { bevel = true, thin = true, blizzard = true }
+
+-- Pure. The own corner radius in screen pixels of a surface `kind` ("chip",
+-- "pill", "card"), whatever the border; the texture a box of that kind uses.
+function Theme.radiusOf(kind)
+  local S = Theme.sizes
+  if kind == "chip" then return S.chipRadius end
+  if kind == "pill" then return S.pillRadius end
+  return S.cardRadius
+end
+
+-- Pure. The corner radius in screen pixels of a rounded surface of `kind` in
+-- the current border (Theme.style.border): "chip" (the source chips) is always
+-- rounded; "pill" (the period pills and the rank chip) and "card" (Top finds
+-- cards, stat tiles, ranking rows) are rounded with the Rounded and Round
+-- borders and 0 (square) with Bevel, Thin and Blizzard.
+function Theme.surfaceRadius(kind)
+  if kind ~= "chip" and Theme.squareBorders[Theme.style.border] then return 0 end
+  return Theme.radiusOf(kind)
+end
+
+-- Pure. How far inside the window's edge (px) the header bar starts for
+-- `border`: past the lines of Thin (2) and Bevel (5), past the Round tooltip
+-- edge's fill inset, inside the Rounded corners, and (the frame art not
+-- shown) the Blizzard stone's fill inset.
+function Theme.headerBarInset(border)
+  local S = Theme.sizes
+  if border == "round" then return S.backdropInset end
+  if border == "blizzard" then return S.blizzardFillInset end
+  local rects = Theme.edgeRects(border)
+  if #rects > 0 then
+    local deepest = 0
+    for _, r in ipairs(rects) do deepest = math.max(deepest, r.inset) end
+    return deepest + 1
+  end
+  return S.headerBarInset
+end
+
 -- Pure. How much more room the window frame of `border` takes above the
 -- header: the Blizzard frame's title bar in the full layout (the compact
 -- dialog frame's plate sits on its edge instead).
@@ -798,6 +993,22 @@ local SOURCE_COLORS = { vendor = "tagVendor", ah = "tagAh", de = "tagDe" }
 function Theme.sourceColor(source)
   local key = SOURCE_COLORS[source]
   return key and Theme.colors[key] or nil
+end
+
+-- Pure. Fill of a filled source chip: the tag color mixed
+-- chipMix over the panel color, opaque.
+function Theme.chipFill(color)
+  local m = Theme.mix(Theme.colors.panelTint, color, Theme.skinScales.chipMix)
+  m[4] = 1
+  return m
+end
+
+-- Pure. Fill of the chosen period pill: the gold mixed
+-- pillMix over the panel color, opaque (a dark gold).
+function Theme.pillFill()
+  local m = Theme.mix(Theme.colors.panelTint, Theme.colors.gold, Theme.skinScales.pillMix)
+  m[4] = 1
+  return m
 end
 
 -- WCAG 2 contrast ratio (1..21) between two sRGB colors (components 0..1).

@@ -147,6 +147,13 @@ local function boot(opts)
   if type(seed) == "table" and type(seed.settings) == "table" and seed.profiles == nil then
     seed.profiles, seed.profilesMigrated = { Default = seed.settings }, true
   end
+  -- No saved data: the player is an existing one whose Default profile is
+  -- Modern + Polaris (the look before Graphite became the default of new
+  -- profiles), so the tests of the other skins keep their baseline.
+  -- `opts.fresh` boots a brand-new install instead (Graphite).
+  if opts.db == nil and not opts.fresh then
+    opts.db = { profilesMigrated = true, profiles = { Default = { skin = "modern", colorPreset = "polaris" } } }
+  end
   env.AnotherLedgerDB = opts.db
   env.AnotherLedgerCharDB = opts.chardb
 
@@ -1008,13 +1015,16 @@ h.test("wiring: footer table height follows the tab and the raw gold option", fu
   local L, footer = ctx.ns.UI.Ledger, ctx.ns.UI.Window.frame.footer
   local summary = ctx.ns.UI.Summary.instance
   L.refresh()
-  h.eq(footer:GetHeight(), 72)
+  -- the Session tab shows the stat tiles (every skin), not the table
+  h.eq(footer:GetHeight(), ctx.ns.UI.Summary.tableLayout(L.view).height)
+  h.eq(summary.cells.gold.label:IsShown(), false)
   L.setTab("bags")
   h.eq(footer:GetHeight(), 18)
   h.eq(summary.cells.gold.label:IsShown(), false)
   h.eq(summary.cells.items.rate:IsShown(), false)
   h.eq(summary.titles.value:IsShown(), false)
-  L.setTab("session")
+  -- the History tab keeps the table, with the raw gold option
+  L.setTab("history")
   h.eq(footer:GetHeight(), 72)
   h.eq(summary.cells.gold.label:IsShown(), true)
   h.eq(summary.cells.total.value:IsShown(), true)
@@ -1049,8 +1059,7 @@ h.test("wiring: the font size options re-lay the window out live", function()
   ns.Options.set(ns.db, "fontSizeTotals", 15)
   h.eq(summary.cells.items.frame:GetHeight(), 23)
   h.eq(S.footerNoteHeight, 20)
-  h.eq(footer:GetHeight(), ns.UI.Summary.tableLayout(L.view).height) -- 4 lines of 23 (+ notes)
-  h.eq(footer:GetHeight() >= 4 * 23, true)
+  h.eq(footer:GetHeight(), ns.UI.Summary.tableLayout(L.view).height) -- the tiles (+ notes)
   -- back to the defaults: computed from the theme's values, not compounded
   ns.Options.set(ns.db, "fontSizeRows", 12)
   ns.Options.set(ns.db, "fontSizeTotals", 12)
@@ -2293,11 +2302,12 @@ h.test("wiring: the daily farm strip shows between filters and tabs and opens Zo
   DF.button._scripts.OnClick(DF.button)
   h.eq(L.tab, "history"); h.eq(L.subtab, "zones")
   h.eq(L.zoneOpen.sub, "Wingrest")
-  h.eq(header._h, S.headerHeight + 2 * S.headerRowHeight)
+  -- Zones: the period pills take a row of their own under the sub-tabs
+  h.eq(header._h, S.headerHeight + 2 * S.headerRowHeight + ctx.ns.UI.ZoneRanking.pillsHeight())
   ctx.ns.Options.set(ctx.ns.db, "dailyFarm", false)
   h.eq(DF.shown, false)
   h.eq(header.rowFarm:IsShown(), false)
-  h.eq(header._h, S.headerHeight + S.headerRowHeight)
+  h.eq(header._h, S.headerHeight + S.headerRowHeight + ctx.ns.UI.ZoneRanking.pillsHeight()) -- still on Zones
   h.eq(ctx.errors, {})
 end)
 
@@ -2415,7 +2425,7 @@ h.test("wiring: hiding Top finds and the Raw gold row takes effect at once", fun
   ctx.ns.Options.set(ctx.ns.db, "showTopFinds", true)
   h.eq(W.frame.topBox:IsShown(), true)
   ctx.ns.Options.set(ctx.ns.db, "rawGold", "total")
-  h.eq(ctx.ns.UI.Summary.tableLayout(ctx.ns.UI.Ledger.view).rows, { "items", "total" })
+  h.eq(ctx.ns.UI.Summary.tableLayout({ kind = "history", totals = {} }).rows, { "items", "total" })
   h.eq(ctx.errors, {})
 end)
 
@@ -2498,12 +2508,12 @@ h.test("wiring: /al compact switches the window to the compact layout and back",
   local C = ctx.ns.UI.Compact
   h.eq(C.drops[1].name:GetText():find("x3", 1, true) ~= nil, true)
   h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), false)
-  -- the drop's source tag is framed like a list row's, as wide as the widest tag
+  -- the drop's source is a filled chip, as wide as the widest chip
   local tag = C.drops[1].tag
-  h.eq(#tag.edges, 4); h.eq(tag:IsShown(), true)
-  h.eq(tag.text:GetText(), ctx.ns.UI.Rows.SOURCE_TEXT.vendor)
-  h.eq(tag._w, ctx.ns.UI.Rows.widestSource)
-  h.eq(C.total:GetText() ~= "", true)
+  h.eq(type(tag.fill), "table"); h.eq(tag:IsShown(), true)
+  h.eq(tag.text:GetText(), "VENDOR")
+  h.eq(tag._w >= ctx.ns.UI.Rows.widestSource, true)
+  h.eq(C.stripCols[2].cell:GetText() ~= "", true) -- the total
   -- the Daily farm row and the tabs stay hidden while compact
   W.setFarmRow(true)
   h.eq(f.header.rowFarm:IsShown(), false)
@@ -2652,19 +2662,20 @@ h.test("wiring: compact shows the goal bar with a session goal and the last 15 m
   fire(ctx, "CHAT_MSG_LOOT", LOOT)
   slash(ctx, "compact")
   h.eq(C.goalBar:IsShown(), false)
-  h.eq(C.recent:GetText(), "")
+  h.eq(C.stripCols[3].cell:GetText(), "\226\128\148") -- no 15 minutes yet
   ns.Options.set(ns.db, "goalGold", 1)
   C.area._w = 200
   ns.UI.Ledger.refresh()
   h.eq(C.goalBar:IsShown(), true)
   h.eq(C.goalBar._w >= 1 and C.goalBar._w <= 200, true)
-  -- a quarter hour of samples later the rate of that stretch shows
+  -- a quarter hour of samples later the rate of that stretch shows (third column, wide enough)
+  C.area._w = nil
   for _ = 1, 16 do
     ctx.now = ctx.now + 60
     ns.Core.heartbeat()
   end
   ns.UI.Ledger.refresh()
-  h.eq(C.recent:GetText():find(ns.L["Last 15 min: "], 1, true) ~= nil, true)
+  h.eq(C.stripCols[3].cell:GetText() ~= "\226\128\148", true)
   h.eq(ctx.errors, {})
 end)
 
@@ -2900,9 +2911,10 @@ h.test("wiring: amounts show in shared coin columns in the list, footer, Top fin
   h.eq(type(a.parts.copper), "table"); h.eq(a.full ~= "", true)
   h.eq(a.layoutKey ~= false, true); h.eq(a.layoutKey, b.layoutKey)
   local s = ns.UI.Summary.instance
+  ns.UI.Ledger.setTab("history") -- the table (the Session tab has the tiles)
   h.eq(s.cells.items.value.layoutKey, s.cells.total.value.layoutKey)
   h.eq(s.cells.items.value:GetText() ~= "", true)
-  h.eq(s.rows[1].value:GetText() ~= "", true)
+  h.eq(s.rows[1].card.value:GetText() ~= "", true)
   slash(ctx, "compact")
   local C = ns.UI.Compact
   h.eq(C.drops[1].amount.layoutKey, C.drops[2].amount.layoutKey)
@@ -3056,7 +3068,7 @@ h.test("wiring: saved colors are applied at login", function()
   local ctx = boot({ db = { settings = { colorAuction = "123456", colorText = "nonsense" } } })
   startWorld(ctx, false)
   h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.tagAh), "123456")
-  h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.ink), "ffffff")
+  h.eq(ctx.ns.Theme.colorToHex(ctx.ns.Theme.colors.ink), "ececec") -- no preset saved: Graphite
   h.eq(ctx.errors, {})
 end)
 
@@ -3262,7 +3274,7 @@ h.test("wiring: import through the box creates and activates a profile", functio
   h.eq(ns.Options.get(ns.db, "alpha"), 0.5)
   h.eq(ns.Theme.colorToHex(ns.Theme.colors.panelTint), ns.Theme.preset("midnight").colors.panelTint)
   local said = ctx.printed[#ctx.printed]
-  h.eq(said:find(string.format(L["Imported %d settings, skipped %d."], 2, 1), 1, true) ~= nil, true)
+  h.eq(said:find(string.format(L["Imported %d settings, skipped %d."], 3, 1), 1, true) ~= nil, true)
   -- the same name again asks before overwriting
   ns.Options.spec("profileImport").action()
   frame.onAccept(ns.Profiles.encode({ alpha = 0.25 }))
@@ -3282,6 +3294,53 @@ h.test("wiring: import through the box creates and activates a profile", functio
   h.eq(#ns.Profiles.names(ns.db), n)
   h.eq(ctx.printed[#ctx.printed]:find(L["This is not an AnotherLedger profile."], 1, true) ~= nil, true)
   h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the options panel builds every page in Graphite and Modern; checkboxes are switches", function()
+  for _, skin in ipairs({ "graphite", "modern" }) do
+    local ctx = boot()
+    startWorld(ctx, false)
+    local ns = ctx.ns
+    ns.Options.pick(ns.db, "skin", skin)
+    local P = ns.UI.OptionsPanel
+    P.toggle()
+    local frame = P.frame
+    local pages = ns.Options.sections()
+    h.eq(#pages, 8, skin)
+    for _, s in ipairs(pages) do
+      frame.tabbed.select(s.id)
+      frame:RefreshAll()
+      h.eq(frame.tabbed.pages[s.id]:IsShown(), true, skin .. " " .. s.id)
+    end
+    for _, spec in ipairs(ns.Options.list()) do
+      local w = frame.widgets[spec.key]
+      h.eq(w ~= nil, true, spec.key)
+      local c = w.controls[1]
+      if spec.type == "checkbox" then
+        h.eq(c.kind, "switch", spec.key)
+        h.eq(c:GetChecked(), ns.Options.get(ns.db, spec.key) == true, spec.key)
+      elseif spec.type == "dropdown" then
+        h.eq(c.chevron, true, spec.key)
+      elseif spec.type == "button" then
+        h.eq(c.warn, spec.warn == true, spec.key)
+      end
+    end
+    -- a click on a switch (its label is part of it) flips the option
+    local sw = frame.widgets.lockWindow.controls[1]
+    sw._scripts.OnClick(sw)
+    h.eq(ns.Options.get(ns.db, "lockWindow"), true)
+    h.eq(sw:GetChecked(), true)
+    sw._scripts.OnClick(sw)
+    h.eq(ns.Options.get(ns.db, "lockWindow"), false)
+    h.eq(sw:GetChecked(), false)
+    -- a hover on the switch shows the tooltip hook of the row
+    h.eq(type(sw.onEnter), "function")
+    -- the red buttons
+    for _, key in ipairs({ "clearHistory", "profileReset", "profileDelete" }) do
+      h.eq(frame.widgets[key].controls[1].warn, true, key)
+    end
+    h.eq(ctx.errors, {}, skin)
+  end
 end)
 
 h.test("wiring: the options category list fits its labels; the chosen one is marked", function()
@@ -5216,7 +5275,45 @@ h.test("wiring: item tooltips show the TSM sale info, off with TSM sale info", f
   h.eq(ctx.errors, {})
 end)
 
-h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra rows, Inter, Polaris", function()
+h.test("wiring: a brand-new install starts on Graphite with every skin part on the first login", function()
+  local ctx = boot({ fresh = true })
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style, { border = "rounded", buttons = "flat", lines = "plain", listBox = true, tabs = "underline" })
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  h.eq(T.colorToHex(T.colors.surface), "202227")
+  h.eq(ns.Options.get(ns.db, "colorSurface"), "202227")
+  h.eq(ns.UI.Window.frame.headerBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: a reset profile and a new empty profile turn Graphite at once", function()
+  local ctx = boot() -- an existing Modern profile
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  h.eq(ns.Options.get(ns.db, "skin"), "modern")
+  ns.Profiles.reset(ns.db)
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style.tabs, "underline"); h.eq(T.style.lines, "plain")
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  -- a copy keeps its skin, an empty new profile gets the default
+  ns.Options.pick(ns.db, "skin", "modern")
+  ns.Profiles.create(ns.db, "Copy", ns.db.settings)
+  ns.Profiles.create(ns.db, "Empty")
+  ns.Profiles.activate(ns.db, ns.chardb, "Copy")
+  h.eq(ns.Options.get(ns.db, "skin"), "modern")
+  h.eq(T.style.tabs, "pills")
+  ns.Profiles.activate(ns.db, ns.chardb, "Empty")
+  h.eq(ns.Options.get(ns.db, "skin"), "graphite")
+  h.eq(T.style.tabs, "underline")
+  h.eq(ns.UI.Window.frame.headerBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: an existing Modern profile stays Modern: rounded border, pill tabs, zebra rows, Inter, Polaris", function()
   local ctx = boot()
   startWorld(ctx, false)
   fire(ctx, "CHAT_MSG_LOOT", LOOT)
@@ -5227,7 +5324,9 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
   h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
+  h.eq(T.colorToHex(T.colors.surface), "262d44")
   local win = ns.UI.Window.frame
+  h.eq(win.headerBar:IsShown(), true) -- the layout is the same in every skin
   h.eq(win._backdrop.edgeFile, T.textures.skinRounded)
   -- Pills: the selected tab has its underline, the line runs under every tab
   local tabs = ns.UI.Ledger.tabs
@@ -5243,17 +5342,409 @@ h.test("wiring: a new player starts on Modern: rounded border, pill tabs, zebra 
   h.eq(ctx.errors, {})
 end)
 
-h.test("wiring: picking Modern sets its font and colors; another skin keeps them", function()
+h.test("wiring: picking Graphite sets its parts, font and colors; every skin keeps the header bar", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  local ns, T = ctx.ns, ctx.ns.Theme
+  ns.Options.pick(ns.db, "skin", "graphite")
+  h.eq(ns.Options.get(ns.db, "skinTabs"), "underline")
+  h.eq(ns.Options.get(ns.db, "skinLines"), "plain")
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
+  h.eq(T.style.tabs, "underline")
+  h.eq(ns.Options.skinEdited(ns.db.settings), false)
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  local win = ns.UI.Window.frame
+  h.eq(win.headerBar:IsShown(), true)
+  -- underline tabs: the chosen tab's underline, the line under every tab
+  local tabs = ns.UI.Ledger.tabs
+  h.eq(tabs.buttons.session.glow:IsShown(), true)
+  h.eq(tabs.buttons.inventory.glow:IsShown(), false)
+  h.eq(tabs.baseLeft:IsShown(), false); h.eq(tabs.baseRight:IsShown(), true)
+  -- the bar follows a color change and a reload
+  ns.Options.pick(ns.db, "colorPreset", "polaris")
+  h.eq(win.headerBar:IsShown(), true)
+  ns.Options.applyAll(ns.db)
+  h.eq(win.headerBar:IsShown(), true)
+  ns.Options.pick(ns.db, "skin", "modern")
+  h.eq(T.style.tabs, "pills")
+  h.eq(win.headerBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: every skin draws filled source chips and Top finds cards; the minimum height is the same", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, R, s = ns.UI.Ledger, ns.UI.Rows, ns.UI.Summary.instance
+  for _, skin in ipairs({ "modern", "graphite", "blizzard", "classic", "forge", "slate" }) do
+    ns.Options.pick(ns.db, "skin", skin)
+    L.refresh()
+    local box = L.list.pool[1].srcBox
+    h.eq(box.fill:IsShown(), true, skin)
+    h.eq(box.text:GetText(), "VENDOR", skin)
+    h.eq(box._w, R.widestSource, skin) -- every chip as wide as the widest
+    local chipFill = T.chipFill(T.colors.tagVendor)
+    -- the chip fill is the rounded box (nine pieces, no outline), tinted on every piece
+    h.eq(box.fill.radius, T.sizes.chipRadius, skin); h.eq(box.fill.edge, false, skin)
+    for _, name in ipairs({ "tl", "t", "tr", "l", "c", "r", "bl", "b", "br" }) do
+      h.eq(box.fill.fill[name]._vertex, { chipFill[1], chipFill[2], chipFill[3], 1 }, skin .. name)
+      h.eq(box.fill.fill[name]._texture, T.textures.roundFill3, skin .. name)
+    end
+    for i = 1, 2 do
+      local e = s.rows[i]
+      h.eq(e.frame:IsShown(), true, skin)
+      h.eq(e.card.frame:IsShown(), true, skin)
+      h.eq(e.frame._h, T.sizes.topCardHeight, skin)
+      h.eq(e.card.name:GetText():find("Item", 1, true) ~= nil, true, skin)
+      h.eq(e.card.qty:GetText():sub(1, 1), "x", skin)
+      h.eq(e.card.value:GetText() ~= "", true, skin)
+      h.eq(e.card.chip.fill.radius, T.sizes.chipRadius, skin)
+      h.eq(e.card.chip:IsShown(), true, skin)
+      h.eq(e.card.chip.text:GetText(), "VENDOR", skin)
+      h.eq(e.card.edge:IsShown(), true, skin)
+    end
+    h.eq(s.rows[3].frame:IsShown(), false, skin)
+    h.eq(s.height, ns.UI.Summary.topBoxHeight(2), skin)
+    h.eq(T.sizes.minHeight, ns.UI.Summary.requiredWindowHeight(), skin)
+    h.eq(T.sizes.minHeight, 414, skin)
+  end
+  -- icons off: the card drops its icon and the text moves left
+  ns.Options.set(ns.db, "showIcons", false)
+  L.refresh()
+  h.eq(s.rows[1].card.edge:IsShown(), false); h.eq(s.rows[1].card.icon:IsShown(), false)
+  h.eq(s.rows[1].card.icons, false)
+  ns.Options.set(ns.db, "showIcons", true)
+  -- the compact drops draw the same chip
+  slash(ctx, "compact")
+  local tag = ns.UI.Compact.drops[1].tag
+  h.eq(tag.text:GetText(), "VENDOR")
+  h.eq(tag.fill.radius, T.sizes.chipRadius)
+  slash(ctx, "compact")
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: every skin shows stat tiles and a status bar on the Session tab only; the other tabs keep the table", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, W, ST, s = ns.UI.Ledger, ns.UI.Window, ns.StatTiles, ns.UI.Summary.instance
+  local frame = W.frame
+  L.refresh()
+  -- tiles instead of the table
+  frame:SetSize(380, 520)
+  L.refresh()
+  h.eq(s.layout.tiles, "grid")
+  h.eq(s.grid.block:IsShown(), true)
+  h.eq(s.cells.total.frame:IsShown(), false); h.eq(s.cells.items.frame:IsShown(), false)
+  h.eq(s.titles.frame:IsShown(), false)
+  h.eq(frame.footer._h, s.layout.height)
+  local tiles = s.grid.tiles
+  h.eq(tiles[1].label:GetText(), "GOLD/H")
+  -- every tile is a box with the divider outline, filled with the surface color
+  for i = 1, 4 do
+    h.eq(tiles[i].box.radius, T.surfaceRadius("card"))
+    h.eq(tiles[i].box.edge.t._texture, T.textures.roundLine6)
+    h.eq(tiles[i].box.edge.t._vertex[1], T.colors.divider[1])
+    h.eq(tiles[i].box.fill.c._vertex[1], T.colors.surface[1])
+  end
+  h.eq(tiles[2].label:GetText(), "SESSION")
+  h.eq(tiles[3].label:GetText(), "TOTAL")
+  h.eq(tiles[4].label:GetText(), "LOOT")
+  h.eq(tiles[2].text:GetText(), "00:00:00")
+  h.eq(tiles[2].sub:GetText():find(ns.L["Running"], 1, true) ~= nil, true)
+  h.eq(tiles[4].text:GetText(), "4") -- 3 + 1 items looted
+  for i = 1, 4 do h.eq(tiles[i].frame:IsShown(), true) end
+  h.eq(tiles[1].frame._w > 100, true) -- a column of the 300 px footer (the fakes' width)
+  -- the status bar sits under Top finds with the zone and best today (em dash: no rate yet)
+  h.eq(frame.statusBar:IsShown(), true); h.eq(frame.statusBar._h, T.sizes.statBarHeight)
+  h.eq(s.grid.bar.zoneLabel:GetText(), ns.L["Zone: "])
+  h.eq(s.grid.bar.bestLabel:GetText(), ns.L["Best today: "])
+  h.eq(s.grid.bar.suffix:GetText(), "")
+  -- a zone change shows on the next draw; the clock tick updates the tiles
+  ns.session.at = { zone = "Waking Shores", sub = "Waking Shores" }
+  L.refresh()
+  h.eq(s.grid.bar.zone:GetText(), "Waking Shores")
+  h.eq(s.layout.gridHeight, ST.gridHeight("grid", false))
+  -- a goal replaces the item count and makes the grid's second row taller
+  ns.Options.set(ns.db, "goalGold", 1000)
+  L.refresh()
+  h.eq(tiles[4].label:GetText(), "GOAL")
+  h.eq(tiles[4].track:IsShown(), true)
+  h.eq(s.layout.gridHeight, ST.gridHeight("grid", true))
+  h.eq(frame.footer._h, s.layout.height)
+  ns.Options.set(ns.db, "goalGold", 0)
+  -- unpriced items: the notes line stays under the tiles and still lists them first on click
+  L.refresh()
+  h.eq(s.layout.notes, ns.UI.Summary.notesText(L.view) ~= nil)
+  -- a short window: one row of four small tiles, the minimum height unchanged
+  frame:SetSize(380, T.sizes.minHeight)
+  L.refresh()
+  h.eq(s.layout.tiles, "row")
+  h.eq(s.layout.gridHeight, ST.tileHeight("row"))
+  h.eq(frame.footer._h, s.layout.height)
+  h.eq(tiles[1].sub:IsShown(), false); h.eq(tiles[1].track:IsShown(), false)
+  h.eq(tiles[1].frame._h, ST.tileHeight("row"))
+  h.eq(T.sizes.minHeight, ns.UI.Summary.requiredWindowHeight())
+  h.eq(T.sizes.minHeight, 24 + 84 + ns.UI.Summary.topBoxHeight(3) + 4 * T.sizes.rowHeight + 72)
+  h.eq(T.sizes.minHeight, 414)
+  frame:SetSize(380, 520)
+  L.refresh()
+  h.eq(s.layout.tiles, "grid")
+  -- the other tabs keep the table (and have no status bar)
+  L.setTab("history")
+  h.eq(s.layout.tiles, nil)
+  h.eq(s.cells.total.frame:IsShown(), true); h.eq(s.titles.frame:IsShown(), true)
+  h.eq(s.grid.block:IsShown(), false)
+  h.eq(frame.statusBar:IsShown(), false)
+  h.eq(frame.footer._h, ns.UI.Summary.tableLayout(L.view).height)
+  L.setTab("inventory")
+  h.eq(s.layout.tiles, nil); h.eq(s.grid.block:IsShown(), false)
+  L.setTab("session")
+  h.eq(s.layout.tiles, "grid"); h.eq(frame.statusBar:IsShown(), true)
+  -- another skin: the same layout, nothing left over
+  for _, skin in ipairs({ "modern", "blizzard", "classic", "forge", "slate", "graphite" }) do
+    ns.Options.pick(ns.db, "skin", skin)
+    frame:SetSize(380, 520) -- the fake screen is 300 px high: the pick clamped the window
+    L.refresh()
+    h.eq(s.layout.tiles, "grid", skin); h.eq(frame.statusBar:IsShown(), true, skin)
+    h.eq(frame.statusBar._h, T.sizes.statBarHeight, skin)
+    h.eq(s.cells.total.frame:IsShown(), false, skin)
+    h.eq(T.sizes.minHeight, 414, skin)
+  end
+  -- compact mode hides the bar with the rest of the full layout
+  slash(ctx, "compact")
+  h.eq(frame.statusBar:IsShown(), false)
+  slash(ctx, "compact")
+  h.eq(frame.statusBar:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the Graphite status bar's best today counts today's saved sessions and the running one", function()
+  local ctx = boot({ now = 1796040000 })
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  local L, ST, s = ns.UI.Ledger, ns.StatTiles, ns.UI.Summary.instance
+  ns.Options.pick(ns.db, "skin", "graphite")
+  local now = ctx.now
+  ns.chardb.history = { { startedAt = now - 3600, elapsed = 3600, gold = 0, nItems = 1, vendor = 300 * 10000,
+    ah = 300 * 10000, best = 300 * 10000, items = {} } }
+  ns.History.changed()
+  L.refresh()
+  h.eq(s.grid.bar.suffix:GetText(), "/h")
+  h.eq(s.grid.bar.best.full:find("300", 1, true) ~= nil, true)
+  h.eq(ST.bestSaved(ns.chardb.history, { now = now, dateFn = os.date, includeGold = true, questGold = true }), 300 * 10000)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: compact shows the strip, chips, footer bar and no drops title in every skin", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S = ns.UI.Compact, T.sizes
+  local L = ns.UI.Ledger
+  slash(ctx, "compact")
+  h.eq(C.perHour, nil); h.eq(C.total, nil); h.eq(C.recent, nil) -- no second layout
+  -- three columns, a divider under them, 22 px rows with a line between, the bar
+  h.eq(C.layoutKey:sub(1, 6), "strip:")
+  h.eq(C.fitNow.cols, 3)
+  local labels = {}
+  for i = 1, 3 do
+    h.eq(C.stripCols[i].label:IsShown(), true); h.eq(C.stripCols[i].cell:IsShown(), true)
+    labels[i] = C.stripCols[i].label:GetText()
+  end
+  h.eq(labels, { "GOLD/H", "TOTAL", "15 MIN" })
+  -- no rate in the first minute and no 15 minutes yet: dashes; the total has its amount
+  h.eq(C.stripCols[1].cell:GetText(), "\226\128\148")
+  h.eq(C.stripCols[2].cell:GetText() ~= "" and C.stripCols[2].cell:GetText() ~= "\226\128\148", true)
+  h.eq(C.stripCols[3].cell:GetText(), "\226\128\148")
+  h.eq(C.hover._h, C.fitNow.stripHeight)
+  -- the drops keep their rows, as chips with a line between rows (none under the last)
+  h.eq(C.dropsTitle:IsShown(), false)
+  h.eq(C.drops[1].frame._h, S.compactChipRowHeight)
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true); h.eq(C.drops[3].frame:IsShown(), false)
+  h.eq(C.drops[1].tag.text:GetText(), "VENDOR")
+  h.eq(C.drops[1].sep:IsShown(), true); h.eq(C.drops[2].sep:IsShown(), false)
+  h.eq(C.drops[1].amount:GetText() ~= "", true)
+  -- the bar: the zone (an em dash while unknown), nothing at the right without a goal
+  h.eq(C.bar:IsShown(), true); h.eq(C.bar._h, S.compactBarHeight)
+  h.eq(C.bar.fill._vertex[1], T.colors.surface[1])
+  h.eq(C.farm:IsShown(), false)
+  h.eq(C.barZone:IsShown(), true); h.eq(C.barZone:GetText(), "\226\128\148")
+  h.eq(C.barRight:GetText(), "")
+  ns.session.at = { zone = "Waking Shores", sub = "Wingrest" }
+  L.refresh()
+  h.eq(C.barZone:GetText(), "Waking Shores")
+  -- a gold goal: Goal n%, and the goal bar sits on the strip's divider; the target is in the hint
+  ns.Options.set(ns.db, "goalGold", 1)
+  C.area._w = 200
+  L.refresh()
+  h.eq(C.barRight:GetText():find("^" .. ns.L["Goal"] .. " %d+%%$") ~= nil, true)
+  h.eq(C.goalBar:IsShown(), true)
+  ns.Options.set(ns.db, "goalGold", 1000000)
+  L.refresh()
+  h.eq(C.barRight:GetText(), ns.L["Goal"] .. " 0%")
+  ns.Options.set(ns.db, "goalGold", 0)
+  -- a minutes goal counts when there is no gold goal
+  ns.Options.set(ns.db, "goalMinutes", 10)
+  ctx.now = ctx.now + 300
+  L.refresh()
+  h.eq(C.barRight:GetText(), ns.L["Goal"] .. " 50%")
+  ns.Options.set(ns.db, "goalMinutes", 0)
+  L.refresh()
+  h.eq(C.barRight:GetText(), "")
+  C.area._w = nil
+
+  -- a quarter hour later the 15 min column has an amount, the rate too
+  for _ = 1, 16 do
+    ctx.now = ctx.now + 60
+    ns.Core.heartbeat()
+  end
+  L.refresh()
+  h.eq(C.stripCols[3].cell:GetText() ~= "\226\128\148", true)
+
+  -- every skin: the same layout, no leftovers
+  for _, skin in ipairs({ "modern", "blizzard", "classic", "forge", "slate", "graphite" }) do
+    ns.Options.pick(ns.db, "skin", skin)
+    L.refresh()
+    h.eq(C.fitNow.cols, 3, skin); h.eq(C.bar:IsShown(), true, skin)
+    h.eq(C.dropsTitle:IsShown(), false, skin)
+    h.eq(C.drops[1].frame._h, S.compactChipRowHeight, skin)
+    h.eq(C.drops[1].tag.fill.radius, S.chipRadius, skin)
+    h.eq(C.bar.fill._vertex[1], T.colors.surface[1], skin)
+  end
+  -- compact <-> full: the full window has none of it, compact comes back whole
+  slash(ctx, "compact")
+  h.eq(ns.UI.Window.frame.compact:IsShown(), false)
+  slash(ctx, "compact")
+  L.refresh()
+  h.eq(C.bar:IsShown(), true); h.eq(C.fitNow.cols, 3)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: compact drops the third column by width, then the strip by height, never the drops", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S, L = ns.UI.Compact, T.sizes, ns.UI.Ledger
+  ns.Options.pick(ns.db, "skin", "graphite")
+  slash(ctx, "compact")
+  -- the default window: 260 x 210 (a body of 216 x 154) shows all three columns and four drops
+  C.area._w, C.area._h = S.compactWidth - 24, S.compactHeight - 24 - 28 - 4
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.stripCols[3].cell:IsShown(), true)
+  -- narrower than three columns need: two
+  C.area._w = 3 * S.compactColMin + 2 * S.compactColGap - 1
+  L.refresh()
+  h.eq(C.fitNow.cols, 2)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.stripCols[3].cell:IsShown(), false); h.eq(C.stripCols[3].label:IsShown(), false)
+  h.eq(C.drops[1].frame:IsShown(), true)
+  -- narrower still: the one-line strip (rate, "/h", Total, the total), no label row
+  C.area._w = 2 * S.compactColMin
+  L.refresh()
+  h.eq(C.fitNow.cols, 1)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.stripCols[3].cell:IsShown(), false); h.eq(C.stripCols[3].label:IsShown(), false)
+  h.eq(C.stripCols[1].label:GetText(), "/h"); h.eq(C.stripCols[2].label:GetText(), ns.L["Total"])
+  h.eq(C.hover._h, C.lineHeight())
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true)
+  h.eq(C.bar:IsShown(), true)
+  -- narrower than that: no strip, the divider under the goal bar
+  C.area._w = 2 * S.compactColMin - 1
+  L.refresh()
+  h.eq(C.fitNow.cols, 0)
+  for i = 1, 3 do h.eq(C.stripCols[i].cell:IsShown(), false); h.eq(C.stripCols[i].label:IsShown(), false) end
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.bar:IsShown(), true)
+  h.eq(C.hover:IsShown(), true)
+  -- the minimum size (240x190) with four drops: the one-line strip, the drops stay
+  h.eq(C.minHeight(), 190)
+  C.area._w, C.area._h = S.compactMinWidth - 24, 190 - 24 - 28 - 4
+  L.refresh()
+  h.eq(C.fitNow.cols, 1)
+  h.eq(C.stripCols[1].cell:IsShown(), true); h.eq(C.stripCols[2].cell:IsShown(), true)
+  h.eq(C.drops[1].frame:IsShown(), true); h.eq(C.drops[2].frame:IsShown(), true)
+  h.eq(C.drops[1].sep:IsShown(), true)
+  h.eq(C.bar:IsShown(), true)
+  h.eq(ns.UI.Window.frame:GetHeight() >= 0, true)
+  -- two drop rows leave room for the three columns at that height
+  ns.Options.set(ns.db, "compactDrops", 2)
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.drops[3].frame:IsShown(), false)
+  -- taller again
+  ns.Options.set(ns.db, "compactDrops", 4)
+  C.area._h = 300
+  L.refresh()
+  h.eq(C.fitNow.cols, 3)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: compact keeps the empty-list reason, the Daily farm line and the breakdown", function()
+  local ctx = bootWithFarm()
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local C, S, L = ns.UI.Compact, T.sizes, ns.UI.Ledger
+  ns.Options.pick(ns.db, "skin", "graphite")
+  slash(ctx, "compact")
+  L.refresh()
+  -- no drops yet: the reason in the drops area, in place of the title
+  h.eq(C.fitNow.cols, 3)
+  h.eq(C.dropsTitle:IsShown(), true); h.eq(C.dropsTitle:GetText(), ns.L["No drops yet."])
+  for i = 1, 4 do h.eq(C.drops[i].frame:IsShown(), false) end
+  -- the Daily farm line takes the bar's left end, in place of the zone
+  h.eq(L.view.dailyFarm ~= nil, true)
+  h.eq(C.farm:IsShown(), true); h.eq(C.barZone:IsShown(), false)
+  h.eq(C.farmText:GetText():find("Wingrest", 1, true) ~= nil, true)
+  ns.Options.set(ns.db, "dailyFarm", false)
+  ns.session.at = { zone = "Waking Shores", sub = "Wingrest" }
+  L.refresh()
+  h.eq(C.farm:IsShown(), false); h.eq(C.barZone:IsShown(), true); h.eq(C.barZone:GetText(), "Waking Shores")
+  -- stopped: the Paused reason
+  slash(ctx, "stop")
+  L.refresh()
+  h.eq(C.dropsTitle:GetText(), ns.L["Paused: click the clock to start."])
+  slash(ctx, "start")
+  -- the list turned off while running: no reason row
+  ns.Options.set(ns.db, "compactDrops", 0)
+  L.refresh()
+  h.eq(C.dropsTitle:IsShown(), false)
+  h.eq(C.fitNow.cols, 3)
+  ns.Options.set(ns.db, "compactDrops", 4)
+  -- the breakdown on the strip carries the goal's target; without the strip it hovers on the bar
+  ns.Options.set(ns.db, "goalGold", 5000000)
+  L.refresh()
+  local text = ns.Tooltip.text(C.hint(C.view, true))
+  h.eq(text:find(ns.L["of %s"]:gsub("%%s.*", ""), 1, true) ~= nil, true)
+  C.area._h = 100
+  L.refresh()
+  h.eq(C.fitNow.cols, 0)
+  h.eq(C.barRight._w >= S.compactHoverMin, true)
+  h.eq(C.hover:IsShown(), true)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: picking a skin sets its colors, Modern and Slate differ; an old AnotherLedger profile is Graphite", function()
   -- A profile saved by an older version (no skinTabs yet); db.settings is
   -- only the login alias of the active profile, so it is not seeded.
   local ctx = boot({ db = { profilesMigrated = true, profiles = {
     Default = { skin = "classic", colorPreset = "anotherledger", fontFace = "default" } } } })
   startWorld(ctx, false)
   local ns, T = ctx.ns, ctx.ns.Theme
-  -- a profile saved before keeps its look
+  -- a profile saved before keeps its look; the removed AnotherLedger colors are Graphite
   h.eq(T.style.border, "round"); h.eq(T.style.tabs, "folder")
   h.eq(ns.Options.get(ns.db, "fontFace"), "default")
-  h.eq(ns.Options.get(ns.db, "colorPreset"), "anotherledger")
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite")
+  h.eq(ns.db.settings.colorPreset, "graphite")
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
   ns.Options.pick(ns.db, "colorText", "ff0000")
   ns.Options.pick(ns.db, "skin", "modern")
   h.eq(T.style.tabs, "pills"); h.eq(T.style.lines, "zebra")
@@ -5263,7 +5754,322 @@ h.test("wiring: picking Modern sets its font and colors; another skin keeps them
   h.eq(T.colorToHex(T.colors.panelTint), "1c2234")
   ns.Options.pick(ns.db, "skin", "slate")
   h.eq(T.style.border, "thin"); h.eq(T.style.tabs, "folder")
-  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter)
-  h.eq(ns.Options.get(ns.db, "colorPreset"), "polaris")
+  h.eq(ns.Options.get(ns.db, "fontFace"), T.fontFiles.inter) -- the font stays
+  h.eq(ns.Options.get(ns.db, "colorPreset"), "graphite") -- the colors are Graphite's
+  h.eq(ns.Options.get(ns.db, "colorText"), "ececec")
+  h.eq(T.colorToHex(T.colors.panelTint), "17181b")
+  h.eq(ctx.errors, {})
+end)
+
+-- ---------------------------------------------------------------------------
+-- Zones period and ranking (every skin)
+
+local function zoneWorld()
+  local ctx = boot({ now = 1796040000 })
+  startWorld(ctx, false)
+  local ns = ctx.ns
+  local now = ctx.now
+  -- id -> qty per zone; every item is 25 c at the vendor (the stub client)
+  local function entry(startedAt, zones)
+    local e = { startedAt = startedAt, elapsed = 3600, gold = 0, nItems = 0, vendor = 0, ah = 0, items = {}, zones = {} }
+    for zone, z in pairs(zones) do
+      local subItems = {}
+      for id, qty in pairs(z.items) do
+        local it = e.items[id] or { id = id, key = id, link = "|cffffffff|Hitem:" .. id .. "::::::::60:::::::::|h[Item" .. id .. "]|h|r",
+          qty = 0, lastSeen = startedAt }
+        it.qty = it.qty + qty
+        e.items[id], subItems[id] = it, qty
+      end
+      e.zones[zone] = { subs = { Sub = { time = z.time, gold = 0, items = subItems } } }
+    end
+    return e
+  end
+  local history = ns.chardb.history
+  history[#history + 1] = entry(now - 3600, {
+    Fast = { time = 3600, items = { [2589] = 60, [2592] = 40 } },
+    Mid = { time = 3600, items = { [2589] = 40 } },
+    Short = { time = 600, items = { [2589] = 90 } } })
+  history[#history + 1] = entry(now - 3 * 86400, { Slow = { time = 3600, items = { [2589] = 10 } },
+    Mid = { time = 3600, items = { [2592] = 20 } } })
+  history[#history + 1] = entry(now - 20 * 86400, { Old = { time = 3600, items = { [2589] = 200 } } })
+  ns.History.changed()
+  return ctx
+end
+
+h.test("wiring: Zones shows period pills and ranking rows in every skin, no period button", function()
+  local ctx = zoneWorld()
+  local ns, T = ctx.ns, ctx.ns.Theme
+  local L, W, Z, P = ns.UI.Ledger, ns.UI.Window, ns.UI.ZoneRanking.instance, ns.UI.ZonePeriod
+  local ZR = ns.UI.ZoneRanking
+  local frame = W.frame
+  L.setTab("history")
+  L.setSubtab("zones")
+  local farm = ns.UI.DailyFarm.shown == true
+  h.eq(L.view.kind, "zones")
+  h.eq(P.button, nil) -- the pills are the control
+  -- pills and three ranking rows
+  frame:SetSize(380, 600)
+  L.refresh()
+  h.eq(Z.holder:IsShown(), true); h.eq(frame.header.row5:IsShown(), true)
+  h.eq(#L.view.ranking, 3)
+  h.eq(Z.n, 3)
+  h.eq(frame.header.row5._h, ZR.blockHeight(3))
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", ZR.blockHeight(3)))
+  h.eq(#L.view.rows, 5) -- the list keeps every zone
+  local function names()
+    local out = {}
+    for i = 1, 3 do out[i] = Z.rows[i].frame:IsShown() and Z.rows[i].name:GetText() or false end
+    return out
+  end
+  -- all time: Old (200 items in an hour) first, Short (10 minutes) is under the Daily farm's minimum
+  h.eq(names(), { "Old", "Fast", "Mid" })
+  h.eq(Z.rows[1].chipText:GetText(), "#1"); h.eq(Z.rows[3].chipText:GetText(), "#3")
+  h.eq(Z.rows[1].rate:GetText(), L.view.ranking[1].rateText)
+  h.eq(Z.rows[1].sessions:GetText(), "\194\183 1 session")
+  h.eq(Z.rows[2].sessions:GetText(), "\194\183 1 session")
+  h.eq(Z.rows[2].detail:GetText():find("^\226\136\146%d+%% vs #1 \194\183 1h 0m \194\183 100 items \194\183 top: |cff") ~= nil, true)
+  h.eq(Z.rows[1].detail:GetText():find("^1h 0m") ~= nil, true) -- #1 has no vs part
+  h.eq(Z.rows[1].track:IsShown(), true)
+  h.eq(Z.rows[1].bar._w, Z.rows[1].track._w) -- #1's bar fills the track
+  h.eq(Z.rows[2].bar._w < Z.rows[1].bar._w, true)
+  -- the pills: four, the chosen one marked
+  h.eq(#Z.pills, 4)
+  -- pills and ranking rows are boxes with an outline in the surface color (rounded with this border);
+  -- the rank chip a small filled one
+  for i = 1, 4 do
+    h.eq(Z.pills[i].box.radius, T.surfaceRadius("pill"))
+    h.eq(Z.pills[i].box.edge.l._texture, T.textures.roundLine4)
+  end
+  h.eq(Z.pills[4].box.fill.c._vertex[1], T.pillFill()[1]) -- the chosen pill
+  h.eq(Z.pills[1].box.fill.c._vertex[1], T.colors.surface[1]) -- an inactive pill
+  for i = 1, 3 do
+    h.eq(Z.rows[i].box.radius, T.surfaceRadius("card"))
+    h.eq(Z.rows[i].box.edge.l._texture, T.textures.roundLine6)
+    h.eq(Z.rows[i].box.fill.c._vertex[1], T.colors.surface[1])
+    h.eq(Z.rows[i].chipFill.radius, T.surfaceRadius("pill"))
+  end
+  h.eq(Z.rows[1].box.edge.t._vertex[1], T.colors.goldLine[1]) -- #1 has the gold edge
+  h.eq({ Z.pills[1].text:GetText(), Z.pills[2].text:GetText(), Z.pills[3].text:GetText(), Z.pills[4].text:GetText() },
+    { "Today", "7 days", "30 days", "All time" })
+  h.eq({ Z.pills[1].chosen, Z.pills[2].chosen, Z.pills[3].chosen, Z.pills[4].chosen }, { false, false, false, true })
+  -- hover shows the zone row's tooltip (built on hover), a click opens the zone in the list
+  Z.rows[2].frame._scripts.OnEnter(Z.rows[2].frame)
+  Z.rows[2].frame._scripts.OnClick(Z.rows[2].frame)
+  h.eq(L.zoneOpen.zone, "Fast")
+  h.eq(ns.View.indexOf(L.view.rows, "s:Fast\1Sub") ~= nil, true) -- its subzone is listed
+  Z.rows[2].frame._scripts.OnClick(Z.rows[2].frame)
+  h.eq(L.zoneOpen.zone, nil)
+
+  -- the period: a pill changes the list, the ranking, the footer and is saved with the profile
+  Z.pills[2].frame._scripts.OnClick(Z.pills[2].frame)
+  h.eq(ctx.env.AnotherLedgerDB.settings.zonePeriod, "7")
+  h.eq(ctx.env.AnotherLedgerDB.zonePeriod, nil)
+  h.eq(L.view.period, "7")
+  h.eq(#L.view.rows, 4) -- Old is out; Short stays (today)
+  h.eq(names(), { "Fast", "Mid", "Slow" })
+  h.eq({ Z.pills[1].chosen, Z.pills[2].chosen, Z.pills[3].chosen, Z.pills[4].chosen }, { false, true, false, false })
+  h.eq(Z.rows[2].sessions:GetText(), "\194\183 2 sessions") -- Mid: both sessions of the week
+  h.eq(L.view.scope:find("Period: 7 days.", 1, true) ~= nil, true)
+  Z.pills[1].frame._scripts.OnClick(Z.pills[1].frame)
+  h.eq(L.view.period, "today")
+  h.eq(names(), { "Fast", "Mid", false }) -- Slow is a session of 3 days ago
+  h.eq(Z.n, 2)
+  h.eq(frame.header.row5._h, ZR.blockHeight(2))
+  h.eq(L.view.scope:find("Period: Today.", 1, true) ~= nil, true)
+  Z.pills[4].frame._scripts.OnClick(Z.pills[4].frame)
+  h.eq(L.view.period, "all"); h.eq(L.view.scope:find("Period:", 1, true), nil)
+  h.eq(Z.n, 3)
+
+  -- a low window: fewer rows (3 -> 2 -> 1 -> 0), the list keeps statGridListRows rows
+  local S = T.sizes
+  local seen = {}
+  for height = 600, 330, -2 do
+    frame:SetSize(380, height)
+    L.refresh()
+    seen[Z.n] = true
+    local listRows = (height - 24 - W.baseHeaderHeight() - ZR.pillsHeight() - ZR.blockHeight(Z.n) + ZR.pillsHeight()
+      - ns.UI.Summary.tableLayout(L.view).height) / S.rowHeight
+    if height >= S.minHeight then h.eq(listRows >= S.statGridListRows, true, "height " .. height) end
+    h.eq(frame.header.row5._h, ZR.blockHeight(Z.n))
+  end
+  h.eq(seen[3] and seen[2] and seen[1] and seen[0], true)
+  frame:SetSize(380, 600)
+  L.refresh()
+  h.eq(Z.n, 3)
+
+  -- Sessions and Mobs: no pills, no ranking, no extra row
+  L.setSubtab("sessions")
+  h.eq(Z.holder:IsShown(), false); h.eq(frame.header.row5:IsShown(), false)
+  h.eq(frame.header._h, W.headerHeight(true, farm, "full", 0))
+  L.setSubtab("mobs")
+  h.eq(Z.holder:IsShown(), false)
+  L.setSubtab("zones")
+  h.eq(Z.holder:IsShown(), true); h.eq(Z.n, 3)
+
+  -- compact mode takes the block away with the rest of the full layout
+  slash(ctx, "compact")
+  h.eq(frame.header.row5:IsShown(), false)
+  slash(ctx, "compact")
+  h.eq(frame.header.row5:IsShown(), true)
+
+  -- another skin at once: the same pills and rows with the saved period, nothing left over
+  Z.pills[3].frame._scripts.OnClick(Z.pills[3].frame)
+  for _, skin in ipairs({ "modern", "blizzard", "classic", "forge", "slate", "graphite" }) do
+    ns.Options.pick(ns.db, "skin", skin)
+    frame:SetSize(380, 600)
+    L.refresh()
+    h.eq(Z.holder:IsShown(), true, skin); h.eq(frame.header.row5:IsShown(), true, skin)
+    h.eq(Z.pills[3].chosen, true, skin)
+    h.eq(L.view.period, "30", skin)
+    h.eq(#L.view.ranking > 0, true, skin)
+  end
+  P.set("7")
+  h.eq(L.view.period, "7"); h.eq(Z.pills[2].chosen, true)
+  h.eq(ctx.errors, {})
+end)
+
+-- One layout in every skin: the surfaces use the Surface color, the chips are
+-- rounded, the other corners follow the border, the header bar sits inside it.
+local SKINS = {
+  { id = "graphite", border = "rounded", square = false },
+  { id = "modern", border = "rounded", square = false },
+  { id = "blizzard", border = "blizzard", square = true },
+  { id = "classic", border = "round", square = false },
+  { id = "forge", border = "bevel", square = true },
+  { id = "slate", border = "thin", square = true },
+}
+
+for _, skin in ipairs(SKINS) do
+  h.test("wiring: skin " .. skin.id .. " draws the one layout: Session, compact and Zones", function()
+    local ctx = zoneWorld()
+    local ns, T = ctx.ns, ctx.ns.Theme
+    local L, W, ZR = ns.UI.Ledger, ns.UI.Window, ns.UI.ZoneRanking
+    local frame = W.frame
+    local withArt = skin.id == "blizzard"
+    if withArt then blizzardArt(ctx) end
+    fire(ctx, "CHAT_MSG_LOOT", LOOT)
+    fire(ctx, "CHAT_MSG_LOOT", itemLoot(2592, 1))
+    ns.Options.pick(ns.db, "skin", skin.id)
+    h.eq(T.style.border, skin.border)
+    frame:SetSize(380, 600)
+    local function squareOf(box) return box.radius == 0 end
+    local function surfaceOk(piece) -- a box piece tinted with the Surface color
+      return piece._vertex[1] == T.colors.surface[1] and piece._vertex[2] == T.colors.surface[2]
+        and piece._vertex[3] == T.colors.surface[3]
+    end
+
+    -- Session: chips, cards, tiles, status bar
+    L.setTab("session")
+    L.refresh()
+    local s = ns.UI.Summary.instance
+    h.eq(T.sizes.minHeight, 414)
+    local chip = L.list.pool[1].srcBox
+    h.eq(chip.fill.radius, T.sizes.chipRadius) -- rounded in every skin
+    h.eq(chip.text:GetText(), "VENDOR")
+    h.eq(s.rows[1].card.chip.fill.radius, T.sizes.chipRadius)
+    local card = s.rows[1].card
+    h.eq(card.fill.radius, T.surfaceRadius("card"))
+    h.eq(squareOf(card.fill), skin.square)
+    h.eq(surfaceOk(card.fill.fill.c), true)
+    h.eq(s.layout.tiles, "grid")
+    for i = 1, 4 do
+      local box = s.grid.tiles[i].box
+      h.eq(squareOf(box), skin.square, "tile " .. i)
+      h.eq(surfaceOk(box.fill.c), true, "tile " .. i)
+    end
+    h.eq(frame.statusBar:IsShown(), true)
+    -- the header bar: hidden only over the Blizzard frame art, inside the border's edge otherwise
+    h.eq(frame.headerBar:IsShown(), not withArt)
+    local inset
+    frame.headerBar.SetPoint = function(_, p, _, _, x, y) if p == "TOPLEFT" then inset = { x, y } end end
+    W.placeHeaderBar(frame)
+    local want = T.headerBarInset(skin.border)
+    h.eq(inset, { want, -want })
+    frame.headerBar.SetPoint = nil
+
+    -- compact: the strip, the footer bar, rounded chips
+    slash(ctx, "compact")
+    local C = ns.UI.Compact
+    h.eq(C.fitNow.cols, 3)
+    h.eq(C.bar:IsShown(), true)
+    h.eq(C.bar.fill._vertex[1], T.colors.surface[1])
+    h.eq(C.drops[1].tag.fill.radius, T.sizes.chipRadius)
+    h.eq(frame.headerBar:IsShown(), not withArt)
+    slash(ctx, "compact")
+
+    -- History > Zones: pills and ranking rows
+    frame:SetSize(380, 600)
+    L.setTab("history")
+    L.setSubtab("zones")
+    L.refresh()
+    local Z = ZR.instance
+    h.eq(Z.holder:IsShown(), true)
+    h.eq(#Z.pills, 4)
+    for i = 1, 4 do
+      h.eq(Z.pills[i].box.radius, T.surfaceRadius("pill"))
+      h.eq(squareOf(Z.pills[i].box), skin.square)
+    end
+    h.eq(surfaceOk(Z.pills[1].box.fill.c), true) -- an inactive pill (All time is chosen)
+    for i = 1, Z.n do
+      h.eq(squareOf(Z.rows[i].box), skin.square)
+      h.eq(surfaceOk(Z.rows[i].box.fill.c), true)
+      h.eq(squareOf(Z.rows[i].chipFill), skin.square) -- the rank chip follows the border
+    end
+
+    -- the corners follow the border live
+    ns.Options.pick(ns.db, "skinBorder", "bevel")
+    h.eq(squareOf(Z.pills[1].box), true); h.eq(squareOf(Z.rows[1].box), true)
+    h.eq(Z.rows[1].box.radius, 0)
+    ns.Options.pick(ns.db, "skinBorder", "round")
+    h.eq(Z.pills[1].box.radius, T.sizes.pillRadius); h.eq(Z.rows[1].box.radius, T.sizes.cardRadius)
+    h.eq(Z.rows[1].chipFill.radius, T.sizes.pillRadius)
+    L.setTab("session")
+    h.eq(s.grid.tiles[1].box.radius, T.sizes.cardRadius)
+    h.eq(L.list.pool[1].srcBox.fill.radius, T.sizes.chipRadius)
+    ns.Options.pick(ns.db, "skinBorder", "thin")
+    h.eq(s.grid.tiles[1].box.radius, 0); h.eq(s.rows[1].card.fill.radius, 0)
+    h.eq(L.list.pool[1].srcBox.fill.radius, T.sizes.chipRadius) -- the chip never goes square
+    h.eq(ctx.errors, {})
+  end)
+end
+
+h.test("wiring: Blizzard without the game's frame art keeps the header bar", function()
+  local ctx = boot()
+  startWorld(ctx, false)
+  ctx.ns.Options.pick(ctx.ns.db, "skin", "blizzard")
+  h.eq(ctx.ns.Theme.style.border, "blizzard")
+  h.eq(ctx.ns.UI.Window.frame.headerBar:IsShown(), true) -- no art to hide it for
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: the Zones period is saved per profile, the Daily farm and Mobs ignore it", function()
+  local ctx = zoneWorld()
+  local ns = ctx.ns
+  local L, P = ns.UI.Ledger, ns.UI.ZonePeriod
+  L.setTab("history")
+  L.setSubtab("zones")
+  local before = L.view.dailyFarm
+  P.set("today")
+  h.eq(ns.db.settings.zonePeriod, "today")
+  h.eq(#L.view.rows, 3) -- Fast, Mid, Short: today's session only
+  -- the farm pick is the same as with all time (it reads all of History)
+  h.eq(type(L.view.dailyFarm), type(before))
+  if before then h.eq(L.view.dailyFarm.best.zone, before.best.zone) end
+  L.setSubtab("mobs")
+  L.refresh()
+  h.eq(L.view.kind, "mobs")
+  -- another profile has its own period; the first keeps its
+  ns.Profiles.create(ns.db, "Other", nil)
+  ns.Profiles.activate(ns.db, ns.chardb, "Other")
+  h.eq(P.current(ns.db), "all")
+  P.set("30")
+  ns.Profiles.activate(ns.db, ns.chardb, "Default")
+  h.eq(P.current(ns.db), "today")
+  -- a copy of a profile takes its period along; a reset puts it back to all time
+  ns.Profiles.create(ns.db, "Copy", ns.db.settings)
+  ns.Profiles.activate(ns.db, ns.chardb, "Copy")
+  h.eq(P.current(ns.db), "today")
+  ns.Profiles.reset(ns.db)
+  h.eq(P.current(ns.db), "all")
   h.eq(ctx.errors, {})
 end)

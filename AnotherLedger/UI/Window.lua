@@ -96,6 +96,7 @@ function Window.paintLook(frame)
   local bd = Window.scaledColor(T.scaleColor(T.colors.panelBorder, k), alpha)
   frame:SetBackdropBorderColor(bd[1], bd[2], bd[3], bd[4])
   ns.UI.Widgets.paintEdges(frame, bd)
+  Window.paintHeaderBar(frame)
   -- The game's metal frame (Blizzard border) fades with the window.
   ns.UI.Widgets.setArtAlpha(frame, alpha)
   local box = frame.listBox
@@ -118,6 +119,35 @@ function Window.paintLook(frame)
       box.edge[side]:SetVertexColor(c[1], c[2], c[3], c[4])
     end
   end
+end
+
+-- Header bar (every skin but with the Blizzard frame art): colors of the strip
+-- behind the title row (the surface color) and its rule (the gold line), with
+-- the window's opacity and brightness. Runs from paintLook, so a color change
+-- recolors it.
+function Window.paintHeaderBar(frame)
+  local bar = frame and frame.headerBar
+  if type(bar) ~= "table" then return end
+  local T = theme()
+  local alpha, k = ns.Util.setting("alpha", 1), ns.Util.setting("brightness", 1)
+  local fill = Window.scaledColor(T.scaleColor(T.colors.surface, k), alpha)
+  bar.fill:SetVertexColor(fill[1], fill[2], fill[3], fill[4])
+  local rule = Window.scaledColor(T.scaleColor(T.colors.goldLine, k), alpha)
+  bar.rule:SetVertexColor(rule[1], rule[2], rule[3], rule[4])
+end
+
+-- The header bar's place: from the inner edge of the border (Theme.headerBarInset
+-- follows the border: past Thin's and Bevel's lines, the Round tooltip edge)
+-- to just under the title row.
+function Window.placeHeaderBar(frame)
+  local bar = frame and frame.headerBar
+  if type(bar) ~= "table" or not frame.header then return end
+  local T = theme()
+  local inset = T.headerBarInset(T.style.border)
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
+  bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -inset, -inset)
+  bar:SetPoint("BOTTOM", frame.header.row1, "BOTTOM", 0, -T.sizes.headerBarPad)
 end
 
 -- Option "skinListBox": the sunken box shows behind the list in the full
@@ -359,6 +389,12 @@ local function build(db)
   -- them (Window.setSubtabRow).
   header.row4 = makeRow(header, header.row3, false)
   header.row4:Hide()
+  -- Row 5: the Zones period pills and ranking rows (skin Graphite,
+  -- UI/ZoneRanking.lua), under the sub-tabs; as high as the block
+  -- (Window.setZoneBlock), collapsed while there is none.
+  header.row5 = makeRow(header, header.row4, false)
+  header.row5:SetHeight(COLLAPSED_ROW)
+  header.row5:Hide()
 
   -- In the titles color (option "Titles and totals"), like the options title.
   local title = ns.UI.Widgets.text(header.row1, T.fonts.title, T.colors.gold)
@@ -384,10 +420,18 @@ local function build(db)
   -- Top finds box at the very bottom, under the summaries; collapsed (hidden,
   -- ~0 high) until Summary sizes it. Stack from the bottom: topBox, footer
   -- (the three summaries), list area, header.
+  -- Under it the status bar (skin Graphite, Session tab; UI/StatGrid.lua):
+  -- the window's very bottom strip, collapsed like the Top finds box.
+  local statusBar = CreateFrame("Frame", nil, frame)
+  statusBar:SetHeight(TOPBOX_EMPTY)
+  statusBar:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", inset, inset)
+  statusBar:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+  statusBar:Hide()
+
   local topBox = CreateFrame("Frame", nil, frame)
   topBox:SetHeight(TOPBOX_EMPTY)
-  topBox:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", inset, inset)
-  topBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
+  topBox:SetPoint("BOTTOMLEFT", statusBar, "TOPLEFT", 0, 0)
+  topBox:SetPoint("BOTTOMRIGHT", statusBar, "TOPRIGHT", 0, 0)
   topBox:Hide()
 
   local footer = CreateFrame("Frame", nil, frame)
@@ -426,6 +470,23 @@ local function build(db)
   listBox.edge = edge
   listBox:Hide()
 
+  -- Header bar (Window.applyChrome): a strip behind the title row with a rule
+  -- along its bottom. A child at the window's own level, so the header and its
+  -- rows draw over it; hidden over the Blizzard frame art.
+  local headerBar = CreateFrame("Frame", nil, frame)
+  headerBar:SetFrameLevel(frame:GetFrameLevel())
+  headerBar:EnableMouse(false)
+  headerBar.fill = headerBar:CreateTexture(nil, "BACKGROUND")
+  headerBar.fill:SetTexture(T.textures.rowHighlight)
+  headerBar.fill:SetAllPoints(headerBar)
+  headerBar.rule = headerBar:CreateTexture(nil, "BORDER")
+  headerBar.rule:SetTexture(T.textures.rowHighlight)
+  headerBar.rule:SetHeight(T.sizes.headerBarRule)
+  headerBar.rule:SetPoint("BOTTOMLEFT", headerBar, "BOTTOMLEFT", 0, 0)
+  headerBar.rule:SetPoint("BOTTOMRIGHT", headerBar, "BOTTOMRIGHT", 0, 0)
+  headerBar:Hide()
+  frame.headerBar = headerBar
+
   -- Compact mode body (UI/Compact.lua): under the title row, hidden in full.
   local compactArea = CreateFrame("Frame", nil, frame)
   compactArea:SetPoint("TOPLEFT", header.row1, "BOTTOMLEFT", 0, -T.sizes.padding / 2)
@@ -463,6 +524,7 @@ local function build(db)
 
   frame.header = header
   frame.topBox = topBox
+  frame.statusBar = statusBar
   frame.listArea = listArea
   frame.listBox = listBox
   ns.UI.Widgets.onSkin(Window.applyListBox)
@@ -609,35 +671,58 @@ function Window.applySizes()
   end
 end
 
--- The optional parts shown right now: sub-tab row, Daily farm row, Top finds.
-local optionalRows = { subtab = false, farm = false, topBox = false }
+-- The optional parts shown right now: sub-tab row, Daily farm row, Top finds,
+-- the height of the Zones block under the sub-tabs (0: none).
+local optionalRows = { subtab = false, farm = false, topBox = false, statusBar = false, zones = 0 }
 
 -- Pure. Which parts of the window a mode shows. Full: the filter and tab rows,
 -- list and footer (the Daily farm row, sub-tab row and Top finds follow their
 -- own setters); compact: only the compact body.
 function Window.modeParts(mode)
   if mode == "compact" then
-    return { row2 = false, rowFarm = false, row3 = false, row4 = false, listArea = false, footer = false,
-      topBox = false, compact = true }
+    return { row2 = false, rowFarm = false, row3 = false, row4 = false, row5 = false, listArea = false,
+      footer = false, topBox = false, compact = true }
   end
   return { row2 = true, row3 = true, listArea = true, footer = true, compact = false }
 end
 
--- Pure. Header height: the three fixed rows plus each optional row shown;
--- compact mode has the title row only.
-function Window.headerHeight(subtab, farm, mode)
+-- Pure. Header height: the three fixed rows plus each optional row shown
+-- (and `zones`, the height of the Zones block under the sub-tabs, 0 or nil:
+-- none); compact mode has the title row only.
+function Window.headerHeight(subtab, farm, mode, zones)
   local S = theme().sizes
   if mode == "compact" then return S.headerRowHeight end
   local h = S.headerHeight
   if subtab then h = h + S.headerRowHeight end
   if farm then h = h + S.headerRowHeight end
+  if subtab and type(zones) == "number" and zones > 0 then h = h + zones end
   return h
+end
+
+-- The header's height without the Zones block, as it is now (the block fits
+-- itself into what the window leaves, UI/ZoneRanking.lua).
+function Window.baseHeaderHeight()
+  return Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode, 0)
 end
 
 local function applyHeaderHeight()
   local frame = Window.frame
   if not (frame and frame.header) then return end
-  frame.header:SetHeight(Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode))
+  frame.header:SetHeight(Window.headerHeight(optionalRows.subtab, optionalRows.farm, Window.mode,
+    optionalRows.zones))
+end
+
+-- Row 5 under the sub-tabs is `height` high (0: collapsed); the list below
+-- moves with the header.
+function Window.setZoneBlock(height)
+  local frame = Window.frame
+  if not (frame and frame.header and frame.header.row5) then return end
+  if type(height) ~= "number" or height ~= height or height < 0 then height = 0 end
+  optionalRows.zones = height
+  local row = frame.header.row5
+  row:SetHeight(height > 0 and height or COLLAPSED_ROW)
+  row:SetShown(height > 0 and optionalRows.subtab and not compact())
+  applyHeaderHeight()
 end
 
 -- Shows or hides header row 4 (sub-tabs); the list area below the header
@@ -647,6 +732,7 @@ function Window.setSubtabRow(shown)
   if not (frame and frame.header and frame.header.row4) then return end
   optionalRows.subtab = shown and true or false
   frame.header.row4:SetShown(optionalRows.subtab and not compact())
+  frame.header.row5:SetShown(optionalRows.zones > 0 and optionalRows.subtab and not compact())
   applyHeaderHeight()
 end
 
@@ -686,9 +772,11 @@ function Window.applyMode(mode)
   h.row3:SetShown(parts.row3)
   h.rowFarm:SetShown(full and optionalRows.farm)
   h.row4:SetShown(full and optionalRows.subtab)
+  h.row5:SetShown(full and optionalRows.subtab and optionalRows.zones > 0)
   frame.listArea:SetShown(parts.listArea)
   frame.footer:SetShown(parts.footer)
   frame.topBox:SetShown(full and optionalRows.topBox)
+  frame.statusBar:SetShown(full and optionalRows.statusBar)
   frame.compact:SetShown(parts.compact)
   Window.applyListBox()
   applyHeaderHeight()
@@ -735,6 +823,13 @@ function Window.applyChrome()
     button:SetPoint("TOPLEFT", h.row1, "TOPLEFT", 0, 0)
     button:SetSize(S.titleButtonWidth, S.headerRowHeight)
   end
+  -- Header bar: not over the Blizzard frame art (its own title plate); inside
+  -- the border's edge.
+  if type(frame.headerBar) == "table" then
+    Window.placeHeaderBar(frame)
+    frame.headerBar:SetShown(not art)
+    Window.paintHeaderBar(frame)
+  end
   local Header = ns.UI.Header
   if Header and type(Header.instance) == "table" then Header.instance:SetBar(art ~= nil and not isCompact, frame) end
   applyBounds(frame)
@@ -770,6 +865,22 @@ function Window.setTopBoxHeight(h)
   else
     frame.topBox:SetHeight(h)
     frame.topBox:SetShown(not compact())
+  end
+end
+
+-- Resizes the status bar under Top finds (the Session tab's zone and best
+-- today in skin Graphite); 0 collapses it. The Top finds box sits on it.
+function Window.setStatusBarHeight(h)
+  local frame = Window.frame
+  if not frame or not frame.statusBar then return end
+  h = tonumber(h) or 0
+  optionalRows.statusBar = h > 0
+  if h <= 0 then
+    frame.statusBar:SetHeight(TOPBOX_EMPTY)
+    frame.statusBar:Hide()
+  else
+    frame.statusBar:SetHeight(h)
+    frame.statusBar:SetShown(not compact())
   end
 end
 

@@ -2,7 +2,7 @@
 
 WoW **Forever** (retail engine, Interface 16001) addon in Lua 5.1: a "Session Ledger" window that values everything you loot (vendor, AH, disenchant), with Bags / Bank / History (Sessions, Zones, Mobs with drop chances) / Trade (auction and trade sales) tabs, its own AH scan, a compact layout and a Daily farm pick. The addon folder is `AnotherLedger/` inside the repo.
 
-**Status:** latest release v0.9.5 (option Count quest gold) on CurseForge (project 1817047, tag `v0.9.5`, 2026-12-10); v0.9.0 (Blizzard skin), the v0.9.1 fix, the v0.9.2 fix and the sort right-click and the v0.9.4 fix are checked in the client, the Count quest gold option is not yet (open check in `docs/CHECKLIST.md`). Next: `docs/BACKLOG.md`.
+**Status:** latest release v0.9.5 (option Count quest gold) on CurseForge (project 1817047, tag `v0.9.5`, 2026-12-10); v0.9.0 (Blizzard skin), the v0.9.1 fix, the v0.9.2 fix and the sort right-click and the v0.9.4 fix are checked in the client, the Count quest gold option is not yet (open check in `docs/CHECKLIST.md`). v0.10.0 (Graphite skin, Zones period filter) is on branch `feat/graphite-skin`, not released; its checks are open in `docs/CHECKLIST.md`. Next: `docs/BACKLOG.md`.
 
 Docs:
 - `README.md`: player guide (keep it free of texture paths, API names and pixel sizes).
@@ -10,6 +10,7 @@ Docs:
 - `docs/CHECKLIST.md`: what still has to be confirmed in the client, and release steps.
 - `docs/BACKLOG.md`: feature ideas not built yet (move an entry to "Already built" when done).
 - `docs/superpowers/`: design specs and plans per feature (history, not kept in sync).
+- `docs/design-system/anotherledger/`: the design system (`DESIGN.md`, `tokens.css`, `manifest.json`; Open Design package). Mockups and new UI follow it; update it when `Theme.lua` colors, sizes or components change.
 
 ## Commands
 
@@ -22,7 +23,7 @@ Docs:
 
 - **Pure vs client code.** Files outside `UI/` are plain Lua; every client call is injected or looked up at call time, so tests load them with `h.load({...})`. Files in `UI/` touch WoW globals only **inside functions**, never at file load.
 - **Namespace.** Every file starts `local ADDON, ns = ...` and publishes one table (`ns.Options`, `ns.UI.Window`, ...). State: `ns.db` (`AnotherLedgerDB`, account), `ns.chardb` (`AnotherLedgerCharDB`), `ns.session`, `ns.prices`.
-- **Load order** (the `.toc`): embeds.xml, Util, Locale, Locales/*, Money, Theme, Tooltip, DB, LootParse, Prices, Scan, Trade, Sources/*, Session, Mobs, History, Inventory, Worth, Stats, Options, OptionsLook, Profiles, View, ViewZones, ViewTrade, Waypoint, Slash, Demo, UI/Fonts, UI/Widgets ... UI/ItemTooltip, UI/ScanButton, UI/TradePeriod, UI/Ledger, Core, CorePrices, CoreLists, CoreHistory, CoreScan, CoreTrade, Boot last. Boot calls `Core.init`, which wires every `Core.events` handler (unknown events are skipped).
+- **Load order** (the `.toc`): embeds.xml, Util, Locale, Locales/*, Money, Theme, Tooltip, DB, LootParse, Prices, Scan, Trade, Sources/*, Session, Mobs, History, Inventory, Worth, Stats, Options, OptionsLook, Profiles, View, ViewZones, ViewTrade, StatTiles, Waypoint, Slash, Demo, UI/Fonts, UI/Widgets ... UI/ItemTooltip, UI/ScanButton, UI/TradePeriod, UI/ZoneRanking, UI/Ledger, Core, CorePrices, CoreLists, CoreHistory, CoreScan, CoreTrade, Boot last. Boot calls `Core.init`, which wires every `Core.events` handler (unknown events are skipped).
 - **Data flow.** `Core` events -> `Session` / `Inventory` -> `UI.Ledger.refresh` builds a view via the shown tab's `build` (`View.lua`, pure) -> each registered part draws it. Nothing redraws while the window is hidden.
 - **Registries** (add things in one place; UI code never names them): options `Options.define`, price sources `ns.Sources.register`, tabs `ns.UI.Tabs.define`, slash commands `ns.Slash.define`, window parts `ns.UI.Ledger.register`. Details in `docs/DEVELOPMENT.md`.
 - **Items** are keyed by `LootParse.itemKey(link)` (`"<id>:<bonus IDs>"` for variants); `item.id` stays numeric. A row's value is the best of vendor, AH and disenchant (`Prices.best`).
@@ -63,5 +64,7 @@ Docs:
 | profiles | `Profiles.lua` |
 | options window / minimap | `Options.lua`, `UI/OptionsPanel.lua`, `UI/Minimap.lua` |
 | colors, color presets, skins | `OptionsLook.lua`, `Theme.lua` |
+| the one layout of every skin: tiles, chips, cards, header / status bar, Surface color, corners | `Theme.surfaceRadius` / `Theme.headerBarInset`, `StatTiles.lua`, `UI/StatGrid.lua`, `UI/Summary.lua`, `UI/Rows.lua` |
+| Zones period, pills and ranking rows (all skins) | `View.zoneSince` / `View.rankZones` (`ViewZones.lua`), `UI/RowSwitch.lua` (`ZonePeriod`), `UI/ZoneRanking.lua`, `Window.setZoneBlock` |
 | data broker / LibDBIcon | `UI/Broker.lua`, `embeds.xml`, `.pkgmeta` |
 | CI / packaging / release | `.github/workflows/ci.yml`, `.pkgmeta`, `docs/CHECKLIST.md` (release steps) |
