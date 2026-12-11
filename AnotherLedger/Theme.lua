@@ -274,19 +274,6 @@ Theme.presets = {
     tabBorder = "2e3650", tabBorderHover = "4d5a80", tabBorderSelected = "80d1ff", tabGlow = "80d1ff",
     tabText = "9aa8bd", tabTextSelected = "ffffff", scrollTrack = "2e3650", scrollThumb = "4d5a80",
   }, { tipTitle = "e6ba66", tipSection = "e6ba66", tipLabel = "ccbd9e" }) },
-  { id = "tsm", label = "TSM-style", colors = withTips({
-    ink = "ffffff", stale = "ff8a4a", sectionTitle = "ffffff", best = "f0b429", dailyFarm = "f0b429",
-    gold = "f0b429", goldLine = "dbb431", divider = "dbb431", rowSeparator = "8fa3a8",
-    flashNormal = "f0c75e", flashStrong = "f0b429",
-    panelTint = "192428", surface = "26363b", panelBorder = "3a4a50", hint = "9aa5a8", columnTitle = "9aa5a8",
-    marketGood = "73d959", marketOk = "f2cc66", marketBad = "f26152",
-    tagVendor = "e6e6e6", tagAh = "6cc4f0", tagDe = "b3b3b3",
-    buttonFill = "0a1519", buttonEdge = "3a4a50", buttonEdgeHover = "f0b429", buttonText = "ffffff",
-    buttonTextDisabled = "66767a", buttonWarnEdge = "9e3d2b", buttonWarnEdgeHover = "e65c42",
-    buttonWarnText = "ffb39e", inputFill = "0f1a1d",
-    tabBorder = "3a4a50", tabBorderHover = "8fa3a8", tabBorderSelected = "f0b429", tabGlow = "f0b429",
-    tabText = "c8d0d2", tabTextSelected = "ffffff", scrollTrack = "c8d0d2", scrollThumb = "8fa3a8",
-  }, { tipTitle = "f0b429", tipSection = "f0b429" }) },
 }
 
 do -- Graphite = the base colors, so it can never drift from them.

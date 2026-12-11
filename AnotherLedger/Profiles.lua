@@ -310,8 +310,8 @@ function Profiles.decode(text)
     local spec = key and O.spec(key)
     local value -- may be false
     if spec and portable(spec) then value = parse(spec, unescape(raw)) end
-    if key == "colorPreset" and unescape(raw) == "anotherledger" then
-      out[key] = "anotherledger" -- DB.migrateSettings turns it into Graphite
+    if key == "colorPreset" and ns.DB.removedPresets[unescape(raw)] then
+      out[key] = unescape(raw) -- DB.migrateSettings turns it into Graphite
       taken = taken + 1
     elseif LEGACY[key] and (raw == "t" or raw == "f") then
       out[key] = raw == "t" -- DB.migrateSettings turns it into today's option

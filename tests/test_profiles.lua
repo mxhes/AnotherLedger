@@ -210,7 +210,7 @@ h.test("an own color preset saved without a Surface falls back to its base prese
 end)
 
 h.test("round trip", function()
-  local s = { colorPreset = "tsm", colorText = "ff0000", tsmSource = "max(DBMarket;x=1%)",
+  local s = { colorPreset = "midnight", colorText = "ff0000", tsmSource = "max(DBMarket;x=1%)",
     alpha = 0.35, goalGold = 987654321, coinIcons = false, fontOutline = "THICKOUTLINE" }
   local text = P.encode(s)
   h.eq(text:find("max(DBMarket;", 1, true), nil) -- ; escaped

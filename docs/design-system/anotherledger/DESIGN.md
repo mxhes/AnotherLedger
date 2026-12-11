@@ -48,7 +48,7 @@ Use roles, never raw hex, in components. Graphite values:
 - Warning buttons: edge #9e3d2b, hover #e65c42, text #ffb39e. Only for Clear History, Reset profile and Delete profile, and they always ask to confirm.
 
 ### Presets
-Graphite (default), Blizzard (charcoal and bronze, Friz Quadrata), Midnight (deep blue), Polaris (slate blue), TSM-style (teal-grey and amber). Each defines every role; players can change single colors on top.
+Graphite (default), Blizzard (charcoal and bronze, Friz Quadrata), Midnight (deep blue), Polaris (slate blue). Each defines every role; players can change single colors on top.
 
 ## 3. Typography Rules
 

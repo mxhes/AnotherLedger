@@ -564,7 +564,7 @@ end)
 local function hex(key) return ns.Theme.colorToHex(ns.Theme.colors[key]) end
 local function presetHex(id, key) return ns.Theme.preset(id).colors[key] end
 
-h.test("colorPreset is the first color option of Look: five presets and Save as preset", function()
+h.test("colorPreset is the first color option of Look: four presets and Save as preset", function()
   local first
   for _, s in ipairs(O.list()) do
     if s.category == "look" and s.key:match("^color") then first = s; break end
@@ -573,14 +573,14 @@ h.test("colorPreset is the first color option of Look: five presets and Save as 
   h.eq(first.type, "dropdown")
   local values = {}
   for _, c in ipairs(O.choices(first)) do values[#values + 1] = c.value end
-  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", O.CUSTOM })
   h.eq(#first.label <= 24, true)
   h.eq(O.defaultFor("colorPreset"), "graphite")
   -- The save entry is never a stored value; the removed Parchment neither.
   h.eq(O.normalize(first, O.CUSTOM), "graphite")
   h.eq(O.normalize(first, "parchment"), "graphite")
   -- the removed AnotherLedger preset reads as Graphite
-  h.eq(O.normalize(first, "anotherledger"), "graphite")
+  h.eq(O.normalize(first, "anotherledger"), "graphite"); h.eq(O.normalize(first, "tsm"), "graphite")
   h.eq(ns.Theme.preset("anotherledger"), nil)
 end)
 
@@ -612,10 +612,10 @@ h.test("own color preset: saved from the current colors, listed, picked back", f
   -- listed after the built-in ones, before the save entry
   local values = {}
   for _, c in ipairs(O.choices(O.spec("colorPreset"))) do values[#values + 1] = c.value end
-  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "tsm", "user:Mine", O.CUSTOM })
+  h.eq(values, { "graphite", "blizzard", "midnight", "polaris", "user:Mine", O.CUSTOM })
   -- another preset, then back: the own colors on the base's other colors
-  O.pick(d, "colorPreset", "tsm")
-  h.eq(d.settings.colorText, presetHex("tsm", "ink"))
+  O.pick(d, "colorPreset", "midnight")
+  h.eq(d.settings.colorText, presetHex("midnight", "ink"))
   O.pick(d, "colorPreset", "user:Mine")
   h.eq(d.settings.colorText, "123456")
   h.eq(d.settings.colorBackground, presetHex("midnight", "panelTint"))
@@ -631,7 +631,7 @@ h.test("own color preset: names are checked, a taken one needs replace", functio
   h.eq(select(2, O.saveColorPreset(d, "   ")), "Enter a name.")
   h.eq(select(2, O.saveColorPreset(d, string.rep("x", 33))), "The name is too long.")
   h.eq(select(2, O.saveColorPreset(d, "midnight")), "A built-in color preset has this name.")
-  h.eq(select(2, O.saveColorPreset(d, "TSM-style")), "A built-in color preset has this name.")
+  h.eq(select(2, O.saveColorPreset(d, "Midnight")), "A built-in color preset has this name.")
   h.eq(O.saveColorPreset(d, "Mine"), "user:Mine")
   O.pick(d, "colorText", "abcdef")
   local id, err, taken = O.saveColorPreset(d, "MINE")
@@ -680,12 +680,12 @@ h.test("Save as preset opens a name prompt and stores nothing itself", function(
 end)
 
 h.test("applyAll keeps tweaks over preset", function()
-  local d = db({ colorPreset = "tsm", colorText = "ff0000" })
+  local d = db({ colorPreset = "midnight", colorText = "ff0000" })
   ns.db = d
   O.applyAll(d)
   h.eq(hex("ink"), "ff0000")
-  h.eq(hex("panelTint"), presetHex("tsm", "panelTint"))
-  h.eq(hex("divider"), presetHex("tsm", "divider"))
+  h.eq(hex("panelTint"), presetHex("midnight", "panelTint"))
+  h.eq(hex("divider"), presetHex("midnight", "divider"))
   h.eq(d.settings.colorText, "ff0000")
   O.pick(d, "colorPreset", "graphite")
   ns.db = nil
@@ -708,7 +708,7 @@ h.test("color default is the active preset's color", function()
   ns.db = d
   O.pick(d, "colorPreset", "midnight")
   h.eq(O.defaultFor("colorBackground"), presetHex("midnight", "panelTint"))
-  h.eq(O.defaultFor("colorBackground", { colorPreset = "tsm" }), presetHex("tsm", "panelTint"))
+  h.eq(O.defaultFor("colorBackground", { colorPreset = "midnight" }), presetHex("midnight", "panelTint"))
   O.pick(d, "colorPreset", "graphite")
   ns.db = nil
 end)

@@ -69,7 +69,7 @@ local refreshPanel = Options.refreshPanel
 local say = ns.Util.say
 
 -- Preset names shown in the panel (Theme.presets keep the English ones).
-local PRESET_LABELS = { midnight = L["Midnight"], tsm = L["TSM-style"], graphite = L["Graphite"] }
+local PRESET_LABELS = { midnight = L["Midnight"], graphite = L["Graphite"] }
 
 -- The player's own color presets: AnotherLedgerDB.colorPresets (every
 -- profile sees them), a list of { name, base = a Theme.presets id, colors =
@@ -278,7 +278,7 @@ end
 -- the current colors as an own preset.
 Options.define({
   key = "colorPreset", category = "look", section = "colors", type = "dropdown", label = L["Color preset"],
-  aliases = { anotherledger = "graphite" }, -- the removed brown preset (DB.migrateSettings)
+  aliases = { anotherledger = "graphite", tsm = "graphite" }, -- the removed presets (DB.removedPresets)
   tooltip = L["Sets the whole look of the window, the buttons and the tooltips at once. You can change single colors afterwards and save them as your own preset with the last entry."],
   choices = function()
     local out = {}

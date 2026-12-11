@@ -455,9 +455,8 @@ tabs, the buttons and the scrollbar. **Graphite** (the default of new profiles) 
 gold accent and three clearly different Vendor, Auction and Destroy colors,
 **Blizzard** is charcoal and bronze with muted gold titles and red buttons
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
-sky blue accents (the Modern skin's colors), **TSM-style** is slate with a
-gold-orange accent. The old brown **AnotherLedger** preset is gone: a profile
-that used it now has the Graphite colors (colors you had changed on top of it
+sky blue accents (the Modern skin's colors). The old brown **AnotherLedger** and
+**TSM-style** presets are gone: a profile that used one now has the Graphite colors (colors you had changed on top of it
 stay). Item quality and coin colors always stay the game's own. Buttons are light on top
 and fade darker toward the bottom, with a thin gold line inside the edge;
 **Button background** sets their color. **Surface** sets the fill of the stat
