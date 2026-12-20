@@ -327,7 +327,7 @@ function Fonts.install(db)
   shadow = ns.Options.get(db, "fontShadow") and true or false
   local keys = {}
   for key, value in pairs(T.fonts) do
-    if key ~= "file" and type(value) == "string" then keys[#keys + 1] = key end
+    if type(value) == "string" then keys[#keys + 1] = key end
   end
   for _, key in ipairs(keys) do
     local name = ownFont(key, T.fonts[key])

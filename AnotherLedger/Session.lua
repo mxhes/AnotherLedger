@@ -298,6 +298,13 @@ function Session.questGoldTotal(session)
   return math.max(0, math.min(quest, gold))
 end
 
+-- The running session as one History Zones / Mobs entry (with its open
+-- stretch up to `now`), next to the saved ones.
+function Session.liveEntry(session, now)
+  return { live = true, items = session.items, places = session.places, gold = session.gold,
+    questGold = Session.questGoldTotal(session), zones = Session.zoneSnapshot(session, now), mobs = session.mobs }
+end
+
 -- The raw gold; `countQuest == false` leaves the quest rewards out.
 function Session.goldTotal(session, countQuest)
   local gold = num(session.gold) and session.gold or 0

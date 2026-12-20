@@ -127,12 +127,28 @@ function Core.hookAuctionCalls()
   end
 end
 
+-- Core.formatPattern of a client format string, made once per string (the
+-- chat and mail events fire often).
+local patterns = {}
+local function patternOf(fmt)
+  if type(fmt) ~= "string" then return nil end
+  local p = patterns[fmt]
+  if p == nil then
+    p = Core.formatPattern(fmt) or false
+    patterns[fmt] = p
+  end
+  return p or nil
+end
+
+-- The auction mail subjects of mails that bring an item back.
+local RETURN_SUBJECTS = { { "expire", "AUCTION_EXPIRED_MAIL_SUBJECT" }, { "cancel", "AUCTION_REMOVED_MAIL_SUBJECT" } }
+
 -- Client API: CHAT_MSG_SYSTEM carries ERR_AUCTION_SOLD_S
 -- ("A buyer has been found for your auction of %s.") with the item name.
 -- A secret text (restricted content) is skipped unread (Util.plainString).
 events.CHAT_MSG_SYSTEM = function(text)
   text = ns.Util.plainString(text)
-  local pattern = Core.formatPattern(ERR_AUCTION_SOLD_S)
+  local pattern = patternOf(ERR_AUCTION_SOLD_S)
   local name = pattern and text and text:match(pattern)
   if not name then return end
   local bucket = Core.tradeBucket(true)
@@ -172,7 +188,7 @@ local function readMail(i, now)
   end
   -- A sale mail not opened yet has no invoice (Open All empties it unread):
   -- the subject names the item, with the amount sold in brackets.
-  local sold = Core.formatPattern(AUCTION_SOLD_MAIL_SUBJECT)
+  local sold = patternOf(AUCTION_SOLD_MAIL_SUBJECT)
   local soldName = sold and type(subject) == "string" and subject:match(sold)
   if soldName then
     soldName = soldName:gsub("|A.-|a", "")
@@ -182,8 +198,8 @@ local function readMail(i, now)
     m.id = idOfName(name)
     return m
   end
-  for kind, fmt in pairs({ expire = AUCTION_EXPIRED_MAIL_SUBJECT, cancel = AUCTION_REMOVED_MAIL_SUBJECT }) do
-    local pattern = Core.formatPattern(fmt)
+  for _, r in ipairs(RETURN_SUBJECTS) do
+    local kind, pattern = r[1], patternOf(_G[r[2]])
     if pattern and type(subject) == "string" and subject:match(pattern) then
       local item = itemOfLink(type(GetInboxItemLink) == "function" and GetInboxItemLink(i, 1) or nil)
       if not item then return nil end

@@ -13,7 +13,7 @@ h.test("Theme has required keys", function()
     h.eq(type(T.colors[k]), "table", "colors." .. k)
   end
   for _, k in ipairs({ "title", "body", "number", "small", "button", "buttonHighlight",
-    "buttonDisabled", "file" }) do
+    "buttonDisabled" }) do
     h.eq(type(T.fonts[k]), "string", "fonts." .. k)
   end
   for _, k in ipairs({ "summary", "summaryMarker", "topHeader", "topRow" }) do

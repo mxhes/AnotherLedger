@@ -496,22 +496,32 @@ end
 -- Every list of `histories` ({ [character] = list }) in one list, by character
 -- name, plus a key that changes when any list does (its table, length or
 -- newest session): History Zones and the Daily farm across characters.
+-- The combined list is kept while the key stays the same (item tooltips ask
+-- on every hover): callers copy it and never change it.
+local combined = { key = nil, list = nil }
+
 function History.combine(histories)
   local names = {}
   for name, list in pairs(histories) do
     if type(list) == "table" then names[#names + 1] = tostring(name) end
   end
   table.sort(names)
-  local out, key = {}, {}
+  local key = {}
   for _, name in ipairs(names) do
     local list = histories[name]
-    for _, e in ipairs(list) do out[#out + 1] = e end
     local first = list[1]
     key[#key + 1] = name .. "=" .. tostring(list) .. "#" .. #list .. "@"
       .. tostring(type(first) == "table" and first.startedAt)
   end
   key[#key + 1] = "v" .. History.version
-  return out, table.concat(key, ";")
+  key = table.concat(key, ";")
+  if combined.key == key then return combined.list, key end
+  local out = {}
+  for _, name in ipairs(names) do
+    for _, e in ipairs(histories[name]) do out[#out + 1] = e end
+  end
+  combined.key, combined.list = key, out
+  return out, key
 end
 
 -- Where most of the loot of an entry came from, or nil.

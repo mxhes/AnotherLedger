@@ -1208,7 +1208,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Drop chances for the game's item tooltips (UI/ItemTooltip.lua).
 
--- The item ID of a drops key (an item ID, or "<id>:<bonus IDs>").
 -- Who drops what, over the Mobs entries (History plus the running session,
 -- like History > Mobs): { [itemID] = { { key, name, kind, n, seen }, ... } },
 -- `n` the corpses of that mob that had the item (variants of an item added

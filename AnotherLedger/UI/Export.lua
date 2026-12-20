@@ -160,8 +160,7 @@ local function zoneEntries(now)
   for i, e in ipairs(list) do entries[i] = e end
   local s = ns.session
   if type(s) == "table" then
-    entries[#entries + 1] = { live = true, items = s.items, places = s.places, gold = s.gold,
-      questGold = ns.Session.questGoldTotal(s), zones = ns.Session.zoneSnapshot(s, now), mobs = s.mobs }
+    entries[#entries + 1] = ns.Session.liveEntry(s, now)
   end
   return entries
 end

@@ -294,6 +294,8 @@ ns.Locale.register("deDE", {
   ["Delete"] = "Löschen",
   ["Clear History"] = "Verlauf leeren",
   ["Clear the filters"] = "Filter zurücksetzen",
+  ["Click: next sort. Right-click: the previous one."] = "Klick: nächste Sortierung. Rechtsklick: die vorige.",
+  ["Hide the window (/al toggle)"] = "Fenster ausblenden (/al toggle)",
   ["Currencies: "] = "Währungen: ",
   ["Currency "] = "Währung ",
   ["Scroll to new loot"] = "Zu neuer Beute scrollen",

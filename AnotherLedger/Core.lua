@@ -97,6 +97,9 @@ end
 
 local difficulties = {} -- instance name -> last difficulty name seen
 
+-- The zone name APIs, best first (placeOf runs on every loot event).
+local ZONE_TEXT_APIS = { "GetRealZoneText", "GetZoneText" }
+
 -- Pure over `env` (and `remembered`, a table the caller keeps; optional).
 -- Returns the place label ("Zone", or "Instance (Difficulty)") and an instance
 -- key (the instance name, only in dungeons and raids: "Session per instance"
@@ -113,7 +116,7 @@ function Core.placeOf(env, remembered)
     end
   end
   local zone
-  for _, fn in ipairs({ "GetRealZoneText", "GetZoneText" }) do
+  for _, fn in ipairs(ZONE_TEXT_APIS) do
     if not zone and type(env[fn]) == "function" then
       local ok, v = pcall(env[fn])
       if ok and type(v) == "string" and v ~= "" then zone = v end

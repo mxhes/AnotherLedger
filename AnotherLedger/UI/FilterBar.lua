@@ -17,6 +17,7 @@ local L_MIN_HINT = L["Min g"]
 local L_SEARCH_HINT = L["Search"]
 local L_SORT_PREFIX = L["Sort: "]
 local L_CLEAR = L["Clear the filters"]
+local L_SORT_TIP = L["Click: next sort. Right-click: the previous one."]
 local QUALITY_NAMES = {
   [0] = L["Poor"], L["Common"], L["Uncommon"], L["Rare"], L["Epic"], L["Legendary"],
   L["Artifact"], L["Heirloom"],
@@ -311,6 +312,8 @@ function FilterBar.attach(row, db, onChange, sortAccess)
     sort:SetText(sortText())
     changed()
   end)
+  sort.onEnter = function(self) ns.UI.Widgets.showTextTooltip(self, L_SORT_TIP, "ANCHOR_BOTTOMRIGHT") end
+  sort.onLeave = ns.UI.Widgets.hideTooltip
   FilterBar.sortButton = sort
 
   -- Clear button left of the sort, only while a filter is active; the search

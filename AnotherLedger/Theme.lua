@@ -21,8 +21,6 @@ Theme.textures = {
   mob = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01",
   node = "Interface\\Icons\\Trade_Mining",
   resizeGrip = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up",
-  -- Options button: a gear-like trade icon, present in every client.
-  optionsIcon = "Interface\\Icons\\Trade_Engineering",
   -- Bronze buttons: a thin 1 px edge (tinted per state) and the icon glyphs.
   buttonEdge = "Interface\\Buttons\\WHITE8X8",
   iconGear = "Interface\\Icons\\Trade_Engineering",
@@ -85,7 +83,6 @@ Theme.fonts = {
   button = "GameFontHighlightSmall", -- white; the disabled state stays gray
   buttonHighlight = "GameFontHighlightSmall",
   buttonDisabled = "GameFontDisableSmall",
-  file = "Fonts\\FRIZQT__.TTF",
 }
 
 -- The addon's own fonts (Media/Fonts; Inter is the Modern and Graphite
@@ -554,7 +551,6 @@ Theme.sizes = {
   blizzardPortrait = 60,
   blizzardPortraitX = -5,
   blizzardPortraitY = 7,
-  blizzardBadgeRoom = 48, -- header row 1 keeps clear of the badge
   blizzardTitleY = -4,
   blizzardBarButtonX = -2,
   blizzardBarButtonY = -1,
