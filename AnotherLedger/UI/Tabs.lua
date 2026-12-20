@@ -388,8 +388,13 @@ Tabs.define({
       build = function(ctx)
         local entries = zoneEntries(ctx)
         zoneItemIDs = itemIDsOf(entries, ctx.opts.historyKey)
-        ctx.opts.mobKind = ns.UI.MobKind.current(ns.db)
-        return withScope(ns.View.buildMobs(entries, ctx.opts, ctx.ledger.mobOpen))
+        -- Only Mobs reads the switch (the shared options also feed exports).
+        local opts = ctx.opts
+        opts.mobKind = ns.UI.MobKind.current(ns.db)
+        local ok, view = pcall(ns.View.buildMobs, entries, opts, ctx.ledger.mobOpen)
+        opts.mobKind = nil
+        if not ok then error(view, 0) end
+        return withScope(view)
       end,
       hasItem = function(itemID)
         return zoneItemIDs ~= nil and zoneItemIDs[itemID] == true

@@ -128,7 +128,8 @@ end
 function Export.history()
   local list = ns.chardb and ns.chardb.history
   local formatDate = ns.UI.Ledger and ns.UI.Ledger.formatDate
-  Export.show(ns.History.csv(type(list) == "table" and list or {}, formatDate, ignored()))
+  Export.show(ns.History.csv(type(list) == "table" and list or {}, formatDate, ignored(),
+    ns.Util.questGoldCounted()))
 end
 
 -- View options for an export: the window's (prices, item names, gold), no

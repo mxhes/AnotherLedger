@@ -849,7 +849,9 @@ local function mobHint(fig, label, open)
   local tip = Tip.new(label)
   Tip.pair(tip, L_LOOTED, tostring(fig.looted))
   Tip.money(tip, L_VALUE, fig.value)
-  if fig.gold > 0 then Tip.money(tip, L_RAW_GOLD, fig.gold) end
+  -- Option "Raw gold" set to Not counted: no raw gold line (as in Zones).
+  local counted, ownRow = ns.Util.rawGold()
+  if fig.gold > 0 and (counted or ownRow) then Tip.money(tip, L_RAW_GOLD, fig.gold) end
   if fig.perLoot then Tip.money(tip, L_PER_LOOT_LABEL, math.floor(fig.perLoot + 0.5)) end
   local places = topPlaces(fig.places, MOB_TIP_LINES)
   if #places > 0 then
@@ -1287,7 +1289,8 @@ local mobsCsvOpts = {}
 
 function View.mobsCsv(entries, opts)
   copyOpts(mobsCsvOpts, opts or {})
-  mobsCsvOpts.filter, mobsCsvOpts.sort = nil, "ah"
+  -- Every mob and node, whatever the Mobs switch shows.
+  mobsCsvOpts.filter, mobsCsvOpts.sort, mobsCsvOpts.mobKind = nil, "ah", nil
   local History = ns.History
   local field, gold = History.csvField, History.goldNumber
   local out = { View.MOBS_CSV_HEADER }

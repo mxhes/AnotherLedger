@@ -202,6 +202,8 @@ end
 
 -- The value of a "Custom..." dropdown entry; never stored.
 Options.CUSTOM = "\1custom"
+-- The longest TSM custom price string the prompt takes.
+Options.TSM_PRICE_MAX = 255
 
 -- The choices of a dropdown option; a function is asked each time, so a list
 -- that grows later (price sources) is always current.
@@ -625,7 +627,7 @@ Options.define({
         Options.pick(db, "tsmSource", text)
         local Panel = ns.UI.OptionsPanel
         if Panel and Panel.refreshAll then Panel.refreshAll() end
-      end)
+      end, Options.TSM_PRICE_MAX)
     end
     return true
   end,

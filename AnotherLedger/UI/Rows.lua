@@ -686,13 +686,14 @@ local function fillRow(f, row)
     f.icon:SetTexture(row.icon or (row.isCurrency and QUESTION_MARK) or itemIcon(row.id))
   end
   f.row = row
-  f.tooltipLink = Rows.tooltipLink(row)
+  f.tooltipLink = Rows.tooltipLink(row) or false
   f.tooltipLines = Rows.tooltipLines(row)
   f.tooltipText = row.hint
   -- A hovered row that now shows another item (or fresh data) updates its tooltip.
   local W = ns.UI.Widgets
   if W.tooltipOwnedBy(f) then
-    if f.tooltipLink then showTooltip(f) else W.hideTooltip() end
+    -- Rows without an item link (sessions, zones, mobs) keep their hint.
+    if not showTooltip(f) then W.hideTooltip() end
   end
 end
 

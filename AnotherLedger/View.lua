@@ -555,7 +555,7 @@ local function sessionRow(e, i, open, opts, totals)
     perHour = perHour,
     icon = "Interface\\Icons\\INV_Misc_Note_01",
     hint = function()
-      local tip = History.details(e, formatDate, ignored)
+      local tip = History.details(e, formatDate, ignored, opts.questGold)
       return withHint(withHint(tip, open and L_CLICK_CLOSE or L_CLICK_OPEN), L_RIGHT_MENU)
     end,
     value = value, lastSeen = e.startedAt,

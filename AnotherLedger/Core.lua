@@ -411,7 +411,8 @@ end
 -- Closes the bookkeeping of `window` and records what the messages missed.
 local function settleLoot(window)
   if lootWindow == window then lootWindow = nil end
-  local missing = Core.missingGold(window.money, currentMoney(), window.chat)
+  -- Quest money that came in meanwhile is known too: it is not loot.
+  local missing = Core.missingGold(window.money, currentMoney(), window.chat + window.quest)
   if missing > 0 then Core.recordGold(missing) end
   -- Mobs: the coin slots taken, scaled to the copper actually received (a
   -- group splits it); nothing received known: the whole coin.
@@ -884,7 +885,7 @@ local function openLootWindow()
     lootWindow.open = lootWindow.open + 1
   else
     local money = currentMoney()
-    if money and ns.session then lootWindow = { money = money, chat = 0, open = 1 } end
+    if money and ns.session then lootWindow = { money = money, chat = 0, quest = 0, open = 1 } end
   end
   Core.snapshotLoot()
 end
@@ -1000,7 +1001,13 @@ end
 
 -- moneyReward is copper; 0, nil and non-numbers are ignored by Session.addGold.
 function events.QUEST_TURNED_IN(questID, xpReward, moneyReward)
-  if ns.session then Core.recordGold(moneyReward, true, true) end
+  if not ns.session then return end
+  -- A quest done by looting its last item pays out inside the loot window:
+  -- keep the raw-gold backstop from counting that money again as loot.
+  if lootWindow and ns.Util.isPositiveInt(moneyReward) then
+    lootWindow.quest = lootWindow.quest + moneyReward
+  end
+  Core.recordGold(moneyReward, true, true)
 end
 
 -- Only items on the shown tab matter; the event fires for every item query

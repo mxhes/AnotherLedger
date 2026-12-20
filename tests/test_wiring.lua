@@ -2564,6 +2564,31 @@ h.test("wiring: hovering a compact drop shows its item tooltip with the values",
   h.eq(ctx.errors, {})
 end)
 
+h.test("wiring: a hovered History session row keeps its tooltip through a redraw", function()
+  local ctx = boot()
+  local ops = {}
+  ctx.env.GameTooltip = {
+    SetOwner = function(_, owner) ops.owner = owner end, Show = function() end,
+    Hide = function() ops.owner = nil end,
+    ClearLines = function() end, SetText = function() end, IsOwned = function(_, f) return ops.owner == f end,
+    SetHyperlink = function() end, AddLine = function() end, AddDoubleLine = function() end,
+  }
+  startWorld(ctx, false)
+  fire(ctx, "CHAT_MSG_LOOT", LOOT)
+  slash(ctx, "reset") -- archives the session
+  local Ledger = ctx.ns.UI.Ledger
+  Ledger.setTab("history")
+  Ledger.setSubtab("sessions")
+  Ledger.refresh()
+  local f = Ledger.list.pool[1]
+  h.eq(f.tooltipLink, false) -- a session row has no item link
+  f._scripts.OnEnter(f)
+  h.eq(ops.owner, f)
+  Ledger.refresh()
+  h.eq(ops.owner, f)
+  h.eq(ctx.errors, {})
+end)
+
 h.test("wiring: double-clicking the title toggles the mode", function()
   local ctx = boot()
   startWorld(ctx, false)
@@ -2982,6 +3007,23 @@ h.test("wiring: money looted without a known message counts once", function()
   fire(ctx, "LOOT_OPENED")
   fire(ctx, "LOOT_CLOSED")
   h.eq(S.gold, 2800)
+  h.eq(ctx.errors, {})
+end)
+
+h.test("wiring: quest money paid inside a loot window is not counted again as loot", function()
+  local ctx = boot()
+  local money = 10000
+  ctx.env.GetMoney = function() return money end
+  startWorld(ctx, false)
+  local S = ctx.ns.session
+  fire(ctx, "LOOT_OPENED")
+  money = money + 300
+  fire(ctx, "CHAT_MSG_MONEY", "You loot 3 Silver")
+  money = money + 5000 -- the quest completes with the last item looted
+  fire(ctx, "QUEST_TURNED_IN", 1, 0, 5000)
+  fire(ctx, "LOOT_CLOSED")
+  h.eq(S.gold, 5300)
+  h.eq(S.questGold, 5000)
   h.eq(ctx.errors, {})
 end)
 
