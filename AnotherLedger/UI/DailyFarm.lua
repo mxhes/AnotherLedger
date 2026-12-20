@@ -127,8 +127,7 @@ function DailyFarm.attach(row)
   icon:SetSize(T.sizes.dailyFarmIcon, T.sizes.dailyFarmIcon)
   icon:SetPoint("LEFT", button, "LEFT", 0, 0)
   icon:SetTexture(T.textures.dailyFarm)
-  local fc = T.colors.dailyFarm
-  icon:SetVertexColor(fc[1], fc[2], fc[3], fc[4] or 1)
+  W.setLineColor(icon, T.colors.dailyFarm) -- follows color presets live
   local text = W.text(button, T.fonts.title, T.colors.dailyFarm, "LEFT")
   text:SetPoint("LEFT", icon, "RIGHT", 4, 0)
   text:SetPoint("RIGHT", button, "RIGHT", 0, 0)

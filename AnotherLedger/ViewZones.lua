@@ -700,7 +700,7 @@ function View.buildZones(entries, opts, open)
       local isOpen = open.zone == zone
       local row = placeRow(zp, placeLabel(zone), isOpen, "", L_CLICK_SUBZONES, zone == View.UNKNOWN_ZONE)
       if pick.zone == zone then row.daily = true end
-      -- The ranking (skin Graphite): zones with at least the Daily farm's
+      -- The ranking (every skin): zones with at least the Daily farm's
       -- minimum time, by the gold per hour of their row.
       if ranked and zone ~= View.UNKNOWN_ZONE and zp.perHour and zp.perHour > 0 and zp.time >= rankMin then
         ranked[#ranked + 1] = { zone = zone, zp = zp, row = row, lists = subLists }
@@ -849,7 +849,9 @@ local function mobHint(fig, label, open)
   local tip = Tip.new(label)
   Tip.pair(tip, L_LOOTED, tostring(fig.looted))
   Tip.money(tip, L_VALUE, fig.value)
-  if fig.gold > 0 then Tip.money(tip, L_RAW_GOLD, fig.gold) end
+  -- Option "Raw gold" set to Not counted: no raw gold line (as in Zones).
+  local counted, ownRow = ns.Util.rawGold()
+  if fig.gold > 0 and (counted or ownRow) then Tip.money(tip, L_RAW_GOLD, fig.gold) end
   if fig.perLoot then Tip.money(tip, L_PER_LOOT_LABEL, math.floor(fig.perLoot + 0.5)) end
   local places = topPlaces(fig.places, MOB_TIP_LINES)
   if #places > 0 then
@@ -1206,7 +1208,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Drop chances for the game's item tooltips (UI/ItemTooltip.lua).
 
--- The item ID of a drops key (an item ID, or "<id>:<bonus IDs>").
 -- Who drops what, over the Mobs entries (History plus the running session,
 -- like History > Mobs): { [itemID] = { { key, name, kind, n, seen }, ... } },
 -- `n` the corpses of that mob that had the item (variants of an item added
@@ -1287,7 +1288,8 @@ local mobsCsvOpts = {}
 
 function View.mobsCsv(entries, opts)
   copyOpts(mobsCsvOpts, opts or {})
-  mobsCsvOpts.filter, mobsCsvOpts.sort = nil, "ah"
+  -- Every mob and node, whatever the Mobs switch shows.
+  mobsCsvOpts.filter, mobsCsvOpts.sort, mobsCsvOpts.mobKind = nil, "ah", nil
   local History = ns.History
   local field, gold = History.csvField, History.goldNumber
   local out = { View.MOBS_CSV_HEADER }

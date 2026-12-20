@@ -58,16 +58,14 @@ the window stays where it is when you switch, so switching back puts it
 exactly where it was. The full window can't be made narrower than its tabs
 and buttons need (in some languages a little wider), so nothing is cut off.
 
-**Compact** is for a glance between pulls: your gold per hour in large type,
-the session total (with a session goal: `Session 312g / 500g`, and a gold bar
-under them that fills up toward the goal), the last four drops (the same item
-looted twice in a row shows as one line, `x2`) with their
-value and source tag (framed, as in the list; the quantity in a quieter
-color, an item without an auction price marked `?`, and with **Compact: item
-icons** its icon in front), and the Daily farm line. After
-a quarter hour, `Last 15 min: 120g/h` right of the drops title is the gold per
-hour of the last 15 minutes, so you see when a spot slows down. Until the
-session earns something the rate shows `—/h`. Hover the gold per hour for the
+**Compact** is for a glance between pulls: a strip with your gold per hour,
+the session total and the last 15 minutes' rate (so you see when a spot slows
+down), a gold bar that fills up toward the session goal, the last four drops
+(the same item looted twice in a row shows as one line, `x2`) with their
+value and source tag (the quantity in a quieter color, an item without an
+auction price marked `?`, and with **Compact: item icons** its icon in front),
+and a bar at the bottom with the Daily farm line (see "Compact strip" below).
+Until the session earns something the rate shows `—/h`. Hover the strip for the
 breakdown: time, items, raw gold, total, the best find, how far the goal is,
 the last 15 minutes' rate and, after a few minutes, a small graph of your gold
 per hour over the session (one bar per stretch of clock time) to see when a
@@ -426,9 +424,10 @@ changes only how it looks.
 profiles you create or reset). **Modern** was the default before it: a flat navy window
 with a thin rounded edge, flat buttons, pill tabs with a blue line under the
 chosen one, and every other list row shaded instead of lines between them.
-Picking Modern also sets the **Inter** font and the **Polaris** colors; the
-other skins keep your font and colors, so you can combine Modern's shapes or
-font or colors with anything else. A profile you already have keeps its skin
+Picking Modern also sets the **Inter** font and the **Polaris** colors. Every
+skin sets its colors (Classic, Forge and Slate the Graphite colors), and Modern,
+Graphite and Blizzard also their font; you can change the font or colors
+afterwards to combine a skin's shapes with anything else. A profile you already have keeps its skin
 (Modern stays Modern) until you pick another under **Skin**. **Blizzard** looks like the game's
 own windows: the metal frame with the AnotherLedger logo in a round gold
 badge, the title in the frame's title bar with the close button in its
@@ -457,9 +456,9 @@ gold accent and three clearly different Vendor, Auction and Destroy colors,
 like the game's own windows (the same colors as AnotherHUD and AnotherBars), **Midnight** is dark blue, **Polaris** is navy with amber titles and
 sky blue accents (the Modern skin's colors). The old brown **AnotherLedger** and
 **TSM-style** presets are gone: a profile that used one now has the Graphite colors (colors you had changed on top of it
-stay). Item quality and coin colors always stay the game's own. Buttons are light on top
-and fade darker toward the bottom, with a thin gold line inside the edge;
-**Button background** sets their color. **Surface** sets the fill of the stat
+stay). Item quality and coin colors always stay the game's own. **Button
+background** sets the color of the buttons (Bronze buttons are light on top
+and fade darker toward the bottom, with a thin gold line inside the edge). **Surface** sets the fill of the stat
 tiles, the Top finds cards, the zone ranking rows, the inactive period pills,
 the bar behind the title row and the bars at the bottom (the source chips have
 colors of their own). After a preset you can

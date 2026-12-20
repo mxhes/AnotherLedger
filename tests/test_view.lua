@@ -1558,7 +1558,7 @@ h.test("View.mobsCsv: one line per mob by value, no filter", function()
     mobEntry({ ["npc:1"] = mob(0, 3, 60, { [1] = 4 }, { Riverglades = 1, Hills = 3 }, "Kobold"),
       ["obj:9"] = mob(0, 4, 0, { [2] = 4 }, { Mine = 4 }, "Copper Vein", "node") }, { [1] = 4, [2] = 4 }),
   }
-  local csv = V.mobsCsv(entries, { filter = { search = "nothing" } })
+  local csv = V.mobsCsv(entries, { filter = { search = "nothing" }, mobKind = "mobs" })
   local lines = {}
   for l in csv:gmatch("[^\n]+") do lines[#lines + 1] = l end
   h.eq(lines[1], V.MOBS_CSV_HEADER)

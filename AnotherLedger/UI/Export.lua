@@ -51,6 +51,7 @@ local function build()
 
   -- Import button (paste mode only): hands the typed text to frame.onAccept.
   local import = W.button(frame, L_IMPORT, 80)
+  W.fitButton(import, { L_IMPORT }, 80) -- "Importieren" is longer
   import:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 6)
   import:SetScript("OnClick", function()
     if frame.onAccept then frame.onAccept(frame.edit:GetText() or "") end
@@ -128,7 +129,8 @@ end
 function Export.history()
   local list = ns.chardb and ns.chardb.history
   local formatDate = ns.UI.Ledger and ns.UI.Ledger.formatDate
-  Export.show(ns.History.csv(type(list) == "table" and list or {}, formatDate, ignored()))
+  Export.show(ns.History.csv(type(list) == "table" and list or {}, formatDate, ignored(),
+    ns.Util.questGoldCounted()))
 end
 
 -- View options for an export: the window's (prices, item names, gold), no
@@ -158,8 +160,7 @@ local function zoneEntries(now)
   for i, e in ipairs(list) do entries[i] = e end
   local s = ns.session
   if type(s) == "table" then
-    entries[#entries + 1] = { live = true, items = s.items, places = s.places, gold = s.gold,
-      questGold = ns.Session.questGoldTotal(s), zones = ns.Session.zoneSnapshot(s, now), mobs = s.mobs }
+    entries[#entries + 1] = ns.Session.liveEntry(s, now)
   end
   return entries
 end

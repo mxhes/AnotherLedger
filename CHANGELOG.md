@@ -4,6 +4,10 @@
 
 - The TSM-style color preset is gone: a profile that used it now has the Graphite
   colors (colors you had changed on top of it stay).
+- Tooltips on the close and sort buttons (right-click steps back a sort).
+- Fixes: quest gold paid while looting counts once; History tooltip, CSV and mobs
+  export follow your options; hover tooltips, long TSM prices, drop chances.
+- Sales get a market price with Own sales as price source; clearer German texts.
 
 ## v0.10.0
 

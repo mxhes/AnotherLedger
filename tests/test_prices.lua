@@ -328,3 +328,11 @@ h.test("Prices.marketPrice: the first live price of the other sources", function
   bValue = nil
   h.eq(p:marketPrice(1, nil, "A"), nil)
 end)
+
+h.test("Prices.marketPrice: with only the skipped source selected, the others answer ungated", function()
+  local p = ns.Prices.new({ sources = {
+    { name = "Own sales", get = function() return 50 end, raw = function() return 50 end },
+    { name = "TSM", get = function() return nil end, raw = function() return 300 end },
+  }, now = function() return 0 end, key = function() return nil end })
+  h.eq(p:marketPrice(1, nil, "Own sales"), 300)
+end)

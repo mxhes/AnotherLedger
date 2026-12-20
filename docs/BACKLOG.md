@@ -22,6 +22,31 @@ From the skins work (2026-11-21, profession window screenshot):
   (`LIFT` there) because multiplying only darkens. Check the size in the
   client: the first tries looked too coarse. M
 
+From the code review (2026-12-20), left for later:
+
+- Escape closes the main window (an option; needs an `OnHide` that saves the
+  hidden flag, since the game hides special frames directly). S
+- An Addon Compartment entry (the game's addon menu by the minimap) for
+  players who hide minimap buttons; a new global function per entry. S
+- `/al forget <name>`: also drop a deleted character's History and profile
+  use, not only its net worth (saved data only grows today). S
+- Scan and Own sales prices are saved per realm but also land in the
+  region-wide price cache, so another realm can show them as `cache`. Decide
+  whether that fallback is wanted; else skip the cache for those sources. S
+- Chunk `Scan.commit` at the end of a full scan like the read (one long
+  frame with many keys). M
+- Throttle the gold goal check (it values the whole session on every loot
+  message while a gold goal is open) and give the broker a dirty flag (it
+  rebuilds the session view every 15 s). S
+- Debounce the search box (each keystroke rebuilds the view; slow on Zones
+  and Mobs with a long History). S
+- Move the remaining raw pixel numbers in UI files (Export box, Minimap,
+  ZoneRanking, FilterBar gaps) into `Theme.sizes`; clamp the Export box to
+  the screen. S
+- An undo after History kept was lowered can leave the list over the limit
+  until the next session is saved (`History.restore` does not prune, on
+  purpose: an undo should bring everything back). Decide. S
+
 ## Already built
 
 Session goal, session notes, ignore list, price per unit, compact breakdown

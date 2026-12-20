@@ -3,7 +3,8 @@ local ADDON, ns = ...
 ns.UI = ns.UI or {}
 
 -- Controller: owns the window, builds the view of the selected tab from live
--- data and feeds every registered part (Rows, Header, Summary, FilterBar).
+-- data and feeds every registered part (Rows, Header, Summary, FilterBar,
+-- DailyFarm, Compact, the RowSwitch switches and ZoneRanking).
 --
 -- Two kinds of redraw keep the per-second cost low:
 --   refresh  full rebuild: prices are looked up again, rows sorted, every part
@@ -702,7 +703,7 @@ function Ledger.toggleZone(zoneKey, subKey)
   Ledger.refresh()
 end
 
--- A click on a ranking row (skin Graphite): the zone opens like a click on its
+-- A click on a ranking row (every skin): the zone opens like a click on its
 -- row in the list does (and closes on a second click), and an opened one is
 -- scrolled to the top of the list as far as the list scrolls.
 function Ledger.showZone(zoneKey)
@@ -1063,7 +1064,7 @@ function Ledger.init()
     for _, switch in ipairs(UI.RowSwitch.all) do switch.attach(frame.header.row4) end
   end)
 
-  -- The Zones period pills and ranking rows under the sub-tabs (skin Graphite).
+  -- The Zones period pills and ranking rows under the sub-tabs (every skin).
   attach(UI.ZoneRanking, function()
     UI.ZoneRanking.attach(frame.header.row5)
   end)

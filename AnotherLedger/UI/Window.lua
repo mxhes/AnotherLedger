@@ -389,7 +389,7 @@ local function build(db)
   -- them (Window.setSubtabRow).
   header.row4 = makeRow(header, header.row3, false)
   header.row4:Hide()
-  -- Row 5: the Zones period pills and ranking rows (skin Graphite,
+  -- Row 5: the Zones period pills and ranking rows (every skin,
   -- UI/ZoneRanking.lua), under the sub-tabs; as high as the block
   -- (Window.setZoneBlock), collapsed while there is none.
   header.row5 = makeRow(header, header.row4, false)
@@ -420,7 +420,7 @@ local function build(db)
   -- Top finds box at the very bottom, under the summaries; collapsed (hidden,
   -- ~0 high) until Summary sizes it. Stack from the bottom: topBox, footer
   -- (the three summaries), list area, header.
-  -- Under it the status bar (skin Graphite, Session tab; UI/StatGrid.lua):
+  -- Under it the status bar (every skin, Session tab; UI/StatGrid.lua):
   -- the window's very bottom strip, collapsed like the Top finds box.
   local statusBar = CreateFrame("Frame", nil, frame)
   statusBar:SetHeight(TOPBOX_EMPTY)
@@ -869,7 +869,7 @@ function Window.setTopBoxHeight(h)
 end
 
 -- Resizes the status bar under Top finds (the Session tab's zone and best
--- today in skin Graphite); 0 collapses it. The Top finds box sits on it.
+-- today); 0 collapses it. The Top finds box sits on it.
 function Window.setStatusBarHeight(h)
   local frame = Window.frame
   if not frame or not frame.statusBar then return end

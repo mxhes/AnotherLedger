@@ -86,6 +86,9 @@ end
 function Sources.gate(source, key, getSelected, env)
   return {
     name = source.name,
+    -- Ungated: the market of a sale when the selected source is the skipped
+    -- one (price source Own sales).
+    raw = source.get,
     get = function(itemID, link)
       local ok, selected = pcall(getSelected)
       if not ok or not Sources.allowed(selected, key, env) then return nil end

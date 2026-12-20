@@ -33,7 +33,7 @@ only inside functions.
 | File | Job |
 | --- | --- |
 | `embeds.xml` | loads the libraries the packager puts in `Libs/` (LibStub, CallbackHandler, LibDataBroker, LibDBIcon); the addon works without them. Each library is also an `## OptionalDeps` entry (the standalone addon's folder name), so a copy the player installed loads first and LibStub keeps the newest one; `UI/Broker.lua` looks them up through LibStub at login, never from `Libs/` directly |
-| `Util.lua` | shared helpers (number checks, clamp, deep copy, age text, chat output, `Util.setting(key, fallback)` for options read outside `Options.lua`) |
+| `Util.lua` | shared helpers (number checks, clamp, deep copy, age text, chat output, `Util.setting(key, fallback)` for options read outside `Options.lua`; `rawGold` / `goldCounted` / `questGoldCounted` for the gold options; `isSecret` / `plainString` / `plainBool` for secret values; `upper` / `charCount` for UTF-8 text) |
 | `Locale.lua`, `Locales/` | translations (`ns.L`, English text as key): deDE |
 | `Money.lua` | coin text: letters or coin icons, colored, the "large amounts" style |
 | `Theme.lua` | look and feel: colors, fonts, sizes, textures |
@@ -57,10 +57,10 @@ only inside functions.
 | `Stats.lua` | `/al stats`, pure: the estimated saved-file size of each part (History and its mob data, scan, Trade log, price cache, the character file, the rest) |
 | `Slash.lua`, `Demo.lua` | slash commands, `/al demo` |
 | `UI/Fonts.lua` | the addon's own font objects: typeface, px sizes, the font list |
-| `UI/Widgets.lua` | two-tone buttons, icon buttons, texts, lines, tooltips, menus |
+| `UI/Widgets.lua` | two-tone buttons, icon buttons, texts, lines and styled rules, rounded boxes, switches, pixel snapping, tooltips, menus, the confirm and prompt popups, the color picker with its saturation dock; `Widgets.tracked` repaints every region on a color or skin change |
 | `UI/Coins.lua` | amounts in gold / silver / copper columns (list, compact drops, footer, Top finds) |
 | `UI/Window.lua` | the frame: header rows, list area, footer, compact area, sizes per layout |
-| `UI/Rows.lua`, `UI/Header.lua`, `UI/Summary.lua`, `UI/FilterBar.lua` | list rows, header buttons and clock, footer table and Top finds, filter bar |
+| `UI/Rows.lua`, `UI/Header.lua`, `UI/Summary.lua`, `UI/FilterBar.lua` | list rows, header buttons and clock, footer table, Top finds and when the stat tiles and status bar show, filter bar |
 | `UI/StatGrid.lua` | the stat tiles and the status bar (widgets) |
 | `UI/ZoneRanking.lua` | the Zones period pills and ranking rows (header row 5; widgets and the pure fit rule) |
 | `UI/Tabs.lua` | tab registry and tab buttons |
@@ -81,7 +81,7 @@ only inside functions.
 | `Boot.lua` | loads last: `Core.init()` in the client (registers every handler of `Core.events`) |
 | `Bindings.xml` | key bindings (not in the `.toc`: the client loads it by name); each runs a `/al` command, names in `Slash.BINDINGS` |
 | `Media/Skins/*.tga` | skin textures (Dotted 8 x 2; Rounded 128 x 16 backdrop edge strip; Round3/4/6 and RoundLine4/6, 16 x 16 rounded squares for `Widgets.roundedBox`), white or grey-scale, tinted by the theme colors (`Theme.textures.skin*`, `round*`) |
-| `Media/Fonts/` | Inter Regular and SemiBold (SIL Open Font License, `Inter-LICENSE.txt`); `Theme.fontFiles.inter*`, offered by the Font option, Inter is the Modern skin's font |
+| `Media/Fonts/` | Inter Regular and SemiBold (SIL Open Font License, `Inter-LICENSE.txt`); `Theme.fontFiles.inter*`, offered by the Font option, Inter is the Modern and Graphite skins' font |
 | `Media/Logo.tga` | the logo (leather ledger book with the AL coin), 64 x 64 uncompressed 32-bit TGA: `## IconTexture`, the minimap and broker icon (`Theme.textures.logo`) |
 
 The logo is drawn by `tools/render_logo.py` (repo root, Pillow, not packaged):
@@ -182,7 +182,9 @@ Each of these is one call in one place; the UI never names them.
   entries, "button")`. Menu entries may carry their own `kind`.
 - **Window part**: `ns.UI.Ledger.register(part)`; `part:Update(view, session,
   now)` on every full redraw, optional `part:Tick(...)` each second while the
-  clock runs (keep it cheap).
+  clock runs (keep it cheap; the compact body's Tick is its Update, a small
+  redraw) and optional `part:Relayout()` after a font or size change
+  (`Ledger.relayout`).
 - **Rich tooltip**: build it with `ns.Tooltip` (`new`, `pair`, `money`, `rate`,
   `para`, `labelled`, `section`, `note`, `warn`, `hint`) and show it with
   `ns.UI.Widgets.showTextTooltip(owner, tip)`. Colors are `Theme.colors.tip*`.
@@ -262,12 +264,13 @@ Each of these is one call in one place; the UI never names them.
   The swatch opens the game picker through `Widgets.pickColor`.
 - **Skins**: `Theme.skins` (Modern, Graphite, Blizzard, Classic, Forge, Slate) name one
   choice per part of `Theme.skinParts` (border, buttons, lines, tabs) plus
-  `listBox`; Modern, Graphite and Blizzard also name `font` and `preset`, which `picked` sets
+  `listBox` and a `preset` (Classic, Forge and Slate: `graphite`); Modern, Graphite and
+  Blizzard also name a `font`. `picked` sets them
   (`fontFace`, then `Options.pick` of `colorPreset`, so the single colors
   follow). New profiles default to Graphite (`DB.defaults.settings.skin` /
   `colorPreset`, also the fallback of `Options.defaultFor`; `Theme.style`'s
   initial values are only a start, `Options.applyAll` sets every pick at login).
-  `Profiles.point` fills a profile with the defaults except skin parts and
+  `Profiles`' local `point` fills a profile with the defaults except skin parts and
   single colors, so every profile that was ever loaded has `skin` /
   `colorPreset` / `fontFace` saved and keeps them (Modern stays Modern); only
   an empty table (a new, reset or imported-without-skin profile) gets Graphite.
@@ -344,12 +347,12 @@ Each of these is one call in one place; the UI never names them.
   gold counts in the totals both come from the option `rawGold`
   (`Util.rawGold()` -> counted, row; `Util.goldCounted()`). `DB.migrateSettings`
   turns the old `includeGold` / `showFooterGold` booleans into it (in
-  `Profiles.point` and on profile import). It also moves a profile with
-  `colorPreset = "anotherledger"` to `"graphite"` and removes the single colors
+  `Profiles`' `point` and on profile import). It also moves a profile with
+  a removed preset (`DB.removedPresets`: `anotherledger`, `tsm`) to `"graphite"` and removes the single colors
   that still hold the old preset's values (they then follow Graphite); colors
   the player changed on top stay (the preset shows "(edited)").
-  `DB.migratePresets` sets an own preset's `base = "anotherledger"` to
-  `"graphite"`. The `colorPreset` option also lists `anotherledger` in its
+  `DB.migratePresets` sets an own preset's `base` on a removed preset to
+  `"graphite"`. The `colorPreset` option also lists `anotherledger` and `tsm` in its
   `aliases`.
 - **Item keys**: `LootParse.itemKey(link)` is the item ID for plain items and
   `"<id>:<sorted bonus IDs>"` for variants; every item map, the price cache and
@@ -390,7 +393,8 @@ Each of these is one call in one place; the UI never names them.
   has only mob loot. Drop chances: when the window is read
   (`Core.snapshotLoot`), `Mobs.noteWindow` counts each source GUID once in
   `seen` and each item once per GUID in `drops[itemKey]`, taken or not
-  (per-login GUID sets in `mobState`). `View.buildMobs` sums them over the
+  (per-login GUID sets in `mobState`, at most 5000 each; when one is full
+  all three start over together, so a chance never goes over 100%). `View.buildMobs` sums them over the
   entries that have `seen` and sets `dropCount` / `dropSeen` on a mob's item
   rows; `View.dropChanceText`, `View.likelyDrops` and `Rows.tooltipLines` show
   them. The game's item tooltips (`UI/ItemTooltip.lua`, option
@@ -504,8 +508,9 @@ Each of these is one call in one place; the UI never names them.
   `History.goldOf`, `placeGold` in `ViewZones.lua`, `sampleValue` in
   `View.lua`) so the option works on data already saved. Gold from before the
   field existed has no split and always counts.
-  Backstop: between `LOOT_OPENED` and one second after `LOOT_CLOSED`, a rise
-  of `GetMoney()` beyond what the messages counted is recorded too
+  Backstop: between `LOOT_READY` (`LOOT_OPENED` as a fallback) and one second
+  after `LOOT_CLOSED`, a rise of `GetMoney()` beyond what the messages and
+  quest rewards (`QUEST_TURNED_IN`, `lootWindow.quest`) counted is recorded too
   (`Core.missingGold`), so a message form the parser does not know still
   counts, and never twice. A loot window opened before the last one settled
   continues its bookkeeping (`lootWindow.open` counts the windows on it; only
@@ -608,7 +613,7 @@ Each of these is one call in one place; the UI never names them.
   `UIErrorsFrame:AddMessage`. `/al watch` / `/al unwatch` (Slash.lua), the
   row menu (`Ledger.rowMenu`) and the option button `watchedItems` edit it.
 - **Keep list** (`AnotherLedgerDB.kept`, Core `keepItem` / `unkeepItem` /
-  `keptList`; both lists are made by `itemList(field)` in `Core.lua`):
+  `keptList`; both lists are made by `itemList(field)` in `CoreLists.lua`):
   `opts.kept` makes `View.buildInventory` set `row.kept` and
   `totals.kept` / `totals.sellable` (only while a listed row is kept).
   `Summary.tableLayout` then shows the rows `items`, `kept`, `sellable`;
@@ -627,7 +632,7 @@ Each of these is one call in one place; the UI never names them.
   empty session is reset without a chat line). `checkInstance` sets the zone
   after its own split, so one move never splits twice.
 - **Gold per hour graph**: `Core.sampleRate` (heartbeat) adds
-  `{ t = elapsed, v = worth }` to `session.samples` once per
+  `{ t = elapsed, v = worth, q = quest gold inside v }` to `session.samples` once per
   `Session.sampleStep` of running clock (`Session.addSample`: past
   `SAMPLES_MAX` every other sample goes and the step doubles; cleared by
   `Session.reset`, not saved to History). `View.rateGraph` turns them into
@@ -650,7 +655,10 @@ Each of these is one call in one place; the UI never names them.
 - **Notes**: `entry.note` (`History.setNote`: trimmed, one line, at most
   `History.NOTE_MAX` characters, cut on UTF-8 boundaries) follows the start on
   line 1 of the session row and is part of its search text. Entered through
-  `Widgets.prompt` (the shared text popup). `entry.label` (`History.setLabel`,
+  `Widgets.prompt` (the shared text popup; 60 letters unless the caller
+  passes `maxLetters`, as the TSM custom price does with
+  `Options.TSM_PRICE_MAX`). `Widgets.confirm` and `prompt` double a `%` in
+  their text, since the popup formats it. `entry.label` (`History.setLabel`,
   right-click Rename, at most `History.LABEL_MAX`) replaces the main place in
   line 2 of the row only; `places`, Zones and the CSV keep the real ones. A
   merge keeps the newer session's label.
@@ -705,14 +713,16 @@ Each of these is one call in one place; the UI never names them.
   and points `ns.chardb.history` at that list; `PLAYER_LOGOUT` drops the alias
   so the list is saved once. Without a character name (tests) History stays
   per character. `Core.zoneHistory()` gives Zones (`ctx.zoneHistory`), the
-  Daily farm and the Zones export every character's lists (`History.combine`,
-  with a change key for the farm cache) or, with `accountZones` off, the
-  character's own.
+  Daily farm, the item tooltips and the Zones export every character's lists
+  (`History.combine`, with a change key for the farm cache; the combined list
+  is kept while the key stays, so callers copy it and never change it) or,
+  with `accountZones` off, the character's own. `Session.liveEntry` adds the
+  running session as one more entry.
 - **Merge**: `History.merge(a, b)` builds a new entry from two sessions
   without touching them: earliest start, summed elapsed time (the gap does not
   count), gold, values and currencies; items by key with quantities added and
   prices averaged by quantity; Zones sub-zones summed (time, gold, items,
-  map cells); places of the more valuable session first; notes joined with
+  map position sums `pos = { [mapID] = { x, y, n } }`); places of the more valuable session first; notes joined with
   ` / `. The merged entry takes the newer session's Auction from
   (`ahMinGain`) and works its `best` out again at it, per session (each at
   its own item prices), adding the two up. `Core.mergeHistory(index)`
@@ -1091,7 +1101,8 @@ Each of these is one call in one place; the UI never names them.
     amount off the newest open post of that name (link names lose a
     reagent's `|A...|a` quality icon) and the market from the oldest mark,
     else `Core.marketAt` (the first live source other than Own sales,
-    `Prices:marketPrice`). Cancel mails are only remembered (counted at the
+    `Prices:marketPrice`; with price source Own sales the others are asked
+    ungated through `source.raw`, `Sources.gate`). Cancel mails are only remembered (counted at the
     auction house).
   - Trades: `TRADE_ACCEPT_UPDATE` snapshots both sides (slots 1-6, gold,
     `UnitName("NPC")`); `UI_INFO_MESSAGE` with `ERR_TRADE_COMPLETE` records
@@ -1194,12 +1205,14 @@ Each of these is one call in one place; the UI never names them.
 
 ## Events
 
+`ADDON_LOADED` (also hooks `Blizzard_AuctionHouseUI` when it loads),
 `CHAT_MSG_LOOT`, `CHAT_MSG_MONEY`, `CHAT_MSG_CURRENCY`, `QUEST_TURNED_IN`,
 `GET_ITEM_INFO_RECEIVED`, `LOOT_READY` / `LOOT_OPENED` / `LOOT_CLOSED`,
 `PLAYER_ENTERING_WORLD`, `PLAYER_LOGOUT`, `BAG_UPDATE_DELAYED`,
 `BANKFRAME_OPENED` / `BANKFRAME_CLOSED`, `PLAYERBANKSLOTS_CHANGED` /
 `PLAYERREAGENTBANKSLOTS_CHANGED`, `PLAYER_REGEN_DISABLED` /
-`PLAYER_REGEN_ENABLED`, `PLAYER_FLAGS_CHANGED`, `ZONE_CHANGED` /
+`PLAYER_REGEN_ENABLED`, `PLAYER_FLAGS_CHANGED`, `PLAYER_CONTROL_LOST` /
+`PLAYER_CONTROL_GAINED` (the travel pause), `ZONE_CHANGED` /
 `ZONE_CHANGED_INDOORS` / `ZONE_CHANGED_NEW_AREA`, and the
 `SKILL_LINES_CHANGED`, `PLAYER_UPDATE_RESTING`, `PLAYER_MONEY`, the Mobs
 events (`LOOT_SLOT_CLEARED`, `UNIT_SPELLCAST_SENT`, `NAME_PLATE_UNIT_ADDED`,

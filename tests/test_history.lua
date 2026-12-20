@@ -137,6 +137,17 @@ h.test("History.csv: the note column and the ignore list", function()
   h.eq(line, '1,60.0,,1,0.0300,0.1000,0.1000,0.0000,0.1000,,"Herbs, ""fast"""')
 end)
 
+h.test("History.csv and details: quest gold left out when it does not count", function()
+  local e = { startedAt = 1, elapsed = 3600, gold = 30000, questGold = 10000, nItems = 0,
+    vendor = 0, ah = 0, best = 0, items = {} }
+  local line = ns.History.csv({ e }, tostring, nil, false):match("\n(.*)$")
+  h.eq(line, "1,60.0,,0,0.0000,0.0000,0.0000,2.0000,2.0000,,")
+  line = ns.History.csv({ e }, tostring):match("\n(.*)$")
+  h.eq(line, "1,60.0,,0,0.0000,0.0000,0.0000,3.0000,3.0000,,")
+  local text = ns.Tooltip.text(ns.History.details(e, tostring, nil, false))
+  h.eq(text:find(ns.Money.format(20000), 1, true) ~= nil, true)
+end)
+
 h.test("History.totals: ignored items leave the saved totals", function()
   local e = { startedAt = 1, elapsed = 60, gold = 0, nItems = 2, vendor = 500, ah = 3000, best = 3000, items = {
     a = { id = 1, qty = 2, price = { vendor = 100, ah = 1000 } },
@@ -189,11 +200,13 @@ h.test("History.restore, adopt and combine", function()
   local all, key = ns.History.combine(histories)
   h.eq(#all, 4)
   h.eq(all[1].startedAt, 9) -- Alt before Me (by name)
-  local _, again = ns.History.combine(histories)
+  local same, again = ns.History.combine(histories)
   h.eq(again, key)
+  h.eq(same == all, true) -- kept while nothing changed
   table.insert(histories["Alt-Realm"], 1, { startedAt = 10 })
-  local _, changed = ns.History.combine(histories)
+  local fresh, changed = ns.History.combine(histories)
   h.eq(changed ~= key, true)
+  h.eq(#fresh, 5)
 end)
 
 h.test("History.details: lines for when, where and the rates", function()

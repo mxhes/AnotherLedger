@@ -179,7 +179,8 @@ end
 -- Skins (page "look", the first section): the shape of the border,
 -- buttons and lines (Theme.skins). A skin writes its four parts
 -- when picked; each part sets Theme.style and redraws (Widgets.applySkin).
--- Skins never change colors.
+-- Every skin also picks its color preset; Modern, Graphite and Blizzard
+-- their font too (`picked` below).
 
 -- option key, Theme.style part
 Options.SKIN_PARTS = {
@@ -229,8 +230,8 @@ Options.define({
     return text
   end,
   apply = function() applySkin() end,
-  -- Modern also brings its font and color preset (as if picked by hand, so
-  -- the single colors follow the preset).
+  -- A skin brings its color preset and, if it names one, its font (as if
+  -- picked by hand, so the single colors follow the preset).
   picked = function(db, v)
     local s = ns.Theme.skin(v)
     if s then

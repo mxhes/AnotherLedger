@@ -14,6 +14,7 @@ local L_START = L["Start"]
 local L_STOP = L["Stop"]
 local L_RESET = L["Reset"]
 local L_OPTIONS = L["Options"]
+local L_HIDE_TIP = L["Hide the window (/al toggle)"]
 local L_TO_COMPACT = L["Compact window (or double-click the title)"]
 local L_TO_FULL = L["Full window (or double-click the title)"]
 local L_PAUSED = L["Paused"]
@@ -104,6 +105,8 @@ function Header.attach(row, handlers)
     if handlers.hide then handlers.hide() end
   end)
   hide:SetPoint("RIGHT", row, "RIGHT", 0, 0)
+  hide.onEnter = function(self) W.showTextTooltip(self, L_HIDE_TIP, "ANCHOR_BOTTOMRIGHT") end
+  hide.onLeave = W.hideTooltip
 
   -- Options (gear icon), left of the Hide button; opens the options panel.
   local options = W.iconButton(row, "gear", widths().options, function()

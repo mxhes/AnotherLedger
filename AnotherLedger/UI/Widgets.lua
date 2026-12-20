@@ -25,9 +25,11 @@ local tracked = setmetatable({}, { __mode = "k" })
 Widgets.tracked = tracked
 
 -- Sets the text color of a FontString from a theme color {r, g, b[, a]}.
+-- Rows call this on every redraw: an entry of the same kind is reused.
 function Widgets.setTextColor(fontString, color)
   fontString:SetTextColor(color[1], color[2], color[3], color[4] or 1)
-  tracked[fontString] = { "text", color }
+  local t = tracked[fontString]
+  if t and t[1] == "text" then t[2] = color else tracked[fontString] = { "text", color } end
 end
 
 -- A color not from the theme (item quality): set, and no longer recolored.
@@ -179,7 +181,12 @@ function Widgets.setLineColor(tex, color, alpha)
     return
   end
   tint(tex, color, alpha)
-  tracked[tex] = { "line", color, alpha }
+  local t = tracked[tex]
+  if t and t[1] == "line" then
+    t[2], t[3] = color, alpha
+  else
+    tracked[tex] = { "line", color, alpha }
+  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1514,6 +1521,11 @@ end
 -- Confirmation popup: one shared dialog, its text and handlers set per call.
 -- `accept` is the confirm button's text; `onCancel` (optional) runs on Cancel
 -- or Esc. Without the popup API (tests) nothing happens and nothing is done.
+-- The popup formats its text (SetFormattedText): a `%` in a name the player
+-- typed is doubled so it shows as typed. UNVERIFIED (check in client)
+local function popupText(text)
+  return (tostring(text or ""):gsub("%%", "%%%%"))
+end
 
 local CONFIRM = "ANOTHERLEDGER_CONFIRM"
 local L_CANCEL = ns.L["Cancel"]
@@ -1525,7 +1537,7 @@ function Widgets.confirm(text, accept, onAccept, onCancel)
     dialog = { timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3, button2 = L_CANCEL }
     StaticPopupDialogs[CONFIRM] = dialog
   end
-  dialog.text = text
+  dialog.text = popupText(text)
   dialog.button1 = accept
   dialog.OnAccept = function() if onAccept then onAccept() end end
   dialog.OnCancel = function() if onCancel then onCancel() end end
@@ -1535,6 +1547,10 @@ end
 
 -- Text popup: the shared dialog with an edit box, filled with `initial`;
 -- `onAccept(text)` gets what was typed (Enter or the `accept` button).
+-- `maxLetters` (optional): the box's limit, PROMPT_MAX_LETTERS by default (a
+-- TSM custom price needs more; a saved text longer than the limit would be cut
+-- when the box shows it). The popup reads maxLetters on every show.
+-- UNVERIFIED (check in client)
 -- The popup's edit box is GetEditBox() (newer clients) or the editBox /
 -- EditBox field.
 local PROMPT = "ANOTHERLEDGER_PROMPT"
@@ -1546,12 +1562,12 @@ local function popupEditBox(popup)
   return popup.editBox or popup.EditBox
 end
 
-function Widgets.prompt(text, accept, initial, onAccept)
+function Widgets.prompt(text, accept, initial, onAccept, maxLetters)
   if type(StaticPopupDialogs) ~= "table" or type(StaticPopup_Show) ~= "function" then return false end
   local dialog = StaticPopupDialogs[PROMPT]
   if not dialog then
     dialog = { timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3, button2 = L_CANCEL,
-      hasEditBox = true, maxLetters = Widgets.PROMPT_MAX_LETTERS }
+      hasEditBox = true }
     dialog.OnShow = function(self)
       local box = popupEditBox(self)
       if box then
@@ -1574,8 +1590,9 @@ function Widgets.prompt(text, accept, initial, onAccept)
     end
     StaticPopupDialogs[PROMPT] = dialog
   end
-  dialog.text = text
+  dialog.text = popupText(text)
   dialog.button1 = accept
+  dialog.maxLetters = maxLetters or Widgets.PROMPT_MAX_LETTERS
   dialog.initial = initial
   dialog.onAccept = onAccept
   StaticPopup_Show(PROMPT)

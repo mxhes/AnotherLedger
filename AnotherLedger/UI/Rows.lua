@@ -686,13 +686,14 @@ local function fillRow(f, row)
     f.icon:SetTexture(row.icon or (row.isCurrency and QUESTION_MARK) or itemIcon(row.id))
   end
   f.row = row
-  f.tooltipLink = Rows.tooltipLink(row)
+  f.tooltipLink = Rows.tooltipLink(row) or false
   f.tooltipLines = Rows.tooltipLines(row)
   f.tooltipText = row.hint
   -- A hovered row that now shows another item (or fresh data) updates its tooltip.
   local W = ns.UI.Widgets
   if W.tooltipOwnedBy(f) then
-    if f.tooltipLink then showTooltip(f) else W.hideTooltip() end
+    -- Rows without an item link (sessions, zones, mobs) keep their hint.
+    if not showTooltip(f) then W.hideTooltip() end
   end
 end
 
@@ -787,15 +788,13 @@ function Rows.attach(area, onMeasure)
   bar:SetMinMaxValues(0, 0)
   bar:SetValueStep(1)
   if bar.SetObeyStepOnDrag then bar:SetObeyStepOnDrag(true) end
-  local track = bar:CreateTexture(nil, "BACKGROUND")
+  -- Track and thumb follow color presets live (Widgets.recolor).
+  local track = ns.UI.Widgets.line(bar, T.colors.scrollTrack, "BACKGROUND")
   track:SetAllPoints(bar)
-  local tc = T.colors.scrollTrack
-  track:SetColorTexture(tc[1], tc[2], tc[3], tc[4])
   bar:SetThumbTexture(T.textures.rowHighlight)
   local thumb = bar:GetThumbTexture()
   thumb:SetSize(T.sizes.scrollbarWidth, T.sizes.scrollThumbHeight)
-  local thc = T.colors.scrollThumb
-  thumb:SetVertexColor(thc[1], thc[2], thc[3], thc[4])
+  ns.UI.Widgets.setLineColor(thumb, T.colors.scrollThumb)
   bar:Hide()
   list.bar = bar
 

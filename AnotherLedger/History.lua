@@ -496,22 +496,32 @@ end
 -- Every list of `histories` ({ [character] = list }) in one list, by character
 -- name, plus a key that changes when any list does (its table, length or
 -- newest session): History Zones and the Daily farm across characters.
+-- The combined list is kept while the key stays the same (item tooltips ask
+-- on every hover): callers copy it and never change it.
+local combined = { key = nil, list = nil }
+
 function History.combine(histories)
   local names = {}
   for name, list in pairs(histories) do
     if type(list) == "table" then names[#names + 1] = tostring(name) end
   end
   table.sort(names)
-  local out, key = {}, {}
+  local key = {}
   for _, name in ipairs(names) do
     local list = histories[name]
-    for _, e in ipairs(list) do out[#out + 1] = e end
     local first = list[1]
     key[#key + 1] = name .. "=" .. tostring(list) .. "#" .. #list .. "@"
       .. tostring(type(first) == "table" and first.startedAt)
   end
   key[#key + 1] = "v" .. History.version
-  return out, table.concat(key, ";")
+  key = table.concat(key, ";")
+  if combined.key == key then return combined.list, key end
+  local out = {}
+  for _, name in ipairs(names) do
+    for _, e in ipairs(histories[name]) do out[#out + 1] = e end
+  end
+  combined.key, combined.list = key, out
+  return out, key
 end
 
 -- Where most of the loot of an entry came from, or nil.
@@ -677,8 +687,9 @@ end
 
 -- The session's tooltip (ns.Tooltip): the start as title (`formatDate(timestamp)`
 -- -> text), its length and item count, the places, then each value with its
--- gold per hour. `ignored`: the ignore list (History.totals).
-function History.details(e, formatDate, ignored)
+-- gold per hour. `ignored`: the ignore list (History.totals); `countQuest ==
+-- false` leaves quest rewards out of the raw gold (option "Count quest gold").
+function History.details(e, formatDate, ignored, countQuest)
   local Tip = ns.Tooltip
   local when = formatDate and formatDate(e.startedAt) or tostring(e.startedAt)
   local tip = Tip.new(when)
@@ -697,7 +708,7 @@ function History.details(e, formatDate, ignored)
   money(L_VENDOR, vendor, "vendor")
   money(L_AH, ah, "ah")
   money(L_BEST, best)
-  money(L_GOLD, e.gold)
+  money(L_GOLD, History.goldOf(e, countQuest))
   return tip
 end
 
@@ -722,20 +733,22 @@ local goldNumber = History.goldNumber
 
 -- The History list as CSV text (header first, newest session first). Amounts
 -- are in gold with four decimals so a spreadsheet can sum them; items on the
--- ignore list (`ignored`) are left out like in the window.
-function History.csv(list, formatDate, ignored)
+-- ignore list (`ignored`) are left out like in the window, and so is quest
+-- gold when `countQuest == false`.
+function History.csv(list, formatDate, ignored, countQuest)
   local out = { History.CSV_HEADER }
   if type(list) ~= "table" then list = {} end
   for _, e in ipairs(list) do
     if History.valid(e) then
       local vendor, ah, best, count = History.totals(e, ignored)
-      local rate = History.perHour(best + e.gold, e.elapsed)
+      local gold = History.goldOf(e, countQuest)
+      local rate = History.perHour(best + gold, e.elapsed)
       out[#out + 1] = table.concat({
         csvField(formatDate and formatDate(e.startedAt) or e.startedAt),
         string.format("%.1f", e.elapsed / 60),
         csvField(type(e.places) == "table" and table.concat(e.places, "; ") or ""),
         tostring(count),
-        goldNumber(vendor), goldNumber(ah), goldNumber(best), goldNumber(e.gold),
+        goldNumber(vendor), goldNumber(ah), goldNumber(best), goldNumber(gold),
         rate and goldNumber(rate) or "",
         csvField(History.currencyText(e, "; ") or ""),
         csvField(History.note(e) or ""),

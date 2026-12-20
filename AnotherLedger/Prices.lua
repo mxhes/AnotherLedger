@@ -162,11 +162,17 @@ end
 
 -- The first valid live price of the sources other than `skipName` (no cache,
 -- no rules): the market of a sale without the player's own sales in it.
+-- When the price source option leaves only `skipName` (Own sales), the
+-- other sources are asked without that option (`source.raw`, Sources.gate).
 function Instance:marketPrice(itemID, link, skipName)
-  for _, source in ipairs(self.sources) do
-    if source.name ~= skipName then
-      local ok, value = pcall(source.get, itemID, link)
-      if ok and isPositive(value) then return value end
+  for pass = 1, 2 do
+    for _, source in ipairs(self.sources) do
+      local get = source.get
+      if pass == 2 then get = source.raw end
+      if source.name ~= skipName and type(get) == "function" then
+        local ok, value = pcall(get, itemID, link)
+        if ok and isPositive(value) then return value end
+      end
     end
   end
   return nil

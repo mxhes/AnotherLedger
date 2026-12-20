@@ -310,8 +310,7 @@ local function zoneEntries(ctx)
   for i, e in ipairs(saved) do entries[i] = e end
   local s = ctx.session
   if type(s) == "table" then
-    entries[#entries + 1] = { live = true, items = s.items, places = s.places, gold = s.gold,
-      questGold = ns.Session.questGoldTotal(s), zones = ns.Session.zoneSnapshot(s, ctx.now), mobs = s.mobs }
+    entries[#entries + 1] = ns.Session.liveEntry(s, ctx.now)
   end
   return entries
 end
@@ -388,8 +387,13 @@ Tabs.define({
       build = function(ctx)
         local entries = zoneEntries(ctx)
         zoneItemIDs = itemIDsOf(entries, ctx.opts.historyKey)
-        ctx.opts.mobKind = ns.UI.MobKind.current(ns.db)
-        return withScope(ns.View.buildMobs(entries, ctx.opts, ctx.ledger.mobOpen))
+        -- Only Mobs reads the switch (the shared options also feed exports).
+        local opts = ctx.opts
+        opts.mobKind = ns.UI.MobKind.current(ns.db)
+        local ok, view = pcall(ns.View.buildMobs, entries, opts, ctx.ledger.mobOpen)
+        opts.mobKind = nil
+        if not ok then error(view, 0) end
+        return withScope(view)
       end,
       hasItem = function(itemID)
         return zoneItemIDs ~= nil and zoneItemIDs[itemID] == true
