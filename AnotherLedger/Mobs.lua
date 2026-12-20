@@ -94,9 +94,20 @@ local function kindOf(key)
   return type(key) == "string" and key:sub(1, 4) == "obj:" and "node" or "npc"
 end
 
+-- The GUID sets. When one is full they all start over together: a seen set
+-- kept while the drop set was emptied would count a corpse read again as a
+-- new drop of something already seen (a chance over 100%).
+local GUID_SETS = { "lootedGUIDs", "seenGUIDs", "dropGUIDs" }
+
 local function guidSet(state, field)
+  for _, name in ipairs(GUID_SETS) do
+    if (state[name .. "N"] or 0) >= MAX_GUIDS then
+      for _, n in ipairs(GUID_SETS) do state[n], state[n .. "N"] = {}, 0 end
+      break
+    end
+  end
   local set = state[field]
-  if type(set) ~= "table" or (state[field .. "N"] or 0) >= MAX_GUIDS then
+  if type(set) ~= "table" then
     set = {}
     state[field], state[field .. "N"] = set, 0
   end

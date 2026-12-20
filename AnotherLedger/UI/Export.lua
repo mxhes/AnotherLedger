@@ -51,6 +51,7 @@ local function build()
 
   -- Import button (paste mode only): hands the typed text to frame.onAccept.
   local import = W.button(frame, L_IMPORT, 80)
+  W.fitButton(import, { L_IMPORT }, 80) -- "Importieren" is longer
   import:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -10, 6)
   import:SetScript("OnClick", function()
     if frame.onAccept then frame.onAccept(frame.edit:GetText() or "") end

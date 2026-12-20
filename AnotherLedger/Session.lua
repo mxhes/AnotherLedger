@@ -426,20 +426,24 @@ local function validItem(it)
     and (it.link == nil or type(it.link) == "string")
 end
 
+local function validKey(key, it)
+  if num(key) then return it.id == key end
+  return type(key) == "string" and it.key == key
+end
+
+-- Whether a kept session can be resumed. A damaged item is dropped on its
+-- own instead of losing the whole session.
 local function validSession(s)
   if type(s) ~= "table" then return false end
   if not num(s.startedAt) or type(s.running) ~= "boolean" then return false end
   if not num(s.elapsedBase) or s.elapsedBase < 0 then return false end
   if s.runningSince ~= nil and not num(s.runningSince) then return false end
   if type(s.items) ~= "table" then return false end
+  local bad = {}
   for key, it in pairs(s.items) do
-    if not validItem(it) then return false end
-    if num(key) then
-      if it.id ~= key then return false end
-    elseif type(key) ~= "string" or it.key ~= key then
-      return false
-    end
+    if not (validItem(it) and validKey(key, it)) then bad[#bad + 1] = key end
   end
+  for _, key in ipairs(bad) do s.items[key] = nil end
   return true
 end
 

@@ -25,9 +25,11 @@ local tracked = setmetatable({}, { __mode = "k" })
 Widgets.tracked = tracked
 
 -- Sets the text color of a FontString from a theme color {r, g, b[, a]}.
+-- Rows call this on every redraw: an entry of the same kind is reused.
 function Widgets.setTextColor(fontString, color)
   fontString:SetTextColor(color[1], color[2], color[3], color[4] or 1)
-  tracked[fontString] = { "text", color }
+  local t = tracked[fontString]
+  if t and t[1] == "text" then t[2] = color else tracked[fontString] = { "text", color } end
 end
 
 -- A color not from the theme (item quality): set, and no longer recolored.
@@ -179,7 +181,12 @@ function Widgets.setLineColor(tex, color, alpha)
     return
   end
   tint(tex, color, alpha)
-  tracked[tex] = { "line", color, alpha }
+  local t = tracked[tex]
+  if t and t[1] == "line" then
+    t[2], t[3] = color, alpha
+  else
+    tracked[tex] = { "line", color, alpha }
+  end
 end
 
 -- ---------------------------------------------------------------------------

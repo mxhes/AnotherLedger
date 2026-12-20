@@ -139,3 +139,15 @@ h.test("Mobs.noteWindow: each corpse seen once, each item once per corpse, taken
   local old = M.copy({ ["npc:9"] = { kind = "npc", kills = 0, looted = 1, gold = 0, items = {}, places = {} } })
   h.eq(old["npc:9"].seen, nil); h.eq(old["npc:9"].drops, nil)
 end)
+
+h.test("Mobs.noteWindow: the GUID sets start over together, chances stay at most 100%", function()
+  local mobs, state = {}, {}
+  local slots = { [1] = { kind = "item", link = LINEN, sources = { { guid = A } } } }
+  M.noteWindow(mobs, slots, state)
+  state.dropGUIDsN = 5000 -- the drop set is full
+  M.noteWindow(mobs, slots, state) -- the same corpse read again
+  local e = mobs["npc:2546"]
+  h.eq(e.seen, 2)
+  local key = ns.LootParse.itemKey(LINEN)
+  h.eq(e.drops[key], 2)
+end)

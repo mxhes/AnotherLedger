@@ -138,6 +138,17 @@ h.test("Session.login", function()
   h.eq(S.elapsed(kept, 5060), 160)
 end)
 
+h.test("Session.login drops a damaged item, not the whole kept session", function()
+  local saved = S.new(0)
+  S.add(saved, 5, L, 3, 10)
+  saved.items[6] = { id = 6, qty = 1, lastSeen = "x" }
+  S.suspend(saved, 100)
+  local kept = S.login(saved, true, 5000)
+  h.eq(kept.items[5].qty, 3)
+  h.eq(kept.items[6], nil)
+  h.eq(S.elapsed(kept, 5000), 100)
+end)
+
 h.test("Session.login survives corrupt saved data", function()
   local bad = {
     42, "x", true, {},
