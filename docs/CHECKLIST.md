@@ -9,7 +9,7 @@ and remove both once it is confirmed.
 ## Open checks
 
 v0.10.0 and the Count quest gold option were confirmed in the client on
-2026-12-12. From the 2026-12-20 review (v0.10.1):
+2026-12-12. From the 2026-12-20 review (v0.10.2, released before these were checked):
 
 - A profile or color preset name with a `%` (for example `50% farm`) shows as
   typed in the delete / overwrite question (`Widgets.confirm`, UNVERIFIED).
