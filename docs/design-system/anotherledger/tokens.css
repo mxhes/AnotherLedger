@@ -74,8 +74,8 @@
   --font-size-small: 10px;          /* GameFontHighlightSmall: chips, labels, buttons, row lines 2-3 */
   --font-size-body: 12px;           /* GameFontHighlight: list names, values, tabs */
   --font-size-large: 16px;          /* GameFontHighlightLarge: section header "Top finds" */
-  --font-size-stat-value: 20px;     /* stat tile value (box 24 px high) */
-  --font-size-stat-value-small: 15px;
+  --font-size-stat-value: 22px;     /* stat tile value (box 24 px high) */
+  --font-size-stat-value-small: 14px;
   --font-size-stat-label: 10px;     /* uppercase, letter-spaced tile label */
   --letter-spacing-caps: 0.06em;    /* uppercase labels, chips, section headings */
 
@@ -83,8 +83,8 @@
   --radius-chip: 3px;               /* source chips: rounded in every skin */
   --radius-pill: 4px;               /* period pills, rank chip */
   --radius-card: 6px;               /* Top finds cards, stat tiles, ranking rows */
-  --radius-switch: 7px;             /* option switch track (fully round) */
-  --radius-window: 8px;             /* Rounded border edge */
+  --radius-switch: 6px;             /* option switch track (fully round) */
+  --radius-window: 4px;             /* Rounded border corner (its edge strip is 8 px) */
 
   /* ---- Spacing and sizes ---- */
   --space-1: 2px;

@@ -57,7 +57,7 @@ Graphite (default), Blizzard (charcoal and bronze, Friz Quadrata), Midnight (dee
 - **Scale:**
   - 10 px: chips, tile labels, buttons, second and third row lines, options section headings.
   - 12 px: list item names, values, tabs, option labels.
-  - 15-20 px: stat tile values (the largest text in the window).
+  - 14-22 px: stat tile values (the largest text in the window).
   - 16 px: the "Top finds" header.
   - Players can scale list, totals and title text separately, so layouts grow with the text; never fix a height that clips text.
 - **Uppercase** with 0.06em letter spacing for chips (VENDOR, AUCTION, DESTROY), tile labels (GOLD/H, SESSION, TOTAL) and section headings. Uppercasing must handle German umlauts.
@@ -89,7 +89,7 @@ Graphite (default), Blizzard (charcoal and bronze, Friz Quadrata), Midnight (dee
 
 ### Stat tiles (Session tab)
 - A 2 x 2 grid: Gold/h, Session (time), Total, and Goal (with a 6 px progress bar) or Loot (items).
-- Each tile: fill `--color-surface`, 1 px `--color-divider` edge, radius 6 (follows the border), padding 8 x 5. Uppercase muted label (10 px), large value (20 px bold), a small sub line (rate, items/h).
+- Each tile: fill `--color-surface`, 1 px `--color-divider` edge, radius 6 (follows the border), padding 8 x 5. Uppercase muted label (10 px), large value (22 px bold; 14 px when the tiles fall to one line), a small sub line (rate, items/h).
 - When the window is short, tiles collapse to a single row.
 
 ### Status bar
@@ -100,10 +100,10 @@ Graphite (default), Blizzard (charcoal and bronze, Friz Quadrata), Midnight (dee
 - When narrow, it falls to 2 columns, then to one line; anything dropped stays in the tooltip.
 
 ### Period pills (History > Zones)
-- 24 px high, radius 4, 10 px side padding, gap 4: "All time", "30 days", "7 days", "Today". Inactive: fill `--color-surface`, edge `--color-border`, muted text. Active: edge gold, text gold.
+- 24 px high, radius 4, 10 px side padding, gap 4: "Today", "7 days", "30 days", "All time". Inactive: fill `--color-surface`, edge `--color-border`, muted text. Active: edge gold, text gold.
 
 ### Zone ranking rows
-- Stacked rows, radius 6, fill `--color-surface`, 1 px divider edge: a rank chip (#1, radius 4), the zone name, gold/h and total on the first line, a 4 px bar showing gold/h relative to the best zone, and time and kills on the second line.
+- Stacked rows, radius 6, fill `--color-surface`, 1 px divider edge: a rank chip (#1, radius 4), the zone name, its sessions note and gold/h on the first line, a 4 px bar showing gold/h relative to the best zone, then the gap to #1, time, items and the top item on the second line.
 
 ### Buttons
 - 20 px high, fill `--color-button-fill`, 1 px `--color-button-edge`, text 10 px. Hover: gold edge. Disabled: dimmed text.

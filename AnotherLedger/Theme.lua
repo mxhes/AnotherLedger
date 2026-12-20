@@ -713,7 +713,8 @@ end
 -- compact strip, the Zones pills and ranking rows, the header bar); a skin
 -- changes only its look. The window background is flat (textured
 -- backgrounds are planned: tools/render_skins.py).
--- They never change colors: every style is tinted with Theme.colors.
+-- The parts never change colors: every style is tinted with Theme.colors
+-- (a whole skin picks a color preset, Theme.skins).
 
 -- The choices of each part, in option order.
 Theme.skinParts = {

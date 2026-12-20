@@ -8,8 +8,19 @@ and remove both once it is confirmed.
 
 ## Open checks
 
-None. v0.10.0 and the Count quest gold option were confirmed in the client on
-2026-12-12.
+v0.10.0 and the Count quest gold option were confirmed in the client on
+2026-12-12. From the 2026-12-20 review (v0.10.1):
+
+- A profile or color preset name with a `%` (for example `50% farm`) shows as
+  typed in the delete / overwrite question (`Widgets.confirm`, UNVERIFIED).
+- A TSM custom price longer than 60 characters can be typed and is kept when
+  the box opens again (Options > Price sources > TSM price > Custom...).
+- Hovering a History session or a Zones row keeps its tooltip while Zones is
+  still valuing (the list redraws every second then).
+- Switching the color preset recolors the Daily farm star and the scroll bar
+  without a /reload.
+- A world quest that completes when you loot its last item counts its gold
+  once (Session footer raw gold).
 
 ## Release steps
 

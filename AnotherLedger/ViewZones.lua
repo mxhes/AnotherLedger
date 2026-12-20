@@ -700,7 +700,7 @@ function View.buildZones(entries, opts, open)
       local isOpen = open.zone == zone
       local row = placeRow(zp, placeLabel(zone), isOpen, "", L_CLICK_SUBZONES, zone == View.UNKNOWN_ZONE)
       if pick.zone == zone then row.daily = true end
-      -- The ranking (skin Graphite): zones with at least the Daily farm's
+      -- The ranking (every skin): zones with at least the Daily farm's
       -- minimum time, by the gold per hour of their row.
       if ranked and zone ~= View.UNKNOWN_ZONE and zp.perHour and zp.perHour > 0 and zp.time >= rankMin then
         ranked[#ranked + 1] = { zone = zone, zp = zp, row = row, lists = subLists }

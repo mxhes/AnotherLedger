@@ -439,7 +439,7 @@ function Summary.attach(topBox, footer)
   tbl:EnableMouse(true)
   summary.table = tbl
 
-  -- Skin Graphite, Session tab: the stat tiles (and the window's status bar)
+  -- Session tab (every skin): the stat tiles (and the window's status bar)
   -- in place of the table. They take no mouse: the table frame keeps the hover.
   local win = ns.UI.Window and ns.UI.Window.frame
   summary.grid = ns.UI.StatGrid and ns.UI.StatGrid.attach(tbl, footer, win and win.statusBar or nil) or false
