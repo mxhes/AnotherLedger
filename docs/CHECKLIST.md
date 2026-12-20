@@ -14,7 +14,8 @@ v0.10.0 and the Count quest gold option were confirmed in the client on
 - A profile or color preset name with a `%` (for example `50% farm`) shows as
   typed in the delete / overwrite question (`Widgets.confirm`, UNVERIFIED).
 - A TSM custom price longer than 60 characters can be typed and is kept when
-  the box opens again (Options > Price sources > TSM price > Custom...).
+  the box opens again (Options > Price sources > TSM price > Custom...;
+  `Widgets.prompt` maxLetters, UNVERIFIED).
 - Hovering a History session or a Zones row keeps its tooltip while Zones is
   still valuing (the list redraws every second then).
 - Switching the color preset recolors the Daily farm star and the scroll bar

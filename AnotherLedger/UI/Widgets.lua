@@ -1549,7 +1549,8 @@ end
 -- `onAccept(text)` gets what was typed (Enter or the `accept` button).
 -- `maxLetters` (optional): the box's limit, PROMPT_MAX_LETTERS by default (a
 -- TSM custom price needs more; a saved text longer than the limit would be cut
--- when the box shows it).
+-- when the box shows it). The popup reads maxLetters on every show.
+-- UNVERIFIED (check in client)
 -- The popup's edit box is GetEditBox() (newer clients) or the editBox /
 -- EditBox field.
 local PROMPT = "ANOTHERLEDGER_PROMPT"
